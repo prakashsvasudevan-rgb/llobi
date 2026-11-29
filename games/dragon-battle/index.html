@@ -7535,10 +7535,10 @@ function openDialog(npc){
       if(e.code==='KeyR'){
         // Open book reading overlay
         let bookOv=document.getElementById('book-overlay');
-        if(!bookOv){bookOv=document.createElement('div');bookOv.id='book-overlay';bookOv.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:9999;display:flex;align-items:center;justify-content:center;';
-          const inner=document.createElement('div');inner.style.cssText='max-width:420px;max-height:80vh;overflow-y:auto;background:#221a0a;border:2px solid #885522;padding:18px;border-radius:6px;font-size:.28rem;color:#f0d8a0;line-height:1.7;white-space:pre-wrap;font-family:monospace;';
+        if(!bookOv){bookOv=document.createElement('div');bookOv.id='book-overlay';bookOv.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:9999;display:flex;align-items:center;justify-content:center;';
+          const inner=document.createElement('div');inner.style.cssText='max-width:720px;width:92%;max-height:85vh;overflow-y:auto;background:#221a0a;border:2px solid #885522;padding:24px 28px;border-radius:6px;font-size:.9rem;color:#f0d8a0;line-height:1.9;white-space:pre-wrap;font-family:Georgia,serif;';
           inner.id='book-inner';bookOv.appendChild(inner);
-          const closeBtn=document.createElement('div');closeBtn.textContent='[ E ] Close Book';closeBtn.style.cssText='position:absolute;top:12px;right:16px;color:#ffaa44;font-size:.28rem;cursor:pointer;';
+          const closeBtn=document.createElement('div');closeBtn.textContent='[ E ] Close Book';closeBtn.style.cssText='position:absolute;top:12px;right:16px;color:#ffaa44;font-size:.8rem;cursor:pointer;';
           closeBtn.onclick=()=>{bookOv.style.display='none';readingBook=null;};bookOv.appendChild(closeBtn);
           document.body.appendChild(bookOv);}
         document.getElementById('book-inner').textContent=bk.lore;

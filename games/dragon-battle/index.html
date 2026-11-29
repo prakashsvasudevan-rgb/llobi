@@ -2003,7 +2003,7 @@ function spawnZone(cx,cz){
         const pkDT=DT.filter(d=>RIDER_DT_IDS.includes(d.id));
         const pkDef=pkDT[~~(Math.random()*pkDT.length)];
         dr.userData={npcName:riderNames[ri],npcText:riderLines[ri]+' I ride a '+pkDef.name+' dragon. [R] RECRUIT',
-          choices:riderChoicesPool[ri],isRecruitable:true,recruited:false,dtDef:pkDef};
+          choices:riderChoicesPool[ri],isRecruitable:true,recruited:false,dtDef:pkDef,isPeakRider:true};
         scene.add(dr);objects.push(dr);
         friendlyNPCs.push(dr);
       }
@@ -8166,9 +8166,16 @@ document.addEventListener('keydown',e=>{
     }
     if(e.code==='KeyR'&&nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
       nearNPC.userData.recruited=true;
-      nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
-      // Queue hatchery tour — Blane will lead them to the hatchery
-      hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
+      if(nearNPC.userData.isPeakRider){
+        nearNPC.userData.npcText='I am with you! Let\'s ride!';
+        dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
+        const rn=nearNPC.userData.npcName||'RIDER';
+        const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
+        floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
+      } else {
+        nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
+        hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
+      }
     }
     if((e.code==='KeyT'||e.code==='Digit5')&&!dialogOpen&&!mapOpen)toggleHumanMode();
     if(e.code==='Digit4'&&!dialogOpen){
@@ -8535,9 +8542,17 @@ function initMobile(){
   if(rBtn){rBtn.addEventListener('touchstart',e=>{e.preventDefault();
     if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
       nearNPC.userData.recruited=true;
-      nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';
-      hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
-      floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
+      if(nearNPC.userData.isPeakRider){
+        nearNPC.userData.npcText='I am with you! Let\'s ride!';
+        dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
+        const rn=nearNPC.userData.npcName||'RIDER';
+        const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
+        floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
+      } else {
+        nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';
+        hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
+        floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
+      }
     }
   },{passive:false});}
   const eBtn=document.getElementById('mc-talk');
@@ -8611,9 +8626,17 @@ function initMobile(){
       // Double-tap: recruit nearby NPC or open dialog
       if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
         nearNPC.userData.recruited=true;
-        nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
-        hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
-        floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
+        if(nearNPC.userData.isPeakRider){
+          nearNPC.userData.npcText='I am with you! Let\'s ride!';
+          dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
+          const rn=nearNPC.userData.npcName||'RIDER';
+          const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
+          floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
+        } else {
+          nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
+          hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
+          floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
+        }
       } else if(nearNPC&&gs==='playing'){if(dialogOpen)closeDialog();else openDialog(nearNPC);}
     }
     lastTapT=now;

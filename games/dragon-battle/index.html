@@ -7111,6 +7111,20 @@ function dropKingWeapon(cfg,pos){
   floatWorld(pos.clone().add(new THREE.Vector3(0,20,0)),cfg.weaponEmoji+' '+cfg.weaponName+' — KING WEAPON DROPPED!','#ffee00');
 }
 
+function teleportToBlaneIfReady(){
+  if(playerKingWeapons.length<KING_RUINS_CFG.length)return;
+  if(blaneQuest!=='inactive')return;
+  blaneQuest='unlocked';
+  setTimeout(()=>{
+    const bp=blaneNPC?blaneNPC.position.clone():new THREE.Vector3(DM_X,groundY(DM_X,DM_Z)+4,DM_Z-200);
+    const dest=bp.clone().add(new THREE.Vector3(10,0,10));
+    if(isHuman&&humanMesh){humanMesh.position.copy(dest);}
+    else{dest.y=bp.y+30;dragonMesh.position.copy(dest);}
+    screenFlash('#ffdd00',0.9);
+    floatWorld(bp.clone().add(new THREE.Vector3(0,8,0)),'💬 ALL KING WEAPONS — TELEPORTED TO BLANE!','#ffdd44');
+  },600);
+}
+
 function checkKingRuins(dt){
   const ref=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
   for(const cfg of KING_RUINS_CFG){
@@ -7123,29 +7137,15 @@ function checkKingRuins(dt){
     orb.spinT+=dt;
     orb.mesh.rotation.y=orb.spinT*2;
     orb.mesh.position.y=orb.baseY+Math.sin(orb.spinT*2)*1.5;
-    if(ref.distanceTo(orb.mesh.position)<10){
-      const hint=document.getElementById('interact-hint');
-      hint.textContent='[ E ] Collect: '+orb.cfg.weaponEmoji+' '+orb.cfg.weaponName;
-      hint.style.display='block';
-      if(keys['KeyE']&&!dialogOpen){
-        playerKingWeapons.push({id:orb.cfg.id,name:orb.cfg.weaponName,emoji:orb.cfg.weaponEmoji,color:orb.cfg.weaponColor});
-        scene.remove(orb.mesh);kingWeaponOrbs.splice(i,1);
-        playHorn();
-        floatWorld(ref.clone().add(new THREE.Vector3(0,6,0)),orb.cfg.weaponEmoji+' '+orb.cfg.weaponName+' COLLECTED!','#ffee00');
-        activeKingWeaponIdx=playerKingWeapons.length-1;
-        updateKingWeaponHUD();
-        // Teleport to Blane once all king weapons are collected
-        if(playerKingWeapons.length>=KING_RUINS_CFG.length&&blaneQuest==='inactive'){
-          blaneQuest='unlocked';
-          setTimeout(()=>{
-            const bp=blaneNPC?blaneNPC.position:new THREE.Vector3(DM_X,30,DM_Z-200);
-            if(isHuman&&humanMesh)humanMesh.position.set(bp.x+10,bp.y,bp.z+10);
-            else dragonMesh.position.set(bp.x+10,bp.y+30,bp.z+10);
-            screenFlash('#ffdd00',0.7);
-            floatWorld(bp,'💬 ALL KING WEAPONS — TELEPORTED TO BLANE!','#ffdd44');
-          },800);
-        }
-      }
+    if(ref.distanceTo(orb.mesh.position)<18){
+      // Auto-collect on proximity — no button needed
+      playerKingWeapons.push({id:orb.cfg.id,name:orb.cfg.weaponName,emoji:orb.cfg.weaponEmoji,color:orb.cfg.weaponColor});
+      scene.remove(orb.mesh);kingWeaponOrbs.splice(i,1);
+      playHorn();
+      floatWorld(ref.clone().add(new THREE.Vector3(0,6,0)),orb.cfg.weaponEmoji+' '+orb.cfg.weaponName+' COLLECTED! ('+playerKingWeapons.length+'/'+KING_RUINS_CFG.length+')','#ffee00');
+      activeKingWeaponIdx=playerKingWeapons.length-1;
+      updateKingWeaponHUD();
+      teleportToBlaneIfReady();
     }
   }
 }

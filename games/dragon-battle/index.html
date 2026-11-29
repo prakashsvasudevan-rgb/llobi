@@ -8292,9 +8292,15 @@ document.addEventListener('keydown',e=>{
         }
       }
     }
-    if(e.code==='KeyR'&&nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-      if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
-      else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});}
+    if(e.code==='KeyR'&&dragonArmy.length<MAX_ARMY){
+      // On-the-spot search for a peak rider within 80 units (reliable, doesn't depend on nearNPC)
+      const rRef=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+      let peakTarget=null,peakD=80;
+      for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef.distanceTo(n.position);if(d<peakD){peakD=d;peakTarget=n;}}}
+      if(peakTarget){recruitPeakRider(peakTarget);}
+      else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){
+        nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
+      }
     }
     if((e.code==='KeyT'||e.code==='Digit5')&&!dialogOpen&&!mapOpen)toggleHumanMode();
     if(e.code==='Digit4'&&!dialogOpen){
@@ -8659,9 +8665,11 @@ function initMobile(){
   // R button = recruit, E button = talk
   const rBtn=document.getElementById('mc-recruit');
   if(rBtn){rBtn.addEventListener('touchstart',e=>{e.preventDefault();
-    if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-      if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
-      else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
+    if(dragonArmy.length<MAX_ARMY){
+      const rRef2=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+      let pkT=null,pkD=80;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef2.distanceTo(n.position);if(d<pkD){pkD=d;pkT=n;}}}
+      if(pkT){recruitPeakRider(pkT);}
+      else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
     }
   },{passive:false});}
   const eBtn=document.getElementById('mc-talk');
@@ -8733,9 +8741,12 @@ function initMobile(){
     const now=performance.now();
     if(now-lastTapT<320){
       // Double-tap: recruit nearby NPC or open dialog
-      if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-        if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
-        else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
+      if(dragonArmy.length<MAX_ARMY){
+        const rRef3=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+        let pkT2=null,pkD2=80;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef3.distanceTo(n.position);if(d<pkD2){pkD2=d;pkT2=n;}}}
+        if(pkT2){recruitPeakRider(pkT2);}
+        else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
+        else if(nearNPC&&gs==='playing'){if(dialogOpen)closeDialog();else openDialog(nearNPC);}
       } else if(nearNPC&&gs==='playing'){if(dialogOpen)closeDialog();else openDialog(nearNPC);}
     }
     lastTapT=now;

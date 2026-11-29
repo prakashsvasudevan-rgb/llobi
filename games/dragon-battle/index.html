@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -514,10 +514,10 @@ const DT=[
    body:0x003333,bodyL:0x00ffcc,bodyD:0x001a1a,belly:0xccffee,
    wingD:0x005544,wingL:0x009977,horn:0x00ffff,eye:0xffffff,eyeC:'#ffffff',
    breath:[0x00ffcc,0xffffff,0x00ffff],speed:19,hp:440,fuel:92,rfuel:1.5,dmg:18,pts:1},
-  {id:'shadow',name:'SHADOW',emoji:'🌑',desc:'Phase through attacks — ghost-strike',
-   body:0x0a0010,bodyL:0x1a0030,bodyD:0x000005,belly:0x330044,
-   wingD:0x000005,wingL:0x0d0020,horn:0xaa00cc,eye:0xff00ff,eyeC:'#ff00ff',
-   breath:[0xcc00ff,0x660088,0x110022],speed:28,hp:410,fuel:98,rfuel:1.9,dmg:26,pts:1},
+  {id:'bomb',name:'BOMB',emoji:'💣',desc:'Explosive blasts obliterate foes',
+   body:0x222222,bodyL:0x444444,bodyD:0x111111,belly:0xff4400,
+   wingD:0x111111,wingL:0x333333,horn:0xff6600,eye:0xff2200,eyeC:'#ff2200',
+   breath:[0xff4400,0xff8800,0xffcc00],speed:22,hp:460,fuel:90,rfuel:1.6,dmg:30,pts:1},
   {id:'jungle',name:'JUNGLE',emoji:'🌴',desc:'Vine snares hold foes in place',
    body:0x1a4a0a,bodyL:0x3a8a1a,bodyD:0x0a2a05,belly:0x88cc44,
    wingD:0x0d2a05,wingL:0x1a5a0d,horn:0xaaff22,eye:0xff8800,eyeC:'#ff8800',
@@ -530,7 +530,7 @@ const DT=[
 // Player-selectable dragon ids (shown on select screen)
 const PLAYER_DT_IDS=['fire','ice','earth','air','nature','soul'];
 // Rider army dragon pool (broader selection)
-const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','shadow','jungle','ghost'];
+const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost'];
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
 const canvas=document.getElementById('c3d');
@@ -3422,16 +3422,16 @@ function spawnGreatCity(){
   ]});
 
   // ── Dragon Trainer ──
-  spawnCityNPC(CITY_X+120,CITY_Z-80,'Dragon Trainer Kova','I train riders to master their dragons — Shadow, Jungle, and Ghost types are my specialty!\n\n[B] Ask for training tips','shopkeeper',{isCityDragonTrainer:true,choices:[
-    {q:'Tell me about Shadow Dragons',a:'Shadow Dragons phase through reality — their PHASE and DARK BOLT attacks are devastating. Keep your fuel up! Use VOID PULL to drag enemies in, then burst with DARK BOLT. At night they\'re even stronger.'},
+  spawnCityNPC(CITY_X+120,CITY_Z-80,'Dragon Trainer Kova','I train riders to master their dragons — Bomb, Jungle, and Ghost types are my specialty!\n\n[B] Ask for training tips','shopkeeper',{isCityDragonTrainer:true,choices:[
+    {q:'Tell me about Bomb Dragons',a:'Bomb Dragons are pure destruction — DETONATE blasts everything in range, FIREBALL launches a giant blast forward, and METEOR rains fire on all foes. Highest melee damage of any type. They burn slow but hit HARD!'},
     {q:'Tell me about Jungle Dragons',a:'Jungle Dragons are tanks — highest HP of any type! Spam VINES to ensnare all enemies, then drop POISON CLOUD. OVERGROW is their earthquake equivalent: massive stun. Never underestimate their healing.'},
     {q:'Tell me about Ghost Dragons',a:'Ghost Dragons are pure spirits — ethereal, fast, and terrifying. SPIRIT summons ghost dragon allies, CHILL sends spectral frost in all directions, and their GHOST SHIELD absorbs nearly any hit. Use PHASE OUT to burst in all directions!'},
     {q:'Which dragon is strongest?',a:'Each excels in different ways. Shadow for speed and darkness attacks, Jungle for endurance and crowd control, Ghost for summons and spirit power. The Neon and Ice dragons are well-rounded — but these three are the new legends.'},
   ]});
 
   // ── Rune Sage — knows dragon lore ──
-  spawnCityNPC(CITY_X-120,CITY_Z+80,'Rune Sage Orix','These runes carved in my staff are from Dragon Mountain itself. The stones speak of three ancient dragon clans...','citizen',{choices:[
-    {q:'Tell me about the shadow clan',a:'The Shadow Clan ruled before the city existed. Their dragons blended into darkness, striking without warning. Some say the shadow dust that falls from defeated enemies is their ancient magic dissolving.'},
+  spawnCityNPC(CITY_X-120,CITY_Z+80,'Rune Sage Orix','These runes carved in my staff are from Dragon Mountain itself. The stones speak of three legendary dragon clans...','citizen',{choices:[
+    {q:'Tell me about Bomb Dragons',a:'Ancient fire-forged beasts — their very scales are made of hardened magma. The Bomb Dragon clan lived inside volcanoes, absorbing explosions for millennia. Their DETONATE attack can level a mountain. Riders who bond with them are considered the most fearless in the realm.'},
     {q:'Tell me about the jungle clan',a:'The Jungle Clan nested in the great forest to the south — now gone. Their bonds with the land were absolute. A Jungle Dragon\'s vines can uproot a stone tower. They guard ruins said to hold ancient secrets.'},
     {q:'Tell me about the ghost clan',a:'The Ghost Clan passed between worlds — neither fully here nor there. When a Ghost Dragon roars, the living feel cold to their bones. No one knows where they nest. They simply appear... and vanish.'},
     {q:'Are these dragons dangerous?',a:'All dragons are dangerous. But bonded to a rider, they become protectors. The three clans were feared once — now they could save us all from the Princes of Death, if the right rider finds them.'},
@@ -3479,11 +3479,11 @@ function spawnGreatCity(){
     'The Princes of Death are just a myth, the captain says. I hope he\'s right.',
     'Apprentice Vorak looked very pale this morning. Something in those runes scared him.',
     'The Golden Flagon serves the best stew this side of the volcano.',
-    'Did you hear? Dragon Trainer Kova spotted a Shadow Dragon circling the city last night!',
+    'Did you hear? Dragon Trainer Kova has a Bomb Dragon in the training grounds. The explosions are INCREDIBLE!',
     'A Ghost Dragon passed right through the east wall — the guards couldn\'t stop it!',
     'The jungle south of Dragon Mountain is FULL of Jungle Dragons now. Don\'t go there alone.',
     'Rune Sage Orix says the three ancient dragon clans have returned. Dark times ahead.',
-    'I saw a rider on a Shadow Dragon — absolute legend. Invisible until it struck.',
+    'I saw a rider on a Bomb Dragon — absolute legend. The explosions lit up the whole sky!',
     'Ghost Dragons never sleep, the sage says. They drift between worlds, always watching.',
     'Kova the dragon trainer knows everything about the new dragon types. Worth talking to!',
   ];
@@ -9008,15 +9008,15 @@ const DRAGON_ATK_SETS={
     {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
     {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',         color:'#44ccff'},
   ],
-  shadow:[
-    {label:'🌑 PHASE',     id:'nova',         desc:'Phase strike — hits all in zone',color:'#330066'},
-    {label:'💀 DARK BOLT', id:'breath',       desc:'Shadow bolt rips through foes', color:'#6600cc'},
-    {label:'🌀 VOID PULL', id:'air_push',     desc:'Void vortex pulls foes in',     color:'#440088'},
-    {label:'🦷 BITE',      id:'bite',         desc:'Shadow fang drains life',       color:'#8800ff'},
+  bomb:[
+    {label:'💣 DETONATE',  id:'nova',         desc:'Explosive burst in all directions',color:'#ff4400'},
+    {label:'🔥 FIREBALL',  id:'breath',       desc:'Giant fireball forward',           color:'#ff6600'},
+    {label:'🌠 METEOR',    id:'meteor',       desc:'Rain meteors on all foes',         color:'#ff2200'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Explosive chomp',                  color:'#cc4400'},
     {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',            color:'#cc4400'},
-    {label:'🔊 ROAR',      id:'roar',         desc:'Nightmare roar terrifies foes', color:'#9900ff'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Blast roar pushes foes back',      color:'#ff8800'},
     {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
-    {label:'🐉 CALL',      id:'call',         desc:'Shadow army attacks all foes',  color:'#aa44ff'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',            color:'#44ccff'},
   ],
   jungle:[
     {label:'🌿 VINES',     id:'spike_shoot',  desc:'Vine burst ensnares all foes',  color:'#226600'},

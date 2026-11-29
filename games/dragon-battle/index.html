@@ -3627,6 +3627,7 @@ let cookieT=0; // seconds of cookie immortality/speed/heal buff remaining
 let wizardMagicT=0; // seconds of active wizard spell remaining
 let playerBooks=[]; // books the player has purchased from the library
 let readingBook=null; // book currently being read (overlay)
+let _bagKeyFn=null; // active book-bag keydown listener (only one at a time)
 let wizardMagicType=''; // which spell is active
 const WIZARD_SPELLS=[
   {id:'meteor_storm', name:'☄ Meteor Storm',   cost:300, desc:'Rain meteors on ALL enemies for 8s',      color:'#ff6600'},
@@ -6440,16 +6441,16 @@ document.addEventListener('keydown',e=>{
         readingBook=bk.id;
       }
       showBookBag(bagIdx);
-      const bagKey=e2=>{
-        if(!readingBook)return;
-        if(e2.code==='KeyN'){bagIdx=(bagIdx+1)%owned.length;showBookBag(bagIdx);}
-        if(e2.code==='KeyP'){bagIdx=(bagIdx-1+owned.length)%owned.length;showBookBag(bagIdx);}
-        if(e2.code==='KeyI'||e2.code==='KeyE'){
+      if(_bagKeyFn)document.removeEventListener('keydown',_bagKeyFn);
+      _bagKeyFn=e2=>{
+        if(e2.code==='KeyN'){bagIdx=(bagIdx+1)%owned.length;showBookBag(bagIdx);e2.stopPropagation();}
+        else if(e2.code==='KeyP'){bagIdx=(bagIdx-1+owned.length)%owned.length;showBookBag(bagIdx);e2.stopPropagation();}
+        else if(e2.code==='KeyI'||e2.code==='KeyE'){
           const ov=document.getElementById('book-overlay');if(ov)ov.style.display='none';readingBook=null;
-          document.removeEventListener('keydown',bagKey);
+          document.removeEventListener('keydown',_bagKeyFn);_bagKeyFn=null;
         }
       };
-      document.addEventListener('keydown',bagKey);
+      document.addEventListener('keydown',_bagKeyFn);
     }
     if(e.code==='Backquote'&&!dialogOpen){
       // Teleport to Blane

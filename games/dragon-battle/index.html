@@ -1186,6 +1186,45 @@ function makeMageMesh(){
   g.userData={type:'mage',alive:true,orb};return g;
 }
 
+function makeTrapperMesh(){
+  const g=new THREE.Group();
+  // Body — amber-brown leather coat
+  addBox(g,0.85,1.3,0.75,mat(0x7a4400));
+  // Head
+  addBox(g,0.65,0.65,0.65,mat(0xcc9955), 0,1.1,0);
+  // Wide-brimmed hat
+  addBox(g,1.2,0.15,1.2,mat(0x3a1a00), 0,1.55,0);
+  addBox(g,0.7,0.35,0.7,mat(0x3a1a00), 0,1.75,0);
+  // Arms holding trap-net
+  addBox(g,0.22,1.0,0.22,mat(0x7a4400), -0.65,0.4,0);
+  addBox(g,0.22,1.0,0.22,mat(0x7a4400),  0.65,0.4,0);
+  // Net (amber-coloured web)
+  addBox(g,1.1,0.08,0.9,mat(0xffcc44,{transparent:true,opacity:0.75}), 0,0.0,0.65);
+  // Legs
+  addBox(g,0.38,0.9,0.38,mat(0x3a1a00), -0.28,-1.1,0);
+  addBox(g,0.38,0.9,0.38,mat(0x3a1a00),  0.28,-1.1,0);
+  g.userData={type:'trapper',alive:true};return g;
+}
+function makeVenomScoutMesh(){
+  const g=new THREE.Group();
+  // Body — dark venom-green tight armour
+  addBox(g,0.72,1.2,0.65,mat(0x1a3300));
+  // Head
+  addBox(g,0.58,0.58,0.58,mat(0x2a5500), 0,1.0,0);
+  // Visor / mask
+  addBox(g,0.6,0.22,0.15,mat(0x99ff44), 0,1.1,0.33);
+  // Arms — slim, quick
+  addBox(g,0.18,0.9,0.18,mat(0x1a3300), -0.56,0.35,0);
+  addBox(g,0.18,0.9,0.18,mat(0x1a3300),  0.56,0.35,0);
+  // Twin daggers
+  addBox(g,0.08,0.7,0.08,mat(0x88bb00), -0.72,-0.1,0.2,0,0,0.3);
+  addBox(g,0.08,0.7,0.08,mat(0x88bb00),  0.72,-0.1,0.2,0,0,-0.3);
+  // Legs — padded for sprinting
+  addBox(g,0.34,1.0,0.36,mat(0x0d1a00), -0.26,-1.05,0);
+  addBox(g,0.34,1.0,0.36,mat(0x0d1a00),  0.26,-1.05,0);
+  g.userData={type:'venomScout',alive:true};return g;
+}
+
 // Tree and building helpers
 function makeTreeMesh(){
   const g=new THREE.Group();
@@ -1721,8 +1760,8 @@ function spawnZone(cx,cz){
       const ne=isC?4:2;
       for(let i=0;i<ne;i++){
         const roll=Math.random();
-        const eType=isC?(roll<0.4?'hunter':roll<0.65?'archer':roll<0.82?'mage':'ogre')
-                       :(roll<0.45?'hunter':roll<0.75?'archer':'ogre');
+        const eType=isC?(roll<0.35?'hunter':roll<0.55?'archer':roll<0.68?'mage':roll<0.80?'ogre':roll<0.90?'trapper':'venomScout')
+                       :(roll<0.40?'hunter':roll<0.65?'archer':roll<0.80?'ogre':roll<0.90?'trapper':'venomScout');
         const e=makeEnemy3d(eType);
         const eH=isC?3:2;
         e.position.set(bx+(Math.random()-.5)*20,gy+eH,bz+(Math.random()-.5)*20);
@@ -1733,7 +1772,8 @@ function spawnZone(cx,cz){
     // Ground roaming enemy (very sparse)
     const ec=0.004*enemyBudget();
     if(!nearDM&&Math.random()<ec){
-      const eType=Math.random()<.5?'ogre':'archer';
+      const r2=Math.random();
+      const eType=r2<0.3?'ogre':r2<0.55?'archer':r2<0.75?'trapper':'venomScout';
       const e=makeEnemy3d(eType);
       const ex=wx0+Math.random()*ZONE,ez=wz0+Math.random()*ZONE;
       e.position.set(ex,groundY(ex,ez)+1.5,ez);
@@ -2153,7 +2193,8 @@ function makeEnemy3d(type){
   const m=type==='ogre'?makeOgreMesh():type==='mage'?makeMageMesh():
            type==='dragon'?makeEnemyDragonMesh():type==='hunter'?makeDragonHunterMesh():
            type==='shadowDragon'?makeShadowDragonMesh():type==='kingHunter'?makeKingHunterMesh():
-           type==='kingDeathDragon'?makeKingDeathDragonMesh():type==='bloodDragon'?makeBloodDragonMesh():makeArcherMesh();
+           type==='kingDeathDragon'?makeKingDeathDragonMesh():type==='bloodDragon'?makeBloodDragonMesh():
+           type==='trapper'?makeTrapperMesh():type==='venomScout'?makeVenomScoutMesh():makeArcherMesh();
   const cfg={archer:          {hp:20, maxHp:20, si:3+Math.random()*2,  spd:18,dmg:12, pts:60},
               ogre:            {hp:60, maxHp:60, si:5+Math.random()*2,  spd:14,dmg:20, pts:120},
               mage:            {hp:30, maxHp:30, si:2+Math.random()*2,  spd:22,dmg:15, pts:100},
@@ -2162,7 +2203,9 @@ function makeEnemy3d(type){
               shadowDragon:    {hp:4001,maxHp:4001,si:2+Math.random()*1.5,spd:14,dmg:35, pts:400},
               kingHunter:      {hp:200,maxHp:200,si:1.5,              spd:16,dmg:30, pts:1000},
               kingDeathDragon: {hp:546767,maxHp:546767,si:1.0,         spd:14,dmg:15, pts:50000},
-              bloodDragon:     {hp:260,maxHp:260,si:1.5,              spd:16,dmg:30, pts:300}};
+              bloodDragon:     {hp:260,maxHp:260,si:1.5,              spd:16,dmg:30, pts:300},
+              trapper:         {hp:45, maxHp:45, si:4+Math.random()*2,  spd:14,dmg:16, pts:90,  isTrapperEnemy:true},
+              venomScout:      {hp:28, maxHp:28, si:1.8+Math.random()*1.5,spd:28,dmg:14,pts:110, isVenomEnemy:true}};
   Object.assign(m.userData,cfg[type]||{});
   if(!m.userData.shootT)m.userData.shootT=Math.random()*(m.userData.si||2);
   return m;
@@ -2171,7 +2214,7 @@ function makeEnemy3d(type){
 // ── Dragon Mountain (fixed at 0,1000) ─────────────────────────────────────────
 const DM_X=100,DM_Z=1000; // Dragon Mountain world position
 const VOL_X=3000,VOL_Z=3000; // Volcano world position
-const MTN_DRAGON_TYPES=['fire','ice','earth','air','nature','soul','lava','water','smoke','lightning','glass','thunder','sun'];
+const MTN_DRAGON_TYPES=['fire','ice','earth','air','nature','soul','lava','water','smoke','lightning','glass','thunder','sun','amber','venom','quake','spike'];
 const RECRUIT_LINES=[
   ['Rider Kael', 'My storm-blue dragon and I are ready to fight for you! [R] RECRUIT'],
   ['Rider Yara', 'I ride the earth dragon — slow but unstoppable. [R] RECRUIT'],
@@ -3934,6 +3977,38 @@ Size: Medium-large. Extremely fast in short bursts.
 Temperament: Volatile. High highs and high lows. Bonds intensely, fights intensely, rests intensely.
 Habitat: Anywhere with intense magical convergence. Found near failed ley lines, collapsed summoning sites, abandoned emperor fortresses.
 Note: No two Chaos Dragon breaths are identical. Researchers have attempted to catalogue patterns. The dragons seem aware of this and vary intentionally.
+
+AMBER DRAGON (Resina Draconis)
+Colour: Deep burnt orange fading to gold at wing edges. Scales have a faint translucent sheen.
+Breath: Superheated amber resin — hardens on contact with air, trapping targets. Slow to ignite but burns long.
+Size: Medium. Stocky build, wide wingspan relative to body.
+Temperament: Methodical. Unhurried. Prefers trapping prey to pursuing it.
+Habitat: Ancient forests, amber-rich cliff coasts, petrified woodland zones.
+Note: Amber Dragons do not rush. They set traps and wait. A rider bonded to an Amber Dragon learns patience whether they want to or not. Their resin has been used in construction — ancient amber pillars in the city's oldest quarter predate the dragons by three centuries. No one is sure how.
+
+VENOM DRAGON (Toxica Draconis)
+Colour: Deep forest black-green, with vivid lime-green belly scales that pulse faintly when agitated.
+Breath: Concentrated neurotoxin mist — attacks organic systems, corrodes metal, dissolves enchantments.
+Size: Slim. Faster than average. The slimmest build of any catalogued clan.
+Temperament: Calm and precise. No wasted motion. No wasted venom.
+Habitat: Dense jungle interiors, cave networks, underground lakes.
+Note: Venom Dragons are the only dragon clan to produce a secondary secretion — a clear fluid from the horn glands that neutralises their own toxin. This antidote is among the most valuable substances in the known world. It is not given freely. The dragon decides who gets it.
+
+QUAKE DRAGON (Tremora Draconis)
+Colour: Dark earth-brown with orange-veined rock-like scales. Belly scales are a warmer sandy tan.
+Breath: Concentrated seismic energy — a compression wave that cracks stone, destabilises footing, and transmits through earth far beyond the target.
+Size: Largest of any non-King clan. Exceptionally dense. The ground registers their footstep at half a league.
+Temperament: Slow to anger, catastrophic when angry. Calm in ordinary circumstances. Riders report they are excellent listeners.
+Habitat: Deep mountain ranges, tectonic fault lines, volcanic lowlands.
+Note: Quake Dragons do not fly by choice. They can fly — their wingspan is enormous — but prefer to move across stone. A Quake Dragon that trusts its rider will fly. It is a significant gesture of trust.
+
+SPIKE DRAGON (Spina Draconis)
+Colour: Slate grey-blue, almost metallic in direct light. The bone spines along its back are pale white.
+Breath: High-velocity bone-spike volley — the spines regrow within hours. Each spike is barbed and carries trace marrow toxin.
+Size: Compact. Built for precision over power.
+Temperament: Alert, territorial, highly suspicious of strangers. Bonds once and bonds completely.
+Habitat: High cliff faces, rocky sea-stacks, exposed mountain ridgelines.
+Note: Spike Dragons are catalogued last in this volume not by ranking, but because they refused to cooperate with the original researchers. The initial survey team reported seventeen separate spike-related incidents before the Academy officially reclassified the Spike Dragon documentation as "optional." This volume includes it anyway, with apologies to the original team.
 
 ════════════════════════════════════
 SHADOW DRAGONS (Non-clan — classified separately)
@@ -7368,7 +7443,8 @@ document.addEventListener('keydown',e=>{
             spawnBeamFX(dragonMesh.position.clone(),en.position.clone(),0xeeeeff);
             spawnAbilityCloud(en.position.clone(),0xffffff,16,0.5);
             const isInstakill=en.userData.type==='golem'||en.userData.type==='hunter'||
-              en.userData.type==='archer'||en.userData.type==='ballista'||en.userData.type==='ogre';
+              en.userData.type==='archer'||en.userData.type==='ballista'||en.userData.type==='ogre'||
+              en.userData.type==='trapper'||en.userData.type==='venomScout';
             const isEmperor=en.userData.type==='kingDeathDragon';
             if(isInstakill)hitEnemy(en,99999);
             else if(isEmperor)hitEnemy(en,200);
@@ -9746,12 +9822,28 @@ function update(ts){
           scene.add(bp);projectiles.push(bp);
           spawnAbilityCloud(e.position.clone(),0x00ccaa,15,0.4);
         } else {
+          if(e.userData.isTrapperEnemy){
+            // Trapper throws sticky amber net — slows on hit
+            const tdir=new THREE.Vector3().subVectors(ref,e.position).normalize();
+            const tm=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,4),new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.85}));
+            tm.position.copy(e.position).add(new THREE.Vector3(0,2,0));
+            tm.userData={vel:tdir.clone().multiplyScalar(22),dmg:e.userData.dmg,life:3.5,projType:'fire',friendly:false,isAmberProj:true};
+            scene.add(tm);projectiles.push(tm);
+          } else if(e.userData.isVenomEnemy){
+            // Venom Scout throws poison dagger — poisons on hit
+            const vdir=new THREE.Vector3().subVectors(ref,e.position).normalize();
+            const vm2=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.8,4),new THREE.MeshBasicMaterial({color:0x88ff22}));
+            vm2.position.copy(e.position).add(new THREE.Vector3(0,1.8,0));
+            vm2.userData={vel:vdir.clone().multiplyScalar(36),dmg:e.userData.dmg,life:2.5,projType:'fire',friendly:false,isVenomProj:true};
+            scene.add(vm2);projectiles.push(vm2);
+          } else {
           const pType=e.userData.type==='mage'?'magic':e.userData.type==='ogre'?'rock':
           e.userData.type==='dragon'||e.userData.type==='shadowDragon'?'magic':
           e.userData.type==='kingHunter'?'bolt':e.userData.type==='ballista'?'bolt':
           e.userData.type==='golem'?'rock':
           e.userData.type==='kingDeathDragon'?(Math.random()<0.5?'magic':'bolt'):'arrow';
           spawnProjectile(pType,e.position.clone(),dragonMesh.position.clone());
+          }
         }
       }
     }
@@ -9894,6 +9986,8 @@ function update(ts){
           if(humanMesh.position.distanceTo(e.position)<4){
             const dmgMult=humanShielding?0.15:1;
             humanHP-=e.userData.dmg*dt*2*dmgMult;dinvT=1.0;
+            if(e.userData.isTrapperEnemy&&Math.random()<0.04){playerSlowT=Math.max(playerSlowT,3);floatWorld(humanMesh.position,'🟠 STICKY!','#ffaa22');}
+            if(e.userData.isVenomEnemy&&Math.random()<0.04){poisonMap.set(dragonMesh,(poisonMap.get(dragonMesh)||0)+4);floatWorld(humanMesh.position,'🐍 VENOM!','#99ff22');}
             if(humanHP<=0&&!ddead){ddead=true;humanHP=0;endGame();}
           }
         }

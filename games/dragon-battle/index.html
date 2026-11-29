@@ -9556,9 +9556,9 @@ function update(ts){
       const speedMult=playerSlowT>0?0.4:cookieT>0?3.0:1.0;
       const spdUpg=1+upgrades.speed*0.2; // speed upgrade: +20% per level (max +60%)
       dragonMesh.position.addScaledVector(fwd,dtype.speed*3.2*dt*speedMult*spdUpg);
-      // Land if descend to ground — also auto-sit on landing
+      // Land if descend to ground — walk mode (sit only via C key)
       if(dragonMesh.position.y<=landThreshold&&(dPitch>=0.1||dragonMesh.position.y<=landThreshold+0.5)){
-        isLanded=true;landedY=landThreshold;isSitting=true;
+        isLanded=true;landedY=landThreshold;isSitting=false;
         dragonMesh.position.y=landedY;dPitchVel=0;dYawVel*=0.3;
       } else if(dragonMesh.position.y<landThreshold){
         dragonMesh.position.y=landThreshold;dPitchVel=Math.min(0,dPitchVel);

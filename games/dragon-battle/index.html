@@ -8871,7 +8871,7 @@ function update(ts){
       else{_hint.style.display='none';}}
     } else {
       // ── FLYING STATE ──
-      const turnSpd=1.6,pitchSpd=1.0,turnDrag=0.82,pitchDrag=0.78;
+      const turnSpd=2.2,pitchSpd=1.4,turnDrag=0.82,pitchDrag=0.78;
       if(lf)dYawVel+=turnSpd*dt;if(rt)dYawVel-=turnSpd*dt;
       if(up)dPitchVel-=pitchSpd*dt;if(dn)dPitchVel+=pitchSpd*dt;
       dYawVel*=turnDrag;dPitchVel*=pitchDrag;
@@ -8885,7 +8885,8 @@ function update(ts){
       // Cookie buff: immortality + heal + speed
       if(cookieT>0){cookieT-=dt;earthInvT=Math.max(earthInvT,0.1);dhp=Math.min(dmaxHp,dhp+5*dt);if(Math.random()<0.1)spawnAbilityCloud(dragonMesh.position.clone(),0xff88ff,10,0.4);}
       const speedMult=playerSlowT>0?0.4:cookieT>0?3.0:1.0;
-      dragonMesh.position.addScaledVector(fwd,dtype.speed*2.2*dt*speedMult);
+      const spdUpg=1+upgrades.speed*0.2; // speed upgrade: +20% per level (max +60%)
+      dragonMesh.position.addScaledVector(fwd,dtype.speed*3.2*dt*speedMult*spdUpg);
       // Land if descend to ground — also auto-sit on landing
       if(dragonMesh.position.y<=landThreshold&&(dPitch>=0.1||dragonMesh.position.y<=landThreshold+0.5)){
         isLanded=true;landedY=landThreshold;isSitting=true;
@@ -10559,7 +10560,7 @@ function update(ts){
 
     // ── LUMEN PATROL + COMBAT ─────────────────────────────────────────────────
     for(const npc of friendlyNPCs){
-      if(!npc.userData.patrolAngle===undefined)continue;
+      if(npc.userData.patrolAngle===undefined)continue;
       if(npc.userData.patrolR===undefined)continue;
       // Patrol circle around DM base
       npc.userData.patrolAngle+=dt*0.4;

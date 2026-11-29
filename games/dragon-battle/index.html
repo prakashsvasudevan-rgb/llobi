@@ -287,9 +287,9 @@ canvas{display:block;width:100%;height:100%;position:relative;z-index:0}
         <tr><td style="color:#ffee88">` (backtick)</td><td>Teleport to Blane</td></tr>
         <tr><td style="color:#ffee88">Q</td><td>Use King Weapon</td></tr>
         <tr><td colspan="2" style="color:#ffaa44;padding:8px 0 4px">── QUEST ──</td></tr>
-        <tr><td style="color:#aaffaa" colspan="2">1. Kill 3 shadow dragons</td></tr>
-        <tr><td style="color:#aaffaa" colspan="2">2. Collect 5 shadow dust + 6 mage orbs (drop from shadow + mage enemies)</td></tr>
-        <tr><td style="color:#aaffaa" colspan="2">3. Claim a King Weapon from an ancient ruin (find glowing ruins in the world)</td></tr>
+        <tr><td style="color:#aaffaa" colspan="2">1. Kill 5 shadow dragons</td></tr>
+        <tr><td style="color:#aaffaa" colspan="2">2. Collect 15 shadow dust (drops from shadow dragons &amp; shadow enemies)</td></tr>
+        <tr><td style="color:#aaffaa" colspan="2">3. Claim ALL 18 King Weapons from the ring of islands around Dragon Mountain</td></tr>
         <tr><td style="color:#aaffaa" colspan="2">4. Talk to Blane and press [B] to begin the Princes of Death event</td></tr>
         <tr><td style="color:#aaffaa" colspan="2">5. Follow Blane east — find the Legend Castle and touch the Legend Sword</td></tr>
         <tr><td style="color:#aaffaa" colspan="2">6. March with your army on the King of Death at the Volcano!</td></tr>
@@ -2521,7 +2521,7 @@ function spawnDragonMountain(){
     {q:'What is the first battle?',         a:'Once every recruit is bonded I will lead you to the nearest castle. Stay with me in the Hatchery until then!'},
     {q:'How do I become Lightning?',        a:'Only a Fire dragon can absorb a lightning strike and transform. Fly into a storm on your fire dragon and hope lightning finds you! That is how I found Blast.'},
     {q:'How do I tame a wild dragon?',      a:'Attack a roaming wild dragon until it is defeated. It will land. Then press [F] to tame it — no rider needed!'},
-    {q:'What do I need for your quest?',    a:'Defeat 3 shadow dragons, collect 5 shadow dust and 6 mage orbs, then claim a King Weapon from one of the ancient ruins. Then come talk to me!'},
+    {q:'What do I need for your quest?',    a:'Defeat 5 shadow dragons, collect 15 shadow dust, and claim ALL 18 King Weapons from the ring of islands around Dragon Mountain. When you hold the last weapon you will be teleported to me. Then press [B] to begin!'},
     {q:'Tell me about the new dragons',     a:'Three ancient clans have returned — Bomb, Jungle, and Ghost. And a Rain Dragon has been spotted near the mountain. All four have King Dragons on the ring of islands. Seek CINDER CRATER, VERDANT THRONE, SPECTRAL SPIRE, STORM HAVEN, and RAINBOW PEAK for their weapons!'},
     {q:'What is the Rain Dragon?',          a:'A legend I thought lost. Rain Dragons breathe storm — DOWNPOUR slows everything nearby, STORM flings foes like leaves, and HAIL fans ice in all directions. High HP, steady fuel. I have not seen one since the great flood of Year 312. Its King Dragon waits at STORM HAVEN island.'},
     {q:'Who are the Princes of Death?',     a:'Five ancient titans — Prince Ignis (Fire), Prince Volt (Lightning), Prince Nox (Shadow), Prince Venom (Acid), Prince Sanguis (Blood). They stole the five elements and bent them to darkness. Each is a Red Death titan, black as night, burning with their stolen element.'},
@@ -9287,8 +9287,8 @@ function openDialog(npc){
     if(e.code==='KeyB'&&dialogOpen&&isBlane){
       if(blaneQuest==='inactive'){
         const missing=[];
-        if(shadowKills<3)missing.push('3 shadow kills ('+shadowKills+'/3)');
-        if(shadowDust<10)missing.push('10 shadow dust ('+shadowDust+'/10)');
+        if(shadowKills<5)missing.push('5 shadow kills ('+shadowKills+'/5)');
+        if(shadowDust<15)missing.push('15 shadow dust ('+shadowDust+'/15)');
         if(playerKingWeapons.length<KING_RUINS_CFG.length)missing.push('all '+KING_RUINS_CFG.length+' king weapons ('+playerKingWeapons.length+'/'+KING_RUINS_CFG.length+')');
         floatWorld(npc.position,'NEED: '+missing.join(', '),'#ff8844');
       } else if(blaneQuest==='unlocked'){
@@ -11671,7 +11671,7 @@ function updateHUD(){
   const hasOrbData=shadowDust>0||playerKingWeapons.length>0;
   if(hasOrbData){
     let orbLines='';
-    if(shadowDust>0||blaneQuest==='inactive')orbLines+='💜 Shadow Dust: '+shadowDust+'/10\n';
+    if(shadowDust>0||blaneQuest==='inactive')orbLines+='💜 Shadow Dust: '+shadowDust+'/15\n';
     if(playerKingWeapons.length>0||blaneQuest==='inactive')orbLines+='👑 King Weapons: '+playerKingWeapons.length+'/'+KING_RUINS_CFG.length;
     orbEl.style.display='block';
     orbEl.style.whiteSpace='pre';

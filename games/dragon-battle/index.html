@@ -4390,10 +4390,11 @@ INNER RING (8 islands):
 MIDDLE RING (5 islands):
   → RESIN SWAMP, IRON THORN PEAK, RADIANT REEF, VOID FURNACE, IRON GRAVE
 
-OUTER RING — The Three Ancient Clan Kings (3 islands, farthest from the mountain):
+OUTER RING — The Ancient Clan Kings (4 islands, farthest from the mountain):
   → CINDER CRATER — the Bomb King's throne. Perpetual explosions. The crater floor is molten.
   → VERDANT THRONE — the Jungle King's throne. Alive with ancient vines, moving walls of growth.
   → SPECTRAL SPIRE — the Ghost King's throne. Half-visible, phases in and out of reality.
+  → RAINBOW PEAK — the Prism King's throne. The island shimmers with all seven colours at once. No shadow can exist here.
 
 THE SHADOW PLANE
 Not on any map made by a sane cartographer. It exists adjacent to the world, separated by what scholars call the Membrane. Dragon Mountain thins the Membrane. The King Dragon islands thin it further. The Princes of Death pass through it freely.
@@ -6998,14 +6999,17 @@ const KING_RUINS_CFG=[
    bossColor:0xcc6611, weaponName:'CORROSION WAVE', weaponColor:0xcc6611,weaponEmoji:'🔩'},
   // Outer-outer ring — new clan King Dragons
   {id:'bomb_king',   elem1:'bomb',  elem2:'fire',   name:'CINDER CRATER',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(0*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(0*Math.PI/3))},
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(0*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(0*Math.PI/4))},
    bossColor:0xff4400, weaponName:'GRAND DETONATOR',weaponColor:0xff6600,weaponEmoji:'💣'},
   {id:'jungle_king', elem1:'jungle',elem2:'nature',  name:'VERDANT THRONE',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(1*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(1*Math.PI/3))},
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(1*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(1*Math.PI/4))},
    bossColor:0x44ff44, weaponName:'WORLD ROOT',      weaponColor:0x44cc22,weaponEmoji:'🌴'},
   {id:'ghost_king',  elem1:'ghost', elem2:'soul',    name:'SPECTRAL SPIRE',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(2*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(2*Math.PI/3))},
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(2*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(2*Math.PI/4))},
    bossColor:0xaabbff, weaponName:'PHANTOM CROWN',   weaponColor:0x8899ff,weaponEmoji:'👻'},
+  {id:'prism_king',  elem1:'prism', elem2:'air',     name:'RAINBOW PEAK',
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(3*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(3*Math.PI/4))},
+   bossColor:0xff88ff, weaponName:'RAINBOW LANCE',   weaponColor:0xff88ff,weaponEmoji:'🌈'},
 ];
 const kingRuinsSpawned=new Set();
 const kingWeaponOrbs=[];

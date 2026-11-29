@@ -3421,23 +3421,44 @@ function spawnGreatCity(){
   iBox(2,42,66,0x776655,LIX+45,LFY+21,LIZ);     // east wall
   // Pillars
   [[-30,-20],[-30,20],[30,-20],[30,20]].forEach(([px,pz])=>{iBox(5,42,5,0xaabb99,LIX+px,LFY+21,LIZ+pz);});
-  // Bookshelf rows (4 rows of shelves)
+  // Bookshelf rows — tall frames + shelf planks + coloured book spines
+  const _BKC=[0xaa2222,0x2244bb,0x228844,0x996611,0x772288,0xbb5500,0x116644,0xaa3311,0xaaaa22,0x224499,0xcc6622,0x44aaaa];
   [-30,-15,15,30].forEach(rx=>{
-    for(let bi=0;bi<3;bi++){iBox(5,28,15,0x552211,LIX+rx,LFY+14,LIZ-18+bi*18);}
+    const inw=rx<0?1:-1; // direction toward room centre
+    for(let bi=0;bi<3;bi++){
+      const sx=LIX+rx,sz=LIZ-18+bi*18;
+      // Tall shelf frame (dark wood)
+      iBox(5.2,36,16,0x331500,sx,LFY+18,sz);
+      // Horizontal shelf planks (lighter wood) at 4 levels
+      [3,12,21,30].forEach(py=>iBox(5.6,1.4,16.6,0x552200,sx,LFY+py,sz));
+      // Top cap
+      iBox(6,1.6,17,0x443311,sx,LFY+36,sz);
+      // Book spines on 3 shelf levels
+      [6.5,15.5,25].forEach((py,si)=>{
+        for(let bk=0;bk<6;bk++){
+          const ci=(si*7+bk*3+(Math.abs(rx)/15|0)+bi*5)%_BKC.length;
+          const bh=4.5+((si+bk+bi)%4); // varying heights 4.5–7.5
+          iBox(1.5,bh,2.4,_BKC[ci],sx+inw*2.5,LFY+py,sz-5.4+bk*2.1);
+        }
+      });
+      // Small label tags (white/cream strip at bottom of each book row)
+      iBox(5,0.8,0.4,0xeeddcc,sx,LFY+3.8,sz-6.5+0);
+      iBox(5,0.8,0.4,0xeeddcc,sx,LFY+12.8,sz-6.5+0);
+      iBox(5,0.8,0.4,0xeeddcc,sx,LFY+21.8,sz-6.5+0);
+    }
   });
   // Reading tables
   iBox(18,2,8,0x885533,LIX,LFY+6,LIZ-10);
   iBox(18,2,8,0x885533,LIX,LFY+6,LIZ+10);
   iBox(4,6,4,0x663311,LIX-6,LFY+3,LIZ-10);iBox(4,6,4,0x663311,LIX+6,LFY+3,LIZ-10);
   iBox(4,6,4,0x663311,LIX-6,LFY+3,LIZ+10);iBox(4,6,4,0x663311,LIX+6,LFY+3,LIZ+10);
-  // Book glow on shelves
-  for(let bg=0;bg<8;bg++){
-    const bx=[-30,-15,15,30][bg%4];
-    const bz=LIZ-18+(bg>3?18:0);
-    iBox(4,4,4,0x336699,LIX+bx,LFY+8+bg*2.5%14,bz);
-  }
+  // Open books on reading tables
+  iBox(5,0.4,4,0xf5e8c8,LIX-5,LFY+7.2,LIZ-10,0,0,0.2);
+  iBox(5,0.4,4,0xf5e8c8,LIX+5,LFY+7.2,LIZ-10,0,0,-0.2);
+  iBox(5,0.4,4,0xf5e8c8,LIX-5,LFY+7.2,LIZ+10,0,0,0.2);
+  iBox(5,0.4,4,0xf5e8c8,LIX+5,LFY+7.2,LIZ+10,0,0,-0.2);
   // Interior librarian
-  {const le=makeVillagerMesh();le.scale.set(1.5,1.5,1.5);
+  {const le=makeVillagerMesh();le.scale.set(2.2,2.2,2.2);
   le.position.set(LIX-5,LFY+1.1,LIZ+8);
   le.userData={npcName:'Librarian Eldris',npcText:'Welcome to the Grand Library interior! Browse our ancient collection.\n\n[B] Browse books  [N] Next  [R] Read',isCityLibrary:true,isInsideBuilding:true,choices:[
     {q:'What is the rarest book here?',a:'The Codex of Shadows. It describes the original pact between the Shadow Mage and the first death dragon, three thousand years ago. It is behind the iron door — only I may grant access.'},

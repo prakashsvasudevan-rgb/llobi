@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kiwi Clicker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#1a2a1a;--panel:#22321e;--panel2:#1e2d1a;
+  --green:#5cb85c;--lime:#90e040;--gold:#f0c040;
+  --text:#d4f0d0;--muted:#7aaa70;--accent:#a0e060;
+  --btn:#3a6a2a;--btnhov:#4a8a3a;--red:#e05050;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;}
+#hdr{background:var(--panel);border-bottom:2px solid var(--green);
+  padding:8px 16px;display:flex;align-items:center;justify-content:space-between;}
+#hdr h1{font-size:1.3rem;color:var(--lime);}
+#currency-display{font-size:1.1rem;color:var(--gold);font-weight:700;}
+#cps-display{font-size:.8rem;color:var(--muted);margin-top:2px;}
+
+#game{display:flex;flex:1;min-height:0;}
+#center{flex:0 0 320px;display:flex;flex-direction:column;align-items:center;
+  padding:16px 8px;border-right:1px solid #2a4a2a;}
+#right{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* Kiwi clicker area */
+#kiwi-wrap{position:relative;width:200px;height:200px;margin:12px auto;}
+#kiwi-btn{
+  width:200px;height:200px;border-radius:50%;border:4px solid var(--lime);
+  background:radial-gradient(circle at 38% 38%,#90c040,#4a8a10 60%,#2a5a08);
+  cursor:pointer;font-size:4rem;display:flex;align-items:center;justify-content:center;
+  user-select:none;-webkit-user-select:none;transition:transform .08s;
+  box-shadow:0 0 32px #60b02040,0 4px 16px #000a;position:relative;overflow:hidden;}
+#kiwi-btn:active,#kiwi-btn.clicked{transform:scale(.92);}
+#kiwi-btn::after{content:'';position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 30% 28%,#ffffff22,transparent 60%);}
+
+/* Shimmer ring on click */
+@keyframes shimmer{from{transform:scale(.9);opacity:.9;}to{transform:scale(1.5);opacity:0;}}
+.shimmer{position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--lime);
+  animation:shimmer .4s ease-out forwards;pointer-events:none;}
+
+/* Floating +1 text */
+@keyframes floatup{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-70px) scale(1.3);}}
+.float-txt{position:absolute;font-weight:900;color:var(--lime);pointer-events:none;
+  animation:floatup .7s ease-out forwards;font-size:1.4rem;text-shadow:0 2px 8px #000;}
+
+#click-info{text-align:center;margin:8px 0;font-size:.85rem;color:var(--muted);}
+#click-info span{color:var(--accent);font-weight:700;}
+
+/* Upgrades strip */
+#upgrades-label{color:var(--muted);font-size:.75rem;text-transform:uppercase;
+  letter-spacing:.08em;margin:8px 0 4px;width:100%;padding-left:4px;}
+#upgrades{display:flex;flex-wrap:wrap;gap:4px;width:100%;justify-content:center;}
+.upg-btn{background:var(--btn);border:1px solid var(--green);border-radius:8px;
+  padding:5px 10px;cursor:pointer;font-size:.78rem;color:var(--text);
+  transition:background .15s,transform .08s;}
+.upg-btn:hover:not(:disabled){background:var(--btnhov);transform:scale(1.03);}
+.upg-btn:disabled{opacity:.45;cursor:default;}
+.upg-btn .cost{color:var(--gold);font-size:.72rem;display:block;margin-top:1px;}
+.upg-btn.bought{background:#1a3a1a;border-color:#3a7a3a;color:var(--muted);}
+
+/* Tabs */
+#tabs{display:flex;border-bottom:2px solid #2a4a2a;background:var(--panel2);}
+.tab{flex:1;padding:9px 4px;text-align:center;cursor:pointer;font-size:.82rem;
+  color:var(--muted);border:none;background:none;transition:color .15s;}
+.tab.active{color:var(--lime);border-bottom:2px solid var(--lime);margin-bottom:-2px;}
+.tab-panel{display:none;flex:1;overflow-y:auto;padding:8px;}
+.tab-panel.active{display:flex;flex-direction:column;gap:6px;}
+
+/* Buildings */
+.bld{background:var(--panel);border:1px solid #2a5a2a;border-radius:10px;
+  padding:8px 10px;display:flex;align-items:center;gap:10px;cursor:pointer;
+  transition:border-color .15s,background .15s;}
+.bld:hover:not(.locked){border-color:var(--green);}
+.bld.locked{opacity:.45;cursor:default;}
+.bld-icon{font-size:1.6rem;flex:0 0 36px;text-align:center;}
+.bld-info{flex:1;}
+.bld-name{font-size:.85rem;font-weight:700;color:var(--accent);}
+.bld-desc{font-size:.72rem;color:var(--muted);margin-top:1px;}
+.bld-owned{font-size:.8rem;color:var(--gold);font-weight:700;}
+.bld-cost{font-size:.75rem;color:var(--gold);}
+.bld-cps{font-size:.7rem;color:var(--lime);}
+
+/* Milestones */
+.ms{background:var(--panel);border:1px solid #2a5a2a;border-radius:8px;
+  padding:7px 10px;display:flex;gap:8px;align-items:center;opacity:.5;}
+.ms.unlocked{opacity:1;border-color:var(--gold);}
+.ms-icon{font-size:1.3rem;}
+.ms-txt{font-size:.8rem;}
+.ms-title{color:var(--gold);font-weight:700;}
+.ms-desc{color:var(--muted);font-size:.72rem;}
+
+/* Stats */
+.stat-row{display:flex;justify-content:space-between;padding:4px 0;
+  border-bottom:1px solid #2a3a2a;font-size:.82rem;}
+.stat-row:last-child{border:none;}
+.stat-val{color:var(--lime);font-weight:700;}
+
+/* Prestige */
+#prestige-btn{margin:8px;padding:10px;border-radius:10px;border:2px solid var(--gold);
+  background:#2a2000;color:var(--gold);font-size:.88rem;font-weight:700;cursor:pointer;
+  transition:background .15s;}
+#prestige-btn:hover:not(:disabled){background:#3a3000;}
+#prestige-btn:disabled{opacity:.4;cursor:default;}
+
+/* Notifications */
+#notif{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+  background:#111;border:1px solid var(--green);border-radius:20px;
+  padding:7px 18px;font-size:.82rem;color:var(--lime);pointer-events:none;
+  opacity:0;transition:opacity .3s;z-index:999;}
+#notif.show{opacity:1;}
+
+/* Responsive — stack vertically on narrow screens */
+@media(max-width:620px){
+  #game{flex-direction:column;}
+  #center{flex:none;border-right:none;border-bottom:1px solid #2a4a2a;
+    flex-direction:row;flex-wrap:wrap;padding:8px;width:100%;}
+  #kiwi-wrap{width:140px;height:140px;margin:4px 12px 4px 0;}
+  #kiwi-btn{width:140px;height:140px;font-size:2.8rem;}
+  #click-info{font-size:.78rem;}
+  #upgrades{max-width:calc(100vw - 180px);}
+  #right{max-height:60vh;}
+}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>🥝 Kiwi Clicker</h1>
+  <div>
+    <div id="currency-display">0 kiwis</div>
+    <div id="cps-display">0 per second</div>
+  </div>
+</div>
+
+<div id="game">
+  <div id="center">
+    <div id="kiwi-wrap">
+      <div id="kiwi-btn">🥝</div>
+    </div>
+    <div id="click-info">+<span id="click-power">1</span> per click</div>
+    <div id="upgrades-label">Click Upgrades</div>
+    <div id="upgrades"></div>
+    <button id="prestige-btn" disabled>✨ Prestige (need 1T)</button>
+  </div>
+
+  <div id="right">
+    <div id="tabs">
+      <button class="tab active" data-tab="farm">🌿 Farm</button>
+      <button class="tab" data-tab="milestones">🏆 Goals</button>
+      <button class="tab" data-tab="stats">📊 Stats</button>
+    </div>
+    <div id="tab-farm" class="tab-panel active"></div>
+    <div id="tab-milestones" class="tab-panel"></div>
+    <div id="tab-stats" class="tab-panel"></div>
+  </div>
+</div>
+
+<div id="notif"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let kiwis=0,totalKiwis=0,allTimeKiwis=0;
+let cps=0,clickPower=1;
+let prestigeCount=0,prestigeMult=1;
+let lastSave=Date.now(),lastTick=Date.now();
+let boughtUpgrades=new Set();
+let notifTimer=null;
+
+// ─── Buildings ────────────────────────────────────────────────────────────────
+const BLDGS=[
+  {id:'seedling',name:'Seedling',icon:'🌱',desc:'A tiny kiwi seedling.',baseCost:10,baseCps:.1},
+  {id:'bush',name:'Kiwi Bush',icon:'🌿',desc:'Grows kiwis slowly.',baseCost:100,baseCps:.5},
+  {id:'vine',name:'Kiwi Vine',icon:'🍃',desc:'Climbs and produces faster.',baseCost:500,baseCps:2},
+  {id:'greenhouse',name:'Greenhouse',icon:'🏡',desc:'Year-round kiwi production.',baseCost:2000,baseCps:8},
+  {id:'orchard',name:'Orchard',icon:'🌳',desc:'Rows of kiwi trees.',baseCost:8000,baseCps:25},
+  {id:'farm',name:'Kiwi Farm',icon:'🚜',desc:'Industrial kiwi farming.',baseCost:30000,baseCps:80},
+  {id:'factory',name:'Kiwi Factory',icon:'🏭',desc:'Mass production line.',baseCost:120000,baseCps:250},
+  {id:'lab',name:'Kiwi Lab',icon:'🔬',desc:'Science-grown kiwis.',baseCost:500000,baseCps:750},
+  {id:'portal',name:'Kiwi Portal',icon:'🌀',desc:'Kiwis from another dimension.',baseCost:2000000,baseCps:2500},
+  {id:'planet',name:'Kiwi Planet',icon:'🌍',desc:'An entire planet of kiwis.',baseCost:10000000,baseCps:10000},
+];
+const owned={};BLDGS.forEach(b=>owned[b.id]=0);
+
+// ─── Click Upgrades ───────────────────────────────────────────────────────────
+const UPGRADES=[
+  {id:'sharp_beak',name:'Sharp Beak',desc:'2× click power',cost:50,mult:2,req:()=>true},
+  {id:'golden_claw',name:'Golden Claw',desc:'3× click power',cost:500,mult:3,req:()=>boughtUpgrades.has('sharp_beak')},
+  {id:'mega_peck',name:'Mega Peck',desc:'5× click power',cost:5000,mult:5,req:()=>boughtUpgrades.has('golden_claw')},
+  {id:'sonic_peck',name:'Sonic Peck',desc:'10× click power',cost:50000,mult:10,req:()=>boughtUpgrades.has('mega_peck')},
+  {id:'atomic_beak',name:'Atomic Beak',desc:'25× click power',cost:500000,mult:25,req:()=>boughtUpgrades.has('sonic_peck')},
+  {id:'quantum_tap',name:'Quantum Tap',desc:'Click = 1% of CPS',cost:1000000,special:'cps_frac',req:()=>boughtUpgrades.has('atomic_beak')},
+];
+
+// ─── Milestones ───────────────────────────────────────────────────────────────
+const MILESTONES=[
+  {id:'first_click',title:'First Click!',icon:'🥝',desc:'Click your first kiwi.',req:()=>allTimeKiwis>=1},
+  {id:'hundred',title:'Centurion',icon:'💯',desc:'Collect 100 kiwis.',req:()=>allTimeKiwis>=100},
+  {id:'first_bld',title:'Green Thumb',icon:'🌱',desc:'Buy your first building.',req:()=>Object.values(owned).some(v=>v>0)},
+  {id:'thousand',title:'Kiwi Thousand',icon:'🏅',desc:'Collect 1,000 kiwis.',req:()=>allTimeKiwis>=1000},
+  {id:'ten_blds',title:'Mini Farm',icon:'🌿',desc:'Own 10 buildings total.',req:()=>totalOwned()>=10},
+  {id:'million',title:'Millionaire',icon:'💰',desc:'Collect 1 million kiwis.',req:()=>allTimeKiwis>=1e6},
+  {id:'fifty_blds',title:'Big Farm',icon:'🚜',desc:'Own 50 buildings total.',req:()=>totalOwned()>=50},
+  {id:'billion',title:'Kiwi Billionaire',icon:'🏆',desc:'Collect 1 billion kiwis.',req:()=>allTimeKiwis>=1e9},
+  {id:'portal_buy',title:'Dimension Traveller',icon:'🌀',desc:'Buy a Kiwi Portal.',req:()=>owned['portal']>0},
+  {id:'prestige1',title:'Prestige!',icon:'✨',desc:'Prestige for the first time.',req:()=>prestigeCount>=1},
+  {id:'trillion',title:'Kiwi Trillionaire',icon:'👑',desc:'Collect 1 trillion kiwis.',req:()=>allTimeKiwis>=1e12},
+  {id:'hundred_blds',title:'Empire',icon:'🌍',desc:'Own 100 buildings total.',req:()=>totalOwned()>=100},
+];
+const unlockedMs=new Set();
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function totalOwned(){return Object.values(owned).reduce((a,b)=>a+b,0);}
+
+function fmt(n){
+  if(n<1e3)return Math.floor(n).toLocaleString();
+  if(n<1e6)return(n/1e3).toFixed(1)+'K';
+  if(n<1e9)return(n/1e6).toFixed(2)+'M';
+  if(n<1e12)return(n/1e9).toFixed(2)+'B';
+  if(n<1e15)return(n/1e12).toFixed(2)+'T';
+  if(n<1e18)return(n/1e15).toFixed(2)+'Qa';
+  return(n/1e18).toFixed(2)+'Qi';
+}
+
+function bldgCost(b){
+  return Math.ceil(b.baseCost*Math.pow(1.15,owned[b.id]));
+}
+
+function recalcCps(){
+  cps=0;
+  BLDGS.forEach(b=>{
+    let eff=b.baseCps*owned[b.id];
+    // per-building upgrades
+    if(boughtUpgrades.has('upg_'+b.id+'_2x'))eff*=2;
+    if(boughtUpgrades.has('upg_'+b.id+'_5x'))eff*=5;
+    if(boughtUpgrades.has('upg_'+b.id+'_10x'))eff*=10;
+    cps+=eff;
+  });
+  cps*=prestigeMult;
+}
+
+function recalcClickPower(){
+  let cp=1;
+  UPGRADES.forEach(u=>{
+    if(u.special)return;
+    if(boughtUpgrades.has(u.id))cp*=u.mult;
+  });
+  cp*=prestigeMult;
+  if(boughtUpgrades.has('quantum_tap'))cp+=cps*0.01;
+  clickPower=Math.max(1,cp);
+}
+
+function showNotif(msg){
+  const el=document.getElementById('notif');
+  el.textContent=msg;
+  el.classList.add('show');
+  if(notifTimer)clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ─── Click ────────────────────────────────────────────────────────────────────
+let kiwiBtn=null;
+function doClick(x,y){
+  recalcClickPower();
+  const gain=clickPower;
+  kiwis+=gain;totalKiwis+=gain;allTimeKiwis+=gain;
+  spawnFloat(x,y,'+'+fmt(gain));
+  spawnShimmer();
+  updateHUD();
+}
+
+function spawnFloat(x,y,text){
+  if(!kiwiBtn)return;
+  const wrap=document.getElementById('kiwi-wrap');
+  const rect=wrap.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='float-txt';
+  el.textContent=text;
+  el.style.left=(x-rect.left-24)+'px';
+  el.style.top=(y-rect.top-20)+'px';
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(),750);
+}
+
+function spawnShimmer(){
+  const wrap=document.getElementById('kiwi-wrap');
+  const el=document.createElement('div');
+  el.className='shimmer';
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(),450);
+}
+
+// ─── HUD ──────────────────────────────────────────────────────────────────────
+function updateHUD(){
+  document.getElementById('currency-display').textContent=fmt(kiwis)+' kiwis';
+  document.getElementById('cps-display').textContent=fmt(cps)+' per second';
+  document.getElementById('click-info').querySelector('span').textContent=fmt(clickPower);
+  // prestige
+  const pb=document.getElementById('prestige-btn');
+  pb.disabled=allTimeKiwis<1e12;
+  pb.textContent='✨ Prestige '+(prestigeCount?'#'+(prestigeCount+1)+' ':'')+'(need 1T, have '+fmt(allTimeKiwis)+')';
+}
+
+// ─── Farm tab ─────────────────────────────────────────────────────────────────
+function renderFarm(){
+  const el=document.getElementById('tab-farm');
+  el.innerHTML='';
+  BLDGS.forEach(b=>{
+    const cost=bldgCost(b);
+    const canBuy=kiwis>=cost;
+    const div=document.createElement('div');
+    div.className='bld'+(canBuy?'':' locked');
+    div.innerHTML=`
+      <div class="bld-icon">${b.icon}</div>
+      <div class="bld-info">
+        <div class="bld-name">${b.name}</div>
+        <div class="bld-desc">${b.desc}</div>
+        <div class="bld-cps">${b.baseCps}/s each · ${fmt(b.baseCps*owned[b.id])}/s total</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="bld-owned">${owned[b.id]}×</div>
+        <div class="bld-cost">${fmt(cost)} 🥝</div>
+      </div>`;
+    if(canBuy){
+      div.addEventListener('click',()=>{
+        kiwis-=cost;
+        owned[b.id]++;
+        recalcCps();recalcClickPower();updateHUD();renderFarm();renderUpgrades();checkMs();
+        showNotif('Bought '+b.name+'! (×'+owned[b.id]+')');
+      });
+    }
+    el.appendChild(div);
+  });
+}
+
+// ─── Upgrades panel ───────────────────────────────────────────────────────────
+function renderUpgrades(){
+  const el=document.getElementById('upgrades');
+  el.innerHTML='';
+  UPGRADES.forEach(u=>{
+    if(boughtUpgrades.has(u.id))return;
+    if(!u.req())return;
+    const btn=document.createElement('button');
+    btn.className='upg-btn';
+    const canBuy=kiwis>=u.cost;
+    btn.disabled=!canBuy;
+    btn.innerHTML=u.name+'<span class="cost">'+fmt(u.cost)+'🥝</span>';
+    btn.title=u.desc;
+    btn.addEventListener('click',()=>{
+      if(kiwis<u.cost)return;
+      kiwis-=u.cost;
+      boughtUpgrades.add(u.id);
+      recalcCps();recalcClickPower();updateHUD();renderUpgrades();
+      showNotif(u.name+' unlocked!');
+    });
+    el.appendChild(btn);
+  });
+}
+
+// ─── Milestones ───────────────────────────────────────────────────────────────
+function checkMs(){
+  MILESTONES.forEach(m=>{
+    if(unlockedMs.has(m.id))return;
+    if(m.req()){
+      unlockedMs.add(m.id);
+      showNotif('🏆 Goal: '+m.title);
+      renderMilestones();
+    }
+  });
+}
+
+function renderMilestones(){
+  const el=document.getElementById('tab-milestones');
+  el.innerHTML='';
+  MILESTONES.forEach(m=>{
+    const div=document.createElement('div');
+    const done=unlockedMs.has(m.id);
+    div.className='ms'+(done?' unlocked':'');
+    div.innerHTML=`<div class="ms-icon">${m.icon}</div>
+      <div class="ms-txt">
+        <div class="ms-title">${m.title}</div>
+        <div class="ms-desc">${m.desc}</div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+function renderStats(){
+  const el=document.getElementById('tab-stats');
+  const rows=[
+    ['Total kiwis earned',fmt(allTimeKiwis)],
+    ['Kiwis this run',fmt(totalKiwis)],
+    ['Current kiwis',fmt(kiwis)],
+    ['Kiwis/second',fmt(cps)],
+    ['Click power',fmt(clickPower)],
+    ['Buildings owned',totalOwned()],
+    ['Upgrades bought',boughtUpgrades.size],
+    ['Goals unlocked',unlockedMs.size+'/'+MILESTONES.length],
+    ['Prestiges',prestigeCount],
+    ['Prestige multiplier',prestigeMult+'×'],
+  ];
+  el.innerHTML=rows.map(([k,v])=>`<div class="stat-row"><span>${k}</span><span class="stat-val">${v}</span></div>`).join('');
+}
+
+// ─── Tick ─────────────────────────────────────────────────────────────────────
+function tick(){
+  const now=Date.now();
+  const dt=(now-lastTick)/1000;
+  lastTick=now;
+  if(cps>0){
+    const gain=cps*dt;
+    kiwis+=gain;totalKiwis+=gain;allTimeKiwis+=gain;
+  }
+  updateHUD();
+  checkMs();
+  if(Date.now()-lastSave>5000){saveGame();lastSave=Date.now();}
+}
+
+// ─── Prestige ─────────────────────────────────────────────────────────────────
+document.getElementById('prestige-btn').addEventListener('click',()=>{
+  if(allTimeKiwis<1e12)return;
+  if(!confirm('Prestige? You lose all kiwis and buildings, but get a permanent 2× production bonus!'))return;
+  prestigeCount++;
+  prestigeMult=Math.pow(2,prestigeCount);
+  kiwis=0;totalKiwis=0;
+  BLDGS.forEach(b=>owned[b.id]=0);
+  boughtUpgrades.clear();
+  recalcCps();recalcClickPower();
+  renderFarm();renderUpgrades();renderMilestones();updateHUD();
+  showNotif('✨ Prestige #'+prestigeCount+'! ×'+prestigeMult+' bonus active!');
+  saveGame();
+});
+
+// ─── Save / Load ──────────────────────────────────────────────────────────────
+function saveGame(){
+  try{
+    localStorage.setItem('kiwi_clicker_save',JSON.stringify({
+      kiwis,totalKiwis,allTimeKiwis,prestigeCount,prestigeMult,
+      owned,boughtUpgrades:[...boughtUpgrades],unlockedMs:[...unlockedMs]
+    }));
+  }catch(e){}
+}
+function loadGame(){
+  try{
+    const s=JSON.parse(localStorage.getItem('kiwi_clicker_save')||'null');
+    if(!s)return;
+    kiwis=s.kiwis||0;totalKiwis=s.totalKiwis||0;allTimeKiwis=s.allTimeKiwis||0;
+    prestigeCount=s.prestigeCount||0;prestigeMult=s.prestigeMult||1;
+    if(s.owned)Object.assign(owned,s.owned);
+    if(s.boughtUpgrades)s.boughtUpgrades.forEach(id=>boughtUpgrades.add(id));
+    if(s.unlockedMs)s.unlockedMs.forEach(id=>unlockedMs.add(id));
+  }catch(e){}
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadGame();
+kiwiBtn=document.getElementById('kiwi-btn');
+
+kiwiBtn.addEventListener('click',e=>{
+  kiwiBtn.classList.add('clicked');
+  setTimeout(()=>kiwiBtn.classList.remove('clicked'),80);
+  recalcClickPower();
+  doClick(e.clientX,e.clientY);
+  renderUpgrades();renderFarm();checkMs();
+});
+kiwiBtn.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  const t=e.touches[0];
+  kiwiBtn.classList.add('clicked');
+  setTimeout(()=>kiwiBtn.classList.remove('clicked'),80);
+  recalcClickPower();
+  doClick(t.clientX,t.clientY);
+  renderUpgrades();renderFarm();checkMs();
+},{passive:false});
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const id='tab-'+t.dataset.tab;
+    document.getElementById(id).classList.add('active');
+    if(t.dataset.tab==='stats')renderStats();
+  });
+});
+
+recalcCps();recalcClickPower();
+renderFarm();renderUpgrades();renderMilestones();updateHUD();
+setInterval(tick,50);
+setInterval(()=>{renderFarm();renderUpgrades();},1000);
+window.addEventListener('beforeunload',saveGame);
+</script>
+</body>
+</html>

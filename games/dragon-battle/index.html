@@ -345,6 +345,8 @@ canvas{display:block;width:100%;height:100%;position:relative;z-index:0}
         <div class="mc-btn" id="mc-earthInv" style="font-size:.45rem;width:40px;height:40px">🌍<br><span style="font-size:.2rem">INV</span></div>
         <div class="mc-btn" id="mc-map" style="font-size:.45rem;width:40px;height:40px">🗺<br><span style="font-size:.2rem">MAP</span></div>
         <div class="mc-btn" id="mc-jump" style="font-size:.45rem;width:40px;height:40px">🦘<br><span style="font-size:.2rem">JUMP</span></div>
+        <div class="mc-btn" id="mc-teleCity" style="font-size:.45rem;width:40px;height:40px;background:rgba(0,180,255,.22);border-color:rgba(0,220,255,.5);color:#44ddff">🏙<br><span style="font-size:.2rem">CITY</span></div>
+        <div class="mc-btn" id="mc-allAtk" style="font-size:.45rem;width:40px;height:40px;background:rgba(255,255,0,.22);border-color:rgba(255,255,0,.6);color:#ffff44">⚡<br><span style="font-size:.2rem">ALL!</span></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;margin-top:2px">
         <div class="mc-fire" id="mc-fire">🔥</div>
@@ -512,11 +514,23 @@ const DT=[
    body:0x003333,bodyL:0x00ffcc,bodyD:0x001a1a,belly:0xccffee,
    wingD:0x005544,wingL:0x009977,horn:0x00ffff,eye:0xffffff,eyeC:'#ffffff',
    breath:[0x00ffcc,0xffffff,0x00ffff],speed:19,hp:440,fuel:92,rfuel:1.5,dmg:18,pts:1},
+  {id:'shadow',name:'SHADOW',emoji:'🌑',desc:'Phase through attacks — ghost-strike',
+   body:0x0a0010,bodyL:0x1a0030,bodyD:0x000005,belly:0x330044,
+   wingD:0x000005,wingL:0x0d0020,horn:0xaa00cc,eye:0xff00ff,eyeC:'#ff00ff',
+   breath:[0xcc00ff,0x660088,0x110022],speed:28,hp:410,fuel:98,rfuel:1.9,dmg:26,pts:1},
+  {id:'jungle',name:'JUNGLE',emoji:'🌴',desc:'Vine snares hold foes in place',
+   body:0x1a4a0a,bodyL:0x3a8a1a,bodyD:0x0a2a05,belly:0x88cc44,
+   wingD:0x0d2a05,wingL:0x1a5a0d,horn:0xaaff22,eye:0xff8800,eyeC:'#ff8800',
+   breath:[0x88ff22,0x44cc00,0x004400],speed:19,hp:540,fuel:82,rfuel:1.3,dmg:20,pts:1},
+  {id:'ghost',name:'GHOST',emoji:'👻',desc:'Summons spectral minions',
+   body:0xddeeff,bodyL:0xffffff,bodyD:0x99bbdd,belly:0xeeffff,
+   wingD:0xaaccee,wingL:0xddeeff,horn:0xffffff,eye:0x44ddff,eyeC:'#44ddff',
+   breath:[0xeeffff,0xaaddff,0x44aaff],speed:25,hp:380,fuel:100,rfuel:2.2,dmg:19,pts:1},
 ];
 // Player-selectable dragon ids (shown on select screen)
 const PLAYER_DT_IDS=['fire','ice','earth','air','nature','soul'];
 // Rider army dragon pool (broader selection)
-const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon'];
+const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','shadow','jungle','ghost'];
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
 const canvas=document.getElementById('c3d');
@@ -8519,6 +8533,32 @@ function initMobile(){
     el.addEventListener('touchstart',e=>{e.preventDefault();mk[f]=true;},{passive:false});
     el.addEventListener('touchend',e=>{e.preventDefault();},{passive:false});
   });
+  // Teleport to City button
+  const teleCityBtn=document.getElementById('mc-teleCity');
+  if(teleCityBtn){teleCityBtn.addEventListener('touchstart',e=>{e.preventDefault();
+    if(gs!=='playing')return;
+    if(typeof CITY_X==='undefined')return;
+    const dest=new THREE.Vector3(CITY_X,groundY(CITY_X,CITY_Z)+60,CITY_Z-200);
+    if(isHuman&&humanMesh){humanMesh.position.copy(dest);}
+    else{dragonMesh.position.copy(dest);}
+    screenFlash('#00aaff',0.7);
+    floatWorld(dest,'🏙 TELEPORTED TO GREAT CITY!','#44ddff');
+  },{passive:false});}
+  // ALL ATTACK button (fires every attack like key 6)
+  const allAtkBtn=document.getElementById('mc-allAtk');
+  if(allAtkBtn){allAtkBtn.addEventListener('touchstart',e=>{e.preventDefault();
+    if(gs!=='playing'||isHuman||!dragonMesh)return;
+    const id=dtype?dtype.id:'fire';
+    const set=DRAGON_ATK_SETS[id]||DRAGON_ATK_SETS.fire;
+    openAtkRing();closeAtkRing(false);
+    set.forEach(a=>{
+      if(a.id!=='heal'&&a.id!=='call'&&a.id!=='shield'&&a.id!=='earth_shield')
+        fireAtkPower(a);
+    });
+    screenFlash('#ffffff',0.6);
+    atkHitBanner('⚡ ALL POWERS!','#ffffff');
+    floatWorld(dragonMesh.position.clone().add(new THREE.Vector3(0,12,0)),'⚡ UNLEASH ALL!','#ffffff');
+  },{passive:false});}
   // Canvas drag to turn (right-side only so it doesn't conflict with d-pad)
   let touchId=null,touchX=0,touchY=0;
   canvas.addEventListener('touchstart',e=>{

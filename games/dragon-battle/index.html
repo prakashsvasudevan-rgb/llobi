@@ -3406,13 +3406,13 @@ function spawnGreatCity(){
   ]});
 
   // ── Wizard at top of tower — sells magic books ──
-  spawnCityNPC(CITY_X-100,CITY_Z-100,'Grand Wizard Morthex','I am Morthex, Arch-Wizard of the High Tower. I have books of forbidden lore — for those worthy of knowledge.\n\n[B] Browse  [N] Next Book  [R] Read','shopkeeper',{isCityWizardBook:true,choices:[
+  spawnCityNPC(CITY_X-100,CITY_Z-100,'Grand Wizard Morthex','I am Morthex, Arch-Wizard of the High Tower. I have books of forbidden lore — for those worthy of knowledge.','shopkeeper',{isCityWizardBook:true,choices:[
     {q:'Who are you?',a:'I have studied the arcane arts for three hundred years. Zephyrus is my student\'s student. I live at the top of this tower because the lower floors are beneath me — literally and philosophically.'},
     {q:'What books do you sell?',a:'Only two volumes: the Codex of Shadows — the truth about the Princes of Death — and my own Wizard\'s Secret Tome. Both are essential. Both are dangerous. You have been warned.'},
     {q:'Why are you at the top of the tower?',a:'The view. Also the ley lines converge at this altitude. Also I lost the stairs in a spell mishap and I refuse to admit it.'},
   ]});
   // ── Library keeper (SE, at library) ──
-  spawnCityNPC(CITY_X-200,CITY_Z-243,'Librarian Eldris','Welcome to the Grand Library, beside the Wizard Tower! Ancient tomes, lore, and dragon knowledge.\n\n[B] Browse books','shopkeeper',{isCityLibrary:true,choices:[
+  spawnCityNPC(CITY_X-200,CITY_Z-243,'Librarian Eldris','Welcome to the Grand Library, beside the Wizard Tower! Ancient tomes, lore, and dragon knowledge.','shopkeeper',{isCityLibrary:true,choices:[
     {q:'What books do you have?',a:'Dragon Lore (200pts — reveals all dragon types), Battle Tactics (150pts — +10% melee dmg), Rider\'s Handbook (100pts), History of the Realm (80pts). Press [B] to browse!'},
     {q:'What is the oldest book here?',a:'The Codex of Shadows — written by the first dragon riders 1,000 years ago. It speaks of the Princes of Death and their ancient pact with Shadow Dragons.'},
     {q:'Do you know of Blane?',a:'Blane the Rider? Yes! He returned a rare volume on Shadow Dragons to us last winter. A serious man, but kind. He resides near Dragon Mountain, they say.'},
@@ -3623,7 +3623,7 @@ function spawnGreatCity(){
       // Morthex NPC on floor 5
       {const wm=makeVillagerMesh();wm.scale.set(1.5,1.5,1.5);
       wm.position.set(WIX+6,WFY+1.1,fz-12);
-      wm.userData={npcName:'Grand Wizard Morthex',npcText:'You have climbed all five floors! Welcome to my sanctum. The Soul Nexus behind me holds the secrets of the shadow realm.\n\n[B] Browse  [N] Next Book  [R] Read',isCityWizardBook:true,isInsideBuilding:true,choices:[
+      wm.userData={npcName:'Grand Wizard Morthex',npcText:'You have climbed all five floors! Welcome to my sanctum. The Soul Nexus behind me holds the secrets of the shadow realm.',isCityWizardBook:true,isInsideBuilding:true,choices:[
         {q:'Tell me about the orb.',a:'The Soul Nexus — a conduit between our world and the realm of shadows. I watch the Princes of Death through it. They grow stronger with each passing moon.'},
         {q:'What can I learn here?',a:'Press [B] to browse my forbidden tomes. The Codex of Shadows and the Wizard\'s Secret Tome — both essential for understanding the Emperor\'s power. Knowledge is your greatest weapon.'},
         {q:'Why five floors?',a:'Each floor guards a secret. The ground welcomes visitors. Floor two and three hold the histories. Floor four — my experiments. And floor five — this sanctum — is for those who have earned it.'},
@@ -3663,8 +3663,8 @@ function spawnGreatCity(){
   ].forEach(([fi,oz,title,desc])=>{
     const bNPC=makeVillagerMesh();bNPC.visible=false; // invisible trigger
     bNPC.position.set(WIX+20,WFY+1.1,wizFloorZ[fi]+oz);
-    bNPC.userData={npcName:'📖 '+title,npcText:desc+'\n\n[B] Browse  [N] Next  [R] Read',isCityWizardBook:true,isInsideBuilding:true,choices:[
-      {q:'Tell me more.',a:desc+' — press [B] to browse the full collection.'}
+    bNPC.userData={npcName:'📖 '+title,npcText:desc,isCityWizardBook:true,isInsideBuilding:true,choices:[
+      {q:'Tell me more.',a:desc+' — press [B] to buy from the full collection.'}
     ]};
     scene.add(bNPC);friendlyNPCs.push(bNPC);
   });
@@ -3718,7 +3718,7 @@ function spawnGreatCity(){
   // Interior librarian
   {const le=makeVillagerMesh();le.scale.set(2.2,2.2,2.2);
   le.position.set(LIX-5,LFY+1.1,LIZ+8);
-  le.userData={npcName:'Librarian Eldris',npcText:'Welcome to the Grand Library interior! Browse our ancient collection.\n\n[B] Browse books  [N] Next  [R] Read',isCityLibrary:true,isInsideBuilding:true,choices:[
+  le.userData={npcName:'Librarian Eldris',npcText:'Welcome to the Grand Library interior! Browse our ancient collection.',isCityLibrary:true,isInsideBuilding:true,choices:[
     {q:'What is the rarest book here?',a:'The Codex of Shadows. It describes the original pact between the Shadow Mage and the first death dragon, three thousand years ago. It is behind the iron door — only I may grant access.'},
     {q:'Are these all the books?',a:'These are just the public shelves! The restricted archive beyond has three times as many volumes. The oldest dates to before this city existed — written in a language only Morthex can fully read.'},
     {q:'Can I take books home?',a:'You may purchase copies. Press [B] to browse the catalogue. The originals remain here, of course — they would crumble if removed from the controlled air of the library.'},
@@ -3726,12 +3726,12 @@ function spawnGreatCity(){
   scene.add(le);friendlyNPCs.push(le);}
   // Interactive bookshelves — walk up and press E to browse/read
   [
-    {x:LIX-30,z:LIZ-18,title:'📚 Dragon Lore',       text:'A vast collection of dragon knowledge — types, habitats, and battle weaknesses.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityLibrary:true}},
-    {x:LIX-30,z:LIZ,   title:'📚 History of the Realm',text:'Chronicles of the realm\'s kingdoms, wars, and the original dragon riders.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityLibrary:true}},
-    {x:LIX-30,z:LIZ+18,title:'📚 Rider\'s Handbook',  text:'Everything a dragon rider must know: bonding, feeding, battle commands, and healing.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityLibrary:true}},
-    {x:LIX-15,z:LIZ-18,title:'📚 Battle Tactics',     text:'Military strategies used by the great rider armies against the Shadow Dragons.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityLibrary:true}},
-    {x:LIX+15,z:LIZ,   title:'📚 Codex of Shadows',   text:'The most dangerous book in the library. Details the pacts, powers, and weaknesses of every Shade and Shadow Dragon known.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityLibrary:true}},
-    {x:LIX+30,z:LIZ+18,title:'📚 Wizard\'s Secret Tome',text:'Morthex\'s personal volume, left in the library for safekeeping. Contains spells, notes, and warnings about the Soul Nexus.\n\n[B] Browse  [N] Next  [R] Read',flag:{isCityWizardBook:true}},
+    {x:LIX-30,z:LIZ-18,title:'📚 Dragon Lore',       text:'A vast collection of dragon knowledge — types, habitats, and battle weaknesses.',flag:{isCityLibrary:true}},
+    {x:LIX-30,z:LIZ,   title:'📚 History of the Realm',text:'Chronicles of the realm\'s kingdoms, wars, and the original dragon riders.',flag:{isCityLibrary:true}},
+    {x:LIX-30,z:LIZ+18,title:'📚 Rider\'s Handbook',  text:'Everything a dragon rider must know: bonding, feeding, battle commands, and healing.',flag:{isCityLibrary:true}},
+    {x:LIX-15,z:LIZ-18,title:'📚 Battle Tactics',     text:'Military strategies used by the great rider armies against the Shadow Dragons.',flag:{isCityLibrary:true}},
+    {x:LIX+15,z:LIZ,   title:'📚 Codex of Shadows',   text:'The most dangerous book in the library. Details the pacts, powers, and weaknesses of every Shade and Shadow Dragon known.',flag:{isCityLibrary:true}},
+    {x:LIX+30,z:LIZ+18,title:'📚 Wizard\'s Secret Tome',text:'Morthex\'s personal volume, left in the library for safekeeping. Contains spells, notes, and warnings about the Soul Nexus.',flag:{isCityWizardBook:true}},
   ].forEach(bs=>{
     const bNPC=makeVillagerMesh();bNPC.visible=false;
     bNPC.position.set(bs.x,LFY+1.1,bs.z);

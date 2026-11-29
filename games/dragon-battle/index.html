@@ -11687,36 +11687,42 @@ function toggleWorldMap(){
 
 function drawWorldMap(){
   const W=WM_W,H=WM_H;
-  wmCtx.clearRect(0,0,W,H);
   const ref=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
   const cx=ref.x,cz=ref.z;
-  // Large scale: 1px = ~12 world units
-  const scale=1/12;
-  const toMx=wx=>W/2+(wx-cx)*scale;
-  const toMz=wz=>H/2+(wz-cz)*scale;
+  const mapScale=1/12; // 1px = 12 world units
+  const toMx=wx=>W/2+(wx-cx)*mapScale;
+  const toMz=wz=>H/2+(wz-cz)*mapScale;
 
-  // Island + ocean background
-  drawIslandOnMap(wmCtx,W,H,toMx,toMz);
+  // ── 1. Draw flat map into offscreen canvas ──────────────────────────────────
+  const c=wmOCtx;
+  c.clearRect(0,0,W,H);
+  drawIslandOnMap(c,W,H,toMx,toMz);
 
-  // Grid lines
-  wmCtx.strokeStyle='rgba(255,255,255,0.05)';wmCtx.lineWidth=0.5;
+  // Grid lines (perspective-spaced: closer lines = farther apart in flat space)
+  c.strokeStyle='rgba(255,255,255,0.06)';c.lineWidth=0.5;
   for(let g=-20;g<=20;g++){
-    const gx=W/2+(g*ZONE-(((cx%ZONE)+ZONE)%ZONE))*scale;
-    const gz=H/2+(g*ZONE-(((cz%ZONE)+ZONE)%ZONE))*scale;
-    if(gx>=0&&gx<=W){wmCtx.beginPath();wmCtx.moveTo(gx,0);wmCtx.lineTo(gx,H);wmCtx.stroke();}
-    if(gz>=0&&gz<=H){wmCtx.beginPath();wmCtx.moveTo(0,gz);wmCtx.lineTo(W,gz);wmCtx.stroke();}
+    const gx=W/2+(g*ZONE-(((cx%ZONE)+ZONE)%ZONE))*mapScale;
+    const gz=H/2+(g*ZONE-(((cz%ZONE)+ZONE)%ZONE))*mapScale;
+    if(gx>=0&&gx<=W){c.beginPath();c.moveTo(gx,0);c.lineTo(gx,H);c.stroke();}
+    if(gz>=0&&gz<=H){c.beginPath();c.moveTo(0,gz);c.lineTo(W,gz);c.stroke();}
   }
 
-  // Helper: draw dot + optional label
+  // Dot helper — size scales with distance from edge (near = bigger)
   const dot=(wx,wz,col,r,label)=>{
     const mx=toMx(wx),mz=toMz(wz);
     if(mx<-20||mx>W+20||mz<-20||mz>H+20)return;
-    wmCtx.fillStyle=col;wmCtx.beginPath();wmCtx.arc(mx,mz,r,0,Math.PI*2);wmCtx.fill();
-    if(label){
-      wmCtx.font='6px sans-serif';wmCtx.fillStyle='rgba(255,255,255,0.75)';
-      wmCtx.textAlign='center';wmCtx.textBaseline='top';
-      wmCtx.fillText(label,mx,mz+r+1);
+    // depth fade: dots near top (far) are smaller and dimmer
+    const depth=Math.max(0.3,mz/H);
+    const dr=r*depth;
+    c.globalAlpha=0.4+depth*0.6;
+    c.fillStyle=col;c.beginPath();c.arc(mx,mz,dr,0,Math.PI*2);c.fill();
+    if(label&&depth>0.45){
+      c.font=`bold ${Math.round(5+depth*3)}px sans-serif`;
+      c.fillStyle='rgba(255,255,255,0.9)';
+      c.textAlign='center';c.textBaseline='top';
+      c.fillText(label,mx,mz+dr+1);
     }
+    c.globalAlpha=1;
   };
 
   // Buildings
@@ -11726,64 +11732,140 @@ function drawWorldMap(){
     dot(b.position.x,b.position.z,col,5,lbl);
   }
 
-  // Shadow dragons (purple, bigger)
+  // Enemies
   for(const e of activeEnemies){
     if(!e.userData.alive)continue;
     if(e.userData.type==='shadowDragon')dot(e.position.x,e.position.z,'#8844ff',4,'SHADOW');
-    else if(e.userData.type==='dragon')dot(e.position.x,e.position.z,'#ff4400',3,'DRAGON');
-    else if(e.userData.isKing)dot(e.position.x,e.position.z,'#ff0000',4,'KING');
+    else if(e.userData.isKingDragon)dot(e.position.x,e.position.z,'#ff2200',6,'👑KING');
+    else if(e.userData.isKingDeath)dot(e.position.x,e.position.z,'#cc00ff',7,'👑 EMPEROR');
+    else if(e.userData.type==='dragon')dot(e.position.x,e.position.z,'#ff4400',3);
     else dot(e.position.x,e.position.z,'#ff3333',2.5);
   }
-
-  // Roaming dragons (cyan)
   for(const r of roamDragons){dot(r.position.x,r.position.z,'#44ffff',3,'ALLY');}
-
-  // Friendly NPCs (green)
   for(const n of friendlyNPCs){dot(n.position.x,n.position.z,'#44ff44',2);}
 
-  // Fixed landmarks
-  dot(DM_X,DM_Z,'#aaffcc',8,'🏔 DRAGON MTN');
-  dot(LC_X,LC_Z,'#ffee44',7,'🏯 LEGEND CASTLE');
-  dot(CITY_X,CITY_Z,'#44ddff',8,'🏙 CITY');
-  dot(VOL_X,VOL_Z,'#ff4400',10,'🌋 VOLCANO');
-  dot(VOL_X,VOL_Z,'#aa00ff',6,'💀 KING OF DEATH');
-
-  // King Dragon Ruins
+  // King Dragon Ruins — draw shadow tower then dot
   for(const cfg of KING_RUINS_CFG){
-    const col=kingRuinsSpawned.has(cfg.id)?'#888888':'#ff2200';
-    const lbl=(kingRuinsSpawned.has(cfg.id)?'☠ ':'💀 ')+cfg.name;
-    dot(cfg.pos.x,cfg.pos.z,col,6,lbl);
+    const mx=toMx(cfg.pos.x),mz=toMz(cfg.pos.z);
+    if(mx<-10||mx>W+10||mz<-10||mz>H+10)continue;
+    const done=kingRuinsSpawned.has(cfg.id);
+    // elevation pillar
+    const depth=Math.max(0.3,mz/H);
+    const pillarH=25*depth;
+    c.globalAlpha=0.35*depth;
+    c.strokeStyle=done?'#888888':cfg.weaponColor?'#'+cfg.weaponColor.toString(16).padStart(6,'0'):'#ff2200';
+    c.lineWidth=2*depth;
+    c.beginPath();c.moveTo(mx,mz);c.lineTo(mx,mz-pillarH);c.stroke();
+    c.globalAlpha=1;
+    dot(cfg.pos.x,cfg.pos.z,done?'#888888':'#ff2200',6,(done?'☠ ':'💀 ')+cfg.name);
   }
 
-  // Emperor (King of Death) live position
-  for(const e of activeEnemies){
-    if(!e.userData.alive)continue;
-    if(e.userData.isKingDeath)dot(e.position.x,e.position.z,'#cc00ff',8,'👑 EMPEROR');
+  // King weapon orbs
+  for(const o of kingWeaponOrbs){dot(o.mesh.position.x,o.mesh.position.z,'#ffdd00',5,'★');}
+
+  // Fixed landmarks with elevation pillars
+  const landmarks=[
+    {wx:DM_X,wz:DM_Z,col:'#aaffcc',r:9,lbl:'🏔 DRAGON MTN',pillar:60},
+    {wx:LC_X, wz:LC_Z, col:'#ffee44',r:8,lbl:'🏯 LEGEND CASTLE',pillar:35},
+    {wx:CITY_X,wz:CITY_Z,col:'#44ddff',r:9,lbl:'🏙 CITY',pillar:30},
+    {wx:VOL_X, wz:VOL_Z, col:'#ff4400',r:11,lbl:'🌋 VOLCANO',pillar:70},
+  ];
+  for(const lm of landmarks){
+    const mx=toMx(lm.wx),mz=toMz(lm.wz);
+    if(mx<-10||mx>W+10||mz<-10||mz>H+10)continue;
+    const depth=Math.max(0.3,mz/H);
+    // Elevation pillar
+    c.globalAlpha=0.4*depth;
+    c.strokeStyle=lm.col;c.lineWidth=2.5*depth;
+    c.beginPath();c.moveTo(mx,mz);c.lineTo(mx,mz-lm.pillar*depth);c.stroke();
+    c.globalAlpha=1;
+    dot(lm.wx,lm.wz,lm.col,lm.r,lm.lbl);
   }
 
-  // Player dot + direction arrow
-  wmCtx.fillStyle='#ffffff';wmCtx.beginPath();wmCtx.arc(W/2,H/2,5,0,Math.PI*2);wmCtx.fill();
+  // Player dot + direction cone
+  c.fillStyle='#ffffff';c.beginPath();c.arc(W/2,H/2,6,0,Math.PI*2);c.fill();
   const pYaw=isHuman?humanYaw:dYaw;
-  wmCtx.strokeStyle='#ffffff';wmCtx.lineWidth=2;
-  wmCtx.beginPath();wmCtx.moveTo(W/2,H/2);
-  wmCtx.lineTo(W/2+Math.sin(pYaw)*14,H/2+Math.cos(pYaw)*14);wmCtx.stroke();
+  // direction wedge
+  c.strokeStyle='rgba(255,255,255,0.9)';c.lineWidth=2.5;
+  c.beginPath();c.moveTo(W/2,H/2);
+  c.lineTo(W/2+Math.sin(pYaw)*18,H/2+Math.cos(pYaw)*18);c.stroke();
+  // view cone
+  c.fillStyle='rgba(255,255,255,0.12)';
+  c.beginPath();c.moveTo(W/2,H/2);
+  const coneA=0.5;
+  c.arc(W/2,H/2,30,pYaw-coneA-Math.PI/2,pYaw+coneA-Math.PI/2);
+  c.closePath();c.fill();
 
-  // Distance rings
-  wmCtx.strokeStyle='rgba(255,255,255,0.08)';wmCtx.lineWidth=1;
-  for(const dist of [500,1000,2000]){
-    const r=dist*scale;
-    wmCtx.beginPath();wmCtx.arc(W/2,H/2,r,0,Math.PI*2);wmCtx.stroke();
-    wmCtx.font='6px sans-serif';wmCtx.fillStyle='rgba(255,255,255,0.3)';
-    wmCtx.textAlign='left';wmCtx.textBaseline='middle';
-    wmCtx.fillText(dist+'u',W/2+r+2,H/2);
+  // Distance rings (perspective-aware: front = wider)
+  c.strokeStyle='rgba(255,255,255,0.07)';c.lineWidth=1;
+  for(const dist of [500,1000,2000,3000]){
+    const pr=dist*mapScale;
+    c.beginPath();c.arc(W/2,H/2,pr,0,Math.PI*2);c.stroke();
+    c.font='6px sans-serif';c.fillStyle='rgba(255,255,255,0.28)';
+    c.textAlign='left';c.textBaseline='middle';
+    c.fillText(dist+'u',W/2+pr+2,H/2);
   }
 
-  // Compass
-  wmCtx.font='bold 10px sans-serif';wmCtx.textAlign='center';wmCtx.textBaseline='top';
-  wmCtx.fillStyle='rgba(255,255,255,0.6)';wmCtx.fillText('N',W/2,4);
-  wmCtx.textBaseline='bottom';wmCtx.fillText('S',W/2,H-4);
-  wmCtx.textAlign='left';wmCtx.textBaseline='middle';wmCtx.fillText('E',W-10,H/2);
-  wmCtx.textAlign='right';wmCtx.fillText('W',10,H/2);
+  // ── 2. Composite with 3D perspective onto visible canvas ────────────────────
+  wmCtx.clearRect(0,0,W,H);
+
+  // Sky gradient above the horizon
+  const skyH=Math.round(H*0.18);
+  const sky=wmCtx.createLinearGradient(0,0,0,skyH);
+  sky.addColorStop(0,'#000818');sky.addColorStop(1,'#001a3a');
+  wmCtx.fillStyle=sky;wmCtx.fillRect(0,0,W,skyH);
+
+  // Stars in sky band
+  const rng=(seed)=>{let x=Math.sin(seed)*43758.5453;return x-Math.floor(x);};
+  for(let si=0;si<80;si++){
+    const sx=rng(si*3.1)*W,sy=rng(si*7.3)*skyH;
+    const ss=rng(si*13.7)*1.2+0.3;
+    wmCtx.globalAlpha=rng(si*5.1)*0.6+0.2;
+    wmCtx.fillStyle='#ffffff';wmCtx.beginPath();wmCtx.arc(sx,sy,ss,0,Math.PI*2);wmCtx.fill();
+  }
+  wmCtx.globalAlpha=1;
+
+  // Horizon glow
+  const hGrad=wmCtx.createLinearGradient(0,skyH-6,0,skyH+16);
+  hGrad.addColorStop(0,'rgba(60,120,200,0.0)');
+  hGrad.addColorStop(0.4,'rgba(60,160,255,0.35)');
+  hGrad.addColorStop(1,'rgba(0,60,120,0.0)');
+  wmCtx.fillStyle=hGrad;wmCtx.fillRect(0,skyH-6,W,22);
+
+  // Perspective strip rendering of flat map into the lower 82% of canvas
+  const mapAreaY=skyH;
+  const mapAreaH=H-skyH;
+  const tilt=0.38; // 0=flat, higher=more angled
+  const strips=60;
+  for(let s=0;s<strips;s++){
+    const fy=s/strips;             // 0=top(far) 1=bottom(near)
+    const sc=tilt+(1-tilt)*fy;     // perspective scale factor
+    const srcY=Math.round(fy*H);
+    const srcH=Math.ceil(H/strips)+1;
+    const dstH=(mapAreaH/strips)*sc*1.15;
+    const dstY=mapAreaY+mapAreaH*(fy*sc+(1-sc)*0.5)*1.05-dstH/2;
+    const dstX=(W-W*sc)/2;
+    if(srcY>=H)continue;
+    wmCtx.drawImage(wmOff,0,srcY,W,Math.min(srcH,H-srcY),dstX,dstY,W*sc,Math.max(1,dstH));
+  }
+
+  // Edge vignette
+  const vig=wmCtx.createRadialGradient(W/2,H*0.65,W*0.25,W/2,H*0.65,W*0.75);
+  vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,10,0.65)');
+  wmCtx.fillStyle=vig;wmCtx.fillRect(0,0,W,H);
+
+  // Compass rose (bottom-right corner)
+  const crx=W-28,cry=H-28;
+  wmCtx.font='bold 9px sans-serif';wmCtx.textAlign='center';wmCtx.textBaseline='middle';
+  wmCtx.fillStyle='rgba(255,100,100,0.9)';wmCtx.fillText('N',crx,cry-16);
+  wmCtx.fillStyle='rgba(255,255,255,0.5)';
+  wmCtx.fillText('S',crx,cry+16);
+  wmCtx.fillText('E',crx+16,cry);
+  wmCtx.fillText('W',crx-16,cry);
+  // rose lines
+  wmCtx.strokeStyle='rgba(255,255,255,0.3)';wmCtx.lineWidth=1;
+  wmCtx.beginPath();wmCtx.moveTo(crx,cry-12);wmCtx.lineTo(crx,cry+12);wmCtx.stroke();
+  wmCtx.beginPath();wmCtx.moveTo(crx-12,cry);wmCtx.lineTo(crx+12,cry);wmCtx.stroke();
 }
 
 function drawIslandOnMap(ctx,W,H,toMx,toMz){
@@ -11811,9 +11893,11 @@ function drawIslandOnMap(ctx,W,H,toMx,toMz){
   ctx.beginPath();ctx.ellipse(imx,imz,Math.abs(toMx(ISLAND_CX+ISLAND_R)-imx),Math.abs(toMz(ISLAND_CZ+ISLAND_R)-imz),0,0,Math.PI*2);ctx.stroke();
 }
 
-// Offscreen canvas for 3D minimap flat pass
+// Offscreen canvases for 3D perspective maps
 const mmOff=document.createElement('canvas');mmOff.width=MM_SIZE;mmOff.height=MM_SIZE;
 const mmOCtx=mmOff.getContext('2d');
+const wmOff=document.createElement('canvas');wmOff.width=WM_W;wmOff.height=WM_H;
+const wmOCtx=wmOff.getContext('2d');
 
 function drawMinimap(){
   if(gs!=='playing')return;

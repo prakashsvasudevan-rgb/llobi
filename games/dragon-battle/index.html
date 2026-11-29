@@ -7305,14 +7305,72 @@ function useKingWeapon(){
     spawnAbilityCloud(refPos,0xddeeff,60,1.4);spawnAbilityCloud(refPos,0xffffff,35,0.8);
     for(let si=0;si<24;si++){
       const a=si/24*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0.05+Math.sin(si*0.6)*0.12,Math.cos(a)).normalize();
-      // Glowing shuriken disc
       const sGeo=new THREE.CylinderGeometry(2.5,2.5,0.5,6);
       const sMesh=new THREE.Mesh(sGeo,new THREE.MeshBasicMaterial({color:0xddeeff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
       sMesh.position.copy(refPos);
       sMesh.userData={vel:dir.clone().multiplyScalar(60),dmg:upgradedDmg()*5,life:2.5,projType:'glass',friendly:true,spin:true};
       scene.add(sMesh);projectiles.push(sMesh);
-      // Trail glow
       spawnAbilityCloud(refPos.clone().add(dir.clone().multiplyScalar(5)),0xaaccff,10,0.4);
+    }
+  } else if(w.id==='amber_venom'){
+    floatWorld(refPos,'🍯 AMBER CAGE!','#ffcc44');playHorn();
+    spawnAbilityCloud(refPos,0xffcc44,80,1.6);
+    // Cage of amber bolts in all directions + slow
+    for(let ai=0;ai<16;ai++){
+      const a=ai/16*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
+      const ab=new THREE.Mesh(new THREE.SphereGeometry(1.2,6,5),new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+      ab.position.copy(refPos);
+      ab.userData={vel:dir.clone().multiplyScalar(45),dmg:upgradedDmg()*4,life:3,projType:'amber',friendly:true,isAmberProj:true};
+      scene.add(ab);projectiles.push(ab);
+    }
+    playerSlowT=Math.max(playerSlowT,0); // doesn't slow player; slows targets on hit via isAmberProj
+  } else if(w.id==='quake_spike'){
+    floatWorld(refPos,'🌋 EARTHSHATTER!','#cc8833');playHorn();
+    spawnAbilityCloud(refPos,0xcc8833,100,2.0);
+    // Ring of spike spears on the ground, plus stun aoe
+    for(let qi=0;qi<20;qi++){
+      const a=qi/20*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0.1,Math.cos(a)).normalize();
+      const sp=new THREE.Mesh(new THREE.ConeGeometry(1.0,4,5),new THREE.MeshBasicMaterial({color:0xaa7744}));
+      sp.position.copy(refPos);
+      sp.userData={vel:dir.clone().multiplyScalar(55),dmg:upgradedDmg()*4.5,life:2.5,projType:'earth',friendly:true,isSpikeProj:true};
+      scene.add(sp);projectiles.push(sp);
+    }
+    activeEnemies.forEach(e=>{if(e.userData.alive&&refPos.distanceTo(e.position)<120){e.userData.stunT=(e.userData.stunT||0)+2;hitEnemy(e,upgradedDmg()*8);}});
+  } else if(w.id==='coral_neon'){
+    floatWorld(refPos,'🪸 PULSE WAVE!','#00ffcc');playHorn();
+    spawnAbilityCloud(refPos,0x00ffcc,120,2.2);
+    // Heal player + neon pulse rings damaging all nearby
+    dhp=Math.min(dtype.hp,dhp+dtype.hp*0.25);
+    for(let ni=0;ni<12;ni++){
+      const a=ni/12*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
+      const nb=new THREE.Mesh(new THREE.SphereGeometry(1.5,6,5),new THREE.MeshBasicMaterial({color:0x00ffcc,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+      nb.position.copy(refPos);
+      nb.userData={vel:dir.clone().multiplyScalar(50),dmg:upgradedDmg()*3.5,life:3,projType:'coral',friendly:true,isNeon:true};
+      scene.add(nb);projectiles.push(nb);
+    }
+  } else if(w.id==='ash_plasma'){
+    floatWorld(refPos,'⚡ PLASMA BURST!','#aa88ff');playHorn();
+    spawnAbilityCloud(refPos,0xaa88ff,90,1.8);
+    // 8 fast plasma bolts piercing in all directions
+    for(let pi=0;pi<8;pi++){
+      const a=pi/8*Math.PI*2;const yl=(pi%3-1)*0.15;
+      const dir=new THREE.Vector3(Math.sin(a),yl,Math.cos(a)).normalize();
+      const pb=new THREE.Mesh(new THREE.SphereGeometry(1.8,6,5),new THREE.MeshBasicMaterial({color:0x6633ff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending}));
+      pb.position.copy(refPos);
+      pb.userData={vel:dir.clone().multiplyScalar(90),dmg:upgradedDmg()*6,life:2,projType:'plasma',friendly:true,isPlasma:true};
+      scene.add(pb);projectiles.push(pb);
+    }
+  } else if(w.id==='rust_alone'){
+    floatWorld(refPos,'🔩 CORROSION WAVE!','#cc6611');playHorn();
+    spawnAbilityCloud(refPos,0xcc6611,100,2.0);
+    // All nearby enemies get burn DoT stacked high
+    activeEnemies.forEach(e=>{if(e.userData.alive&&refPos.distanceTo(e.position)<150){burnMap.set(e,(burnMap.get(e)||0)+8);hitEnemy(e,upgradedDmg()*5);}});
+    for(let ri=0;ri<10;ri++){
+      const a=ri/10*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
+      const rb=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),new THREE.MeshBasicMaterial({color:0xcc6611,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+      rb.position.copy(refPos);
+      rb.userData={vel:dir.clone().multiplyScalar(40),dmg:upgradedDmg()*3,life:3,projType:'rust',friendly:true,isRust:true,isSun:true};
+      scene.add(rb);projectiles.push(rb);
     }
   }
   updateKingWeaponHUD();
@@ -10639,6 +10697,11 @@ function update(ts){
             else if(kw.id==='sun_soul'){const fwd2=new THREE.Vector3().subVectors(be.position,firePos).normalize();for(const e2 of activeEnemies){if(!e2.userData.alive)continue;if(firePos.distanceTo(e2.position)<120&&new THREE.Vector3().subVectors(e2.position,firePos).normalize().dot(fwd2)>0.6)hitEnemy(e2,80*20);} spawnBeamFX(firePos.clone(),be.position.clone(),0xffffff);}
             else if(kw.id==='bone_acid'){hitEnemy(be,70*20);burnMap.set(be,(burnMap.get(be)||0)+4);}
             else if(kw.id==='metal_glass'){for(let si=0;si<8;si++){const a2=si/8*Math.PI*2;spawnProjectile('glass',firePos.clone(),firePos.clone().add(new THREE.Vector3(Math.sin(a2)*100,0,Math.cos(a2)*100)),true);}}
+            else if(kw.id==='amber_venom'){hitEnemy(be,80*20);playerSlowT=0;burnMap.set(be,(burnMap.get(be)||0)+3);}
+            else if(kw.id==='quake_spike'){hitEnemy(be,100*20);be.userData.stunT=(be.userData.stunT||0)+2;}
+            else if(kw.id==='coral_neon'){hitEnemy(be,70*20);spawnBeamFX(firePos.clone(),be.position.clone(),0x00ffcc);}
+            else if(kw.id==='ash_plasma'){hitEnemy(be,110*20);spawnBeamFX(firePos.clone(),be.position.clone(),0x6633ff);}
+            else if(kw.id==='rust_alone'){hitEnemy(be,90*20);burnMap.set(be,(burnMap.get(be)||0)+6);}
             floatWorld(firePos,kw.emoji,'#ffee44');
           } else {
             const dtd=a.mesh.userData.dtDef;
@@ -11781,7 +11844,7 @@ function drawMinimap(){
   // Landmarks
   dot(DM_X,DM_Z,'#aaffcc',6,'🏔');
   if(typeof VOL_X!=='undefined')dot(VOL_X,VOL_Z,'#ff4400',5,'🌋');
-  const KING_COL={fire_water:'#ff4400',earth_nature:'#4a8a2a',air_smoke:'#aaccff',lava_ice:'#88ffff',thunder_lightning:'#ffff00',sun_soul:'#ffffff',bone_acid:'#44ff44',metal_glass:'#ddeeff'};
+  const KING_COL={fire_water:'#ff4400',earth_nature:'#4a8a2a',air_smoke:'#aaccff',lava_ice:'#88ffff',thunder_lightning:'#ffff00',sun_soul:'#ffffff',bone_acid:'#44ff44',metal_glass:'#ddeeff',amber_venom:'#ffcc44',quake_spike:'#cc8833',coral_neon:'#00ffcc',ash_plasma:'#aa88ff',rust_alone:'#cc6611'};
   for(const cfg of KING_RUINS_CFG){
     const alive=activeEnemies.find(e=>e.userData.isKingDragon&&e.userData.ruinCfg===cfg&&e.userData.alive);
     const col=KING_COL[cfg.id]||'#ff00ff';

@@ -9823,15 +9823,15 @@ function update(ts){
           spawnAbilityCloud(e.position.clone(),0x00ccaa,15,0.4);
         } else {
           if(e.userData.isTrapperEnemy){
-            // Trapper throws sticky amber net — slows on hit
-            const tdir=new THREE.Vector3().subVectors(ref,e.position).normalize();
+            const tRef=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+            const tdir=new THREE.Vector3().subVectors(tRef,e.position).normalize();
             const tm=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,4),new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.85}));
             tm.position.copy(e.position).add(new THREE.Vector3(0,2,0));
             tm.userData={vel:tdir.clone().multiplyScalar(22),dmg:e.userData.dmg,life:3.5,projType:'fire',friendly:false,isAmberProj:true};
             scene.add(tm);projectiles.push(tm);
           } else if(e.userData.isVenomEnemy){
-            // Venom Scout throws poison dagger — poisons on hit
-            const vdir=new THREE.Vector3().subVectors(ref,e.position).normalize();
+            const vRef=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+            const vdir=new THREE.Vector3().subVectors(vRef,e.position).normalize();
             const vm2=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.8,4),new THREE.MeshBasicMaterial({color:0x88ff22}));
             vm2.position.copy(e.position).add(new THREE.Vector3(0,1.8,0));
             vm2.userData={vel:vdir.clone().multiplyScalar(36),dmg:e.userData.dmg,life:2.5,projType:'fire',friendly:false,isVenomProj:true};

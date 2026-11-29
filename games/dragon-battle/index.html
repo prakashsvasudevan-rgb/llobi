@@ -526,11 +526,15 @@ const DT=[
    body:0xddeeff,bodyL:0xffffff,bodyD:0x99bbdd,belly:0xeeffff,
    wingD:0xaaccee,wingL:0xddeeff,horn:0xffffff,eye:0x44ddff,eyeC:'#44ddff',
    breath:[0xeeffff,0xaaddff,0x44aaff],speed:25,hp:380,fuel:100,rfuel:2.2,dmg:19,pts:1},
+  {id:'rain',name:'RAIN',emoji:'🌧',desc:'Storm breath soaks & slows foes',
+   body:0x336699,bodyL:0x5588cc,bodyD:0x1a3355,belly:0xaaccee,
+   wingD:0x224477,wingL:0x4477aa,horn:0x88bbdd,eye:0x44aaff,eyeC:'#44aaff',
+   breath:[0x44aaff,0x2266bb,0x88ccff],speed:21,hp:500,fuel:88,rfuel:1.5,dmg:22,pts:1},
 ];
 // Player-selectable dragon ids (shown on select screen)
 const PLAYER_DT_IDS=['fire','ice','earth','air','nature','soul'];
 // Rider army dragon pool (broader selection)
-const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost'];
+const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost','rain'];
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
 const canvas=document.getElementById('c3d');
@@ -2372,7 +2376,7 @@ function makeEnemy3d(type){
 // ── Dragon Mountain (fixed at 0,1000) ─────────────────────────────────────────
 const DM_X=100,DM_Z=1000; // Dragon Mountain world position
 const VOL_X=3000,VOL_Z=3000; // Volcano world position
-const MTN_DRAGON_TYPES=['fire','ice','earth','air','nature','soul','lava','water','smoke','lightning','glass','thunder','sun','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost'];
+const MTN_DRAGON_TYPES=['fire','ice','earth','air','nature','soul','lava','water','smoke','lightning','glass','thunder','sun','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost','rain'];
 const RECRUIT_LINES=[
   ['Rider Kael', 'My storm-blue dragon and I are ready to fight for you! [R] RECRUIT'],
   ['Rider Yara', 'I ride the earth dragon — slow but unstoppable. [R] RECRUIT'],
@@ -2518,7 +2522,10 @@ function spawnDragonMountain(){
     {q:'How do I become Lightning?',        a:'Only a Fire dragon can absorb a lightning strike and transform. Fly into a storm on your fire dragon and hope lightning finds you! That is how I found Blast.'},
     {q:'How do I tame a wild dragon?',      a:'Attack a roaming wild dragon until it is defeated. It will land. Then press [F] to tame it — no rider needed!'},
     {q:'What do I need for your quest?',    a:'Defeat 3 shadow dragons, collect 5 shadow dust and 6 mage orbs, then claim a King Weapon from one of the ancient ruins. Then come talk to me!'},
+    {q:'Tell me about the new dragons',     a:'Three ancient clans have returned — Bomb, Jungle, and Ghost. And a Rain Dragon has been spotted near the mountain. All four have King Dragons on the ring of islands. Seek CINDER CRATER, VERDANT THRONE, SPECTRAL SPIRE, STORM HAVEN, and RAINBOW PEAK for their weapons!'},
+    {q:'What is the Rain Dragon?',          a:'A legend I thought lost. Rain Dragons breathe storm — DOWNPOUR slows everything nearby, STORM flings foes like leaves, and HAIL fans ice in all directions. High HP, steady fuel. I have not seen one since the great flood of Year 312. Its King Dragon waits at STORM HAVEN island.'},
     {q:'Who are the Princes of Death?',     a:'Five ancient titans — Prince Ignis (Fire), Prince Volt (Lightning), Prince Nox (Shadow), Prince Venom (Acid), Prince Sanguis (Blood). They stole the five elements and bent them to darkness. Each is a Red Death titan, black as night, burning with their stolen element.'},
+    {q:'Tell me about the King Dragon ring',a:'All 18 King Dragon islands now orbit Dragon Mountain in one great ring — evenly spaced, equidistant. Fly the ring and you will find them all. Each holds a King Weapon. Collect every one and I will begin the final quest.'},
     {q:'What is east of here?',             a:'The villages evacuated — 500,000 units east. The wild dragons bonded with riders there. When I lead you east, you will find them all waiting to march with us against the King of Death.'},
     {q:'What happens at the Legend Castle?',a:'The Legend Sword waits on its altar. Touch it and your dragon\'s power multiplies 200 times and your HP doubles. Only your element\'s blade will bond with you, so choose your dragon wisely.'},
   ];
@@ -4375,26 +4382,26 @@ DRAGON MOUNTAIN
 A range of peaks visible on clear days from the city's north wall. Home to Blane, to wild dragon riders who train on the peaks, and to the approaches to the King Dragon islands. The mountain pass is not recommended for travellers on foot. For travellers on dragon, it is simply a matter of altitude.
 
 THE KING DRAGON ISLANDS — THE EIGHT RUINS
-Sixteen floating islands orbit Dragon Mountain across three rings, each the ruin-throne of a fallen King Dragon. They are:
+Eighteen floating islands orbit Dragon Mountain in one great ring, evenly spaced, each the ruin-throne of a fallen King Dragon. They are:
 
-INNER RING (8 islands):
-  → INFERNO TIDE (north) — volcanic rock, constant flame-geysers, smell of brimstone
-  → ANCIENT GROVE (northeast) — overgrown stone, enormous trees, silence
-  → ASHEN SKY (east) — perpetual grey cloud, ash rain, no visibility beyond 20m
-  → GLACIAL CALDERA (southeast) — half-frozen lava, steam vents, unstable ground
-  → STORM THRONE (south) — constant lightning storms, no metal on approach
-  → CELESTIAL ALTAR (southwest) — blindingly bright, the ruins glow at noon
-  → DEATH MARSHES (west) — black water, bone formations, acid pools
-  → SHATTERED FORGE (northwest) — glass shards everywhere, metallic vegetation
-
-MIDDLE RING (5 islands):
-  → RESIN SWAMP, IRON THORN PEAK, RADIANT REEF, VOID FURNACE, IRON GRAVE
-
-OUTER RING — The Ancient Clan Kings (4 islands, farthest from the mountain):
-  → CINDER CRATER — the Bomb King's throne. Perpetual explosions. The crater floor is molten.
-  → VERDANT THRONE — the Jungle King's throne. Alive with ancient vines, moving walls of growth.
-  → SPECTRAL SPIRE — the Ghost King's throne. Half-visible, phases in and out of reality.
-  → RAINBOW PEAK — the Prism King's throne. The island shimmers with all seven colours at once. No shadow can exist here.
+  → INFERNO TIDE — Fire King. Volcanic rock, constant flame-geysers. Weapon: ☄ METEOR STRIKE
+  → ANCIENT GROVE — Earth King. Overgrown stone, enormous trees, silence. Weapon: 🗿 GOLEM SUMMON
+  → ASHEN SKY — Air King. Perpetual grey cloud, ash rain. Weapon: 🌪 TORNADO
+  → GLACIAL CALDERA — Lava King. Half-frozen lava, steam vents. Weapon: ❄ FROZEN VOLCANO
+  → STORM THRONE — Thunder King. Constant lightning storms. Weapon: ⛈ MEGASTORM
+  → CELESTIAL ALTAR — Sun King. Blindingly bright, ruins glow at noon. Weapon: ✨ SOUL BEAM
+  → DEATH MARSHES — Bone King. Black water, bone formations, acid pools. Weapon: ☠ PLAGUE CLOUD
+  → SHATTERED FORGE — Metal King. Glass shards, metallic vegetation. Weapon: ⭐ SHURIKEN STORM
+  → RESIN SWAMP — Amber King. Sticky amber lakes, trapped ancient creatures. Weapon: 🍯 AMBER CAGE
+  → IRON THORN PEAK — Quake King. Jagged iron spires, constant tremors. Weapon: 🌋 EARTHSHATTER
+  → RADIANT REEF — Coral King. Glowing reef above the ocean surface. Weapon: 🪸 PULSE WAVE
+  → VOID FURNACE — Ash King. Plasma jets and floating ash clouds. Weapon: ⚡ PLASMA BURST
+  → IRON GRAVE — Rust King. Corroded iron ruins, rust-orange sky. Weapon: 🔩 CORROSION WAVE
+  → CINDER CRATER — Bomb King. Perpetual explosions, molten crater floor. Weapon: 💣 GRAND DETONATOR
+  → VERDANT THRONE — Jungle King. Living walls of vine, moving growth. Weapon: 🌴 WORLD ROOT
+  → SPECTRAL SPIRE — Ghost King. Half-visible, phases in and out of reality. Weapon: 👻 PHANTOM CROWN
+  → RAINBOW PEAK — Prism King. Shimmers with all seven colours. No shadow can exist here. Weapon: 🌈 RAINBOW LANCE
+  → STORM HAVEN — Rain King. Perpetual thunderstorm, the island floats above a waterspout. Weapon: 🌧 TEMPEST CROWN
 
 THE SHADOW PLANE
 Not on any map made by a sane cartographer. It exists adjacent to the world, separated by what scholars call the Membrane. Dragon Mountain thins the Membrane. The King Dragon islands thin it further. The Princes of Death pass through it freely.
@@ -6952,65 +6959,34 @@ This volume ends here. The next volume, if there is one, has not yet arrived.
 Librarian Eldris has left a space for it on the shelf.`},
 ];
 let libraryBookIdx=0; // currently selected book at library
-// King Dragon islands orbit Dragon Mountain at r=1200 (inner ring) and r=2200 (outer ring)
-const _KR=1200;
-const _KR2=2200;
-const _KR3=3200;
-const KING_RUINS_CFG=[
-  {id:'fire_water',  elem1:'fire',  elem2:'water',   name:'INFERNO TIDE',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(0*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(0*Math.PI/4))},
-   bossColor:0xff6633, weaponName:'METEOR STRIKE',  weaponColor:0xff4400,weaponEmoji:'☄'},
-  {id:'earth_nature',elem1:'earth', elem2:'nature',  name:'ANCIENT GROVE',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(1*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(1*Math.PI/4))},
-   bossColor:0x44ff66, weaponName:'GOLEM SUMMON',   weaponColor:0x44ff44,weaponEmoji:'🗿'},
-  {id:'air_smoke',   elem1:'air',   elem2:'smoke',   name:'ASHEN SKY',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(2*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(2*Math.PI/4))},
-   bossColor:0xaaccff, weaponName:'TORNADO',        weaponColor:0xaaccff,weaponEmoji:'🌪'},
-  {id:'lava_ice',    elem1:'lava',  elem2:'ice',     name:'GLACIAL CALDERA',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(3*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(3*Math.PI/4))},
-   bossColor:0x44ddff, weaponName:'FROZEN VOLCANO', weaponColor:0x88ffff,weaponEmoji:'❄'},
-  {id:'thunder_lightning',elem1:'thunder',elem2:'lightning',name:'STORM THRONE',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(4*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(4*Math.PI/4))},
-   bossColor:0xffff44, weaponName:'MEGASTORM',      weaponColor:0xffff44,weaponEmoji:'⛈'},
-  {id:'sun_soul',    elem1:'sun',   elem2:'soul',    name:'CELESTIAL ALTAR',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(5*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(5*Math.PI/4))},
-   bossColor:0xffffff, weaponName:'SOUL BEAM',      weaponColor:0xffffff,weaponEmoji:'✨'},
-  {id:'bone_acid',   elem1:'bone',  elem2:'acid',    name:'DEATH MARSHES',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(6*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(6*Math.PI/4))},
-   bossColor:0xccffaa, weaponName:'PLAGUE CLOUD',   weaponColor:0x88ff44,weaponEmoji:'☠'},
-  {id:'metal_glass', elem1:'metal', elem2:'glass',   name:'SHATTERED FORGE',
-   pos:{x:Math.round(DM_X+_KR*Math.sin(7*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(7*Math.PI/4))},
-   bossColor:0xddeeff, weaponName:'SHURIKEN STORM', weaponColor:0xddeeff,weaponEmoji:'⭐'},
-  // Outer ring — new element King Dragons
-  {id:'amber_venom', elem1:'amber', elem2:'venom',  name:'RESIN SWAMP',
-   pos:{x:Math.round(DM_X+_KR2*Math.sin(0*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(0*Math.PI/5))},
-   bossColor:0xffcc44, weaponName:'AMBER CAGE',     weaponColor:0xffcc44,weaponEmoji:'🍯'},
-  {id:'quake_spike', elem1:'quake', elem2:'spike',  name:'IRON THORN PEAK',
-   pos:{x:Math.round(DM_X+_KR2*Math.sin(1*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(1*Math.PI/5))},
-   bossColor:0xaa7744, weaponName:'EARTHSHATTER',   weaponColor:0xcc8833,weaponEmoji:'🌋'},
-  {id:'coral_neon',  elem1:'coral', elem2:'neon',   name:'RADIANT REEF',
-   pos:{x:Math.round(DM_X+_KR2*Math.sin(2*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(2*Math.PI/5))},
-   bossColor:0x00ffcc, weaponName:'PULSE WAVE',     weaponColor:0x00ffcc,weaponEmoji:'🪸'},
-  {id:'ash_plasma',  elem1:'ash',   elem2:'plasma', name:'VOID FURNACE',
-   pos:{x:Math.round(DM_X+_KR2*Math.sin(3*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(3*Math.PI/5))},
-   bossColor:0xaa88ff, weaponName:'PLASMA BURST',   weaponColor:0xaa88ff,weaponEmoji:'⚡'},
-  {id:'rust_alone',  elem1:'rust',  elem2:'metal',  name:'IRON GRAVE',
-   pos:{x:Math.round(DM_X+_KR2*Math.sin(4*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(4*Math.PI/5))},
-   bossColor:0xcc6611, weaponName:'CORROSION WAVE', weaponColor:0xcc6611,weaponEmoji:'🔩'},
-  // Outer-outer ring — new clan King Dragons
-  {id:'bomb_king',   elem1:'bomb',  elem2:'fire',   name:'CINDER CRATER',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(0*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(0*Math.PI/4))},
-   bossColor:0xff4400, weaponName:'GRAND DETONATOR',weaponColor:0xff6600,weaponEmoji:'💣'},
-  {id:'jungle_king', elem1:'jungle',elem2:'nature',  name:'VERDANT THRONE',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(1*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(1*Math.PI/4))},
-   bossColor:0x44ff44, weaponName:'WORLD ROOT',      weaponColor:0x44cc22,weaponEmoji:'🌴'},
-  {id:'ghost_king',  elem1:'ghost', elem2:'soul',    name:'SPECTRAL SPIRE',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(2*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(2*Math.PI/4))},
-   bossColor:0xaabbff, weaponName:'PHANTOM CROWN',   weaponColor:0x8899ff,weaponEmoji:'👻'},
-  {id:'prism_king',  elem1:'prism', elem2:'air',     name:'RAINBOW PEAK',
-   pos:{x:Math.round(DM_X+_KR3*Math.sin(3*Math.PI/4)),z:Math.round(DM_Z+_KR3*Math.cos(3*Math.PI/4))},
-   bossColor:0xff88ff, weaponName:'RAINBOW LANCE',   weaponColor:0xff88ff,weaponEmoji:'🌈'},
-];
+// All 19 King Dragon islands in one ring at radius 1800, evenly spaced
+const _KR=1800;
+const KING_RUINS_CFG=(()=>{
+  const defs=[
+    {id:'fire_water',  elem1:'fire',   name:'INFERNO TIDE',    bossColor:0xff6633,weaponName:'METEOR STRIKE',  weaponColor:0xff4400,weaponEmoji:'☄'},
+    {id:'earth_nature',elem1:'earth',  name:'ANCIENT GROVE',   bossColor:0x44ff66,weaponName:'GOLEM SUMMON',   weaponColor:0x44ff44,weaponEmoji:'🗿'},
+    {id:'air_smoke',   elem1:'air',    name:'ASHEN SKY',       bossColor:0xaaccff,weaponName:'TORNADO',        weaponColor:0xaaccff,weaponEmoji:'🌪'},
+    {id:'lava_ice',    elem1:'lava',   name:'GLACIAL CALDERA', bossColor:0x44ddff,weaponName:'FROZEN VOLCANO', weaponColor:0x88ffff,weaponEmoji:'❄'},
+    {id:'thunder_lightning',elem1:'thunder',name:'STORM THRONE',bossColor:0xffff44,weaponName:'MEGASTORM',     weaponColor:0xffff44,weaponEmoji:'⛈'},
+    {id:'sun_soul',    elem1:'sun',    name:'CELESTIAL ALTAR', bossColor:0xffffff,weaponName:'SOUL BEAM',      weaponColor:0xffffff,weaponEmoji:'✨'},
+    {id:'bone_acid',   elem1:'bone',   name:'DEATH MARSHES',   bossColor:0xccffaa,weaponName:'PLAGUE CLOUD',   weaponColor:0x88ff44,weaponEmoji:'☠'},
+    {id:'metal_glass', elem1:'metal',  name:'SHATTERED FORGE', bossColor:0xddeeff,weaponName:'SHURIKEN STORM', weaponColor:0xddeeff,weaponEmoji:'⭐'},
+    {id:'amber_venom', elem1:'amber',  name:'RESIN SWAMP',     bossColor:0xffcc44,weaponName:'AMBER CAGE',     weaponColor:0xffcc44,weaponEmoji:'🍯'},
+    {id:'quake_spike', elem1:'quake',  name:'IRON THORN PEAK', bossColor:0xaa7744,weaponName:'EARTHSHATTER',   weaponColor:0xcc8833,weaponEmoji:'🌋'},
+    {id:'coral_neon',  elem1:'coral',  name:'RADIANT REEF',    bossColor:0x00ffcc,weaponName:'PULSE WAVE',     weaponColor:0x00ffcc,weaponEmoji:'🪸'},
+    {id:'ash_plasma',  elem1:'ash',    name:'VOID FURNACE',    bossColor:0xaa88ff,weaponName:'PLASMA BURST',   weaponColor:0xaa88ff,weaponEmoji:'⚡'},
+    {id:'rust_alone',  elem1:'rust',   name:'IRON GRAVE',      bossColor:0xcc6611,weaponName:'CORROSION WAVE', weaponColor:0xcc6611,weaponEmoji:'🔩'},
+    {id:'bomb_king',   elem1:'bomb',   name:'CINDER CRATER',   bossColor:0xff4400,weaponName:'GRAND DETONATOR',weaponColor:0xff6600,weaponEmoji:'💣'},
+    {id:'jungle_king', elem1:'jungle', name:'VERDANT THRONE',  bossColor:0x44ff44,weaponName:'WORLD ROOT',     weaponColor:0x44cc22,weaponEmoji:'🌴'},
+    {id:'ghost_king',  elem1:'ghost',  name:'SPECTRAL SPIRE',  bossColor:0xaabbff,weaponName:'PHANTOM CROWN',  weaponColor:0x8899ff,weaponEmoji:'👻'},
+    {id:'prism_king',  elem1:'prism',  name:'RAINBOW PEAK',    bossColor:0xff88ff,weaponName:'RAINBOW LANCE',  weaponColor:0xff88ff,weaponEmoji:'🌈'},
+    {id:'rain_king',   elem1:'rain',   name:'STORM HAVEN',     bossColor:0x44aaff,weaponName:'TEMPEST CROWN',  weaponColor:0x44aaff,weaponEmoji:'🌧'},
+  ];
+  const N=defs.length;
+  return defs.map((d,i)=>({...d,
+    pos:{x:Math.round(DM_X+_KR*Math.sin(i/N*Math.PI*2)),
+         z:Math.round(DM_Z+_KR*Math.cos(i/N*Math.PI*2))}}));
+})();
 const kingRuinsSpawned=new Set();
 const kingWeaponOrbs=[];
 let playerKingWeapons=[];
@@ -9050,6 +9026,16 @@ const DRAGON_ATK_SETS={
     {label:'🔊 ROAR',      id:'roar',         desc:'Beast roar pushes foes back',   color:'#88ff44'},
     {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
     {label:'🐉 CALL',      id:'call',         desc:'Jungle beasts attack all foes', color:'#44ccff'},
+  ],
+  rain:[
+    {label:'🌧 DOWNPOUR',  id:'nova',         desc:'Rain burst slows all nearby foes',color:'#4488ff'},
+    {label:'⛈ STORM',     id:'tornado',      desc:'Thunderstorm flings all foes',    color:'#2266cc'},
+    {label:'❄ HAIL',      id:'ice_multi',    desc:'Hail fan — 7 ice shards',         color:'#88ccff'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Storm jaw bite',                  color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',              color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Thunder roar pushes foes back',   color:'#44aaff'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                  color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Storm army attacks all foes',     color:'#44ccff'},
   ],
   ghost:[
     {label:'👻 SPIRIT',    id:'ghost_summon', desc:'Summon spirit dragons to fight',color:'#88aaff'},

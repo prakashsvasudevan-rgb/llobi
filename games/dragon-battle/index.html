@@ -7134,6 +7134,17 @@ function checkKingRuins(dt){
         floatWorld(ref.clone().add(new THREE.Vector3(0,6,0)),orb.cfg.weaponEmoji+' '+orb.cfg.weaponName+' COLLECTED!','#ffee00');
         activeKingWeaponIdx=playerKingWeapons.length-1;
         updateKingWeaponHUD();
+        // Teleport to Blane once all king weapons are collected
+        if(playerKingWeapons.length>=KING_RUINS_CFG.length&&blaneQuest==='inactive'){
+          blaneQuest='unlocked';
+          setTimeout(()=>{
+            const bp=blaneNPC?blaneNPC.position:new THREE.Vector3(DM_X,30,DM_Z-200);
+            if(isHuman&&humanMesh)humanMesh.position.set(bp.x+10,bp.y,bp.z+10);
+            else dragonMesh.position.set(bp.x+10,bp.y+30,bp.z+10);
+            screenFlash('#ffdd00',0.7);
+            floatWorld(bp,'💬 ALL KING WEAPONS — TELEPORTED TO BLANE!','#ffdd44');
+          },800);
+        }
       }
     }
   }
@@ -7598,19 +7609,8 @@ function hitEnemy(e,dmgAmt){
     }
     if(e.userData.type==='shadowDragon'){
       shadowKills++;
-      if(shadowKills>=3&&shadowDust>=10&&playerKingWeapons.length>=KING_RUINS_CFG.length&&blaneQuest==='inactive'){
-        blaneQuest='unlocked';
-        // Auto-teleport player to Blane
-        const bp=blaneNPC?blaneNPC.position:new THREE.Vector3(DM_X,30,DM_Z-200);
-        if(isHuman&&humanMesh)humanMesh.position.set(bp.x+10,bp.y,bp.z+10);
-        else dragonMesh.position.set(bp.x+10,bp.y+30,bp.z+10);
-        floatWorld(bp,'💬 QUEST READY — TELEPORTED TO BLANE!','#ffdd44');
-        screenFlash('#ffdd00',0.5);
-      } else if(shadowKills>=3&&blaneQuest==='inactive'){
-        const need=[];
-        if(shadowDust<10)need.push('10 shadow dust ('+shadowDust+'/10)');
-        if(playerKingWeapons.length<KING_RUINS_CFG.length)need.push('all '+KING_RUINS_CFG.length+' king weapons ('+playerKingWeapons.length+'/'+KING_RUINS_CFG.length+')');
-        floatWorld(e.position,'Need: '+need.join(', '),'#ffaa44');
+      if(blaneQuest==='inactive'&&playerKingWeapons.length<KING_RUINS_CFG.length){
+        floatWorld(e.position,'👑 King Weapons: '+playerKingWeapons.length+'/'+KING_RUINS_CFG.length,'#ffaa44');
       }
       floatWorld(e.position,'☠ SHADOW SLAIN','#aa44ff');
       // Drop shadow dust orb
@@ -9085,7 +9085,7 @@ function openDialog(npc){
   let txt=npc.userData.npcText||'';
   // Update Blane's text based on quest state
   if(npc.userData.isBlane){
-    if(blaneQuest==='inactive')txt='I train dragon riders. Defeat 3 shadow dragons, gather 10 shadow dust, and claim ALL 8 King Weapons from the islands that ring Dragon Mountain — then you will be teleported back to me for the quest.';
+    if(blaneQuest==='inactive')txt='I train dragon riders. Collect ALL '+KING_RUINS_CFG.length+' King Weapons from the islands that ring Dragon Mountain — when you claim the last one, you will be teleported straight to me for the quest.';
     else if(blaneQuest==='unlocked')txt='You have proven yourself! The Princes of Death stole the five elements and hold Dragon Mountain under siege. I need your help. Press [B] to call them here and begin.';
     else if(blaneQuest==='active')txt='The Princes are coming. When they attack, I will lead you 50,000 east — the people fled there. Wild dragons found riders. All will join us against the King of Death! Press [B] to ready your team.';
     else txt='YOU DID IT! The King of Death is slain. The stolen elements are free. You are a legend, dragonrider. Peace has come to Dragon Mountain.';

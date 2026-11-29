@@ -7725,7 +7725,7 @@ document.addEventListener('keydown',e=>{
       nearDoor=null;
     }
     if(e.code==='KeyJ'&&isHuman&&!dialogOpen){
-      if(humanVY<=1)humanVY=18; // easier jump: higher, tolerant of slight VY
+      if(humanVY<=1)humanVY=24; // jump velocity
     }
     if(e.code==='KeyD'&&isHuman&&!dialogOpen){
       // Call dragon to player
@@ -9699,15 +9699,19 @@ function update(ts){
       const hRT=keys['ArrowRight']||keys['KeyD'];
       const hFW=keys['ArrowUp']||keys['KeyW'];
       const hBK=keys['ArrowDown']||keys['KeyS'];
-      if(hLF)humanYaw+=1.2*dt;
-      if(hRT)humanYaw-=1.2*dt;
+      if(hLF)humanYaw+=2.0*dt;
+      if(hRT)humanYaw-=2.0*dt;
       const gfwd=new THREE.Vector3(0,0,1).applyEuler(new THREE.Euler(0,humanYaw,0));
       const gright=new THREE.Vector3(1,0,0).applyEuler(new THREE.Euler(0,humanYaw,0));
-      const hSpd=14;
+      const hSpd=24;
       if(hFW)humanMesh.position.addScaledVector(gfwd, hSpd*dt);
       if(hBK)humanMesh.position.addScaledVector(gfwd,-hSpd*dt);
-      {const _cf=caveFloorY(humanMesh.position.x,humanMesh.position.z)??buildingFloorY(humanMesh.position.x,humanMesh.position.z);
-      humanMesh.position.y=(_cf!==null?_cf:groundY(humanMesh.position.x,humanMesh.position.z))+1.5;}
+      // Only snap to ground when not airborne — preserves jump arc
+      if(humanVY<=0){
+        const _cf=caveFloorY(humanMesh.position.x,humanMesh.position.z)??buildingFloorY(humanMesh.position.x,humanMesh.position.z);
+        const _gh=(_cf!==null?_cf:groundY(humanMesh.position.x,humanMesh.position.z))+1.5;
+        if(humanMesh.position.y<=_gh){humanMesh.position.y=_gh;humanVY=0;}
+      }
       humanMesh.rotation.set(0,humanYaw,0);
       // Walk animation (bob legs/arms)
       if(hFW||hBK){humanMesh.userData.walkCycle+=dt*8;}

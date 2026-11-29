@@ -7415,7 +7415,6 @@ function useKingWeapon(){
   } else if(w.id==='rust_alone'){
     floatWorld(refPos,'🔩 CORROSION WAVE!','#cc6611');playHorn();
     spawnAbilityCloud(refPos,0xcc6611,100,2.0);
-    // All nearby enemies get burn DoT stacked high
     activeEnemies.forEach(e=>{if(e.userData.alive&&refPos.distanceTo(e.position)<150){burnMap.set(e,(burnMap.get(e)||0)+8);hitEnemy(e,upgradedDmg()*5);}});
     for(let ri=0;ri<10;ri++){
       const a=ri/10*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0,Math.cos(a));
@@ -7424,6 +7423,122 @@ function useKingWeapon(){
       rb.userData={vel:dir.clone().multiplyScalar(40),dmg:upgradedDmg()*3,life:3,projType:'rust',friendly:true,isRust:true,isSun:true};
       scene.add(rb);projectiles.push(rb);
     }
+  } else if(w.id==='bomb_king'){
+    floatWorld(refPos,'💣 GRAND DETONATOR!','#ff6600');playHorn();
+    spawnAbilityCloud(refPos,0xff4400,120,2.5);spawnAbilityCloud(refPos,0xff8800,80,1.8);
+    // Chain explosions — each enemy in range triggers its own blast
+    activeEnemies.forEach(e=>{
+      if(!e.userData.alive||ref.distanceTo(e.position)>250)return;
+      const d=ref.distanceTo(e.position);
+      setTimeout(()=>{
+        if(!e.userData.alive)return;
+        hitEnemy(e,upgradedDmg()*18);
+        spawnAbilityCloud(e.position.clone(),0xff6600,50,1.4);
+        spawnAbilityCloud(e.position.clone(),0xffcc00,30,0.9);
+        floatWorld(e.position,'💥','#ff6600');
+        // Shockwave hits nearby enemies too
+        activeEnemies.forEach(e2=>{if(e2!==e&&e2.userData.alive&&e.position.distanceTo(e2.position)<60){hitEnemy(e2,upgradedDmg()*8);}});
+      },d*1.2);
+    });
+    // Central mega-explosion
+    for(let bi=0;bi<20;bi++){
+      const a=bi/20*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0.2+Math.random()*0.4,Math.cos(a)).normalize();
+      const bb=new THREE.Mesh(new THREE.SphereGeometry(2,6,5),new THREE.MeshBasicMaterial({color:0xff6600,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+      bb.position.copy(refPos);
+      bb.userData={vel:dir.clone().multiplyScalar(70),dmg:upgradedDmg()*8,life:2,projType:'fire',friendly:true,isBombProj:true};
+      scene.add(bb);projectiles.push(bb);
+    }
+  } else if(w.id==='jungle_king'){
+    floatWorld(refPos,'🌴 WORLD ROOT!','#44cc22');playHorn();
+    spawnAbilityCloud(refPos,0x44ff44,100,2.2);spawnAbilityCloud(refPos,0x228833,65,1.5);
+    // Vines erupt and snare all enemies in a wide radius
+    activeEnemies.forEach(e=>{
+      if(!e.userData.alive||ref.distanceTo(e.position)>200)return;
+      e.userData.stunT=(e.userData.stunT||0)+4;
+      hitEnemy(e,upgradedDmg()*12);
+      spawnAbilityCloud(e.position.clone(),0x44ff44,30,0.9);
+      floatWorld(e.position,'🌿 SNARED!','#44ff44');
+    });
+    // Ring of vine spears shooting outward
+    for(let vi=0;vi<24;vi++){
+      const a=vi/24*Math.PI*2;const dir=new THREE.Vector3(Math.sin(a),0.05,Math.cos(a)).normalize();
+      const vb=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,5,4),new THREE.MeshBasicMaterial({color:0x44cc22}));
+      vb.position.copy(refPos);
+      vb.userData={vel:dir.clone().multiplyScalar(55),dmg:upgradedDmg()*5,life:2.5,projType:'earth',friendly:true,isSpikeProj:true};
+      scene.add(vb);projectiles.push(vb);
+    }
+    // Persistent poison field
+    let jTime=6;
+    const jInt=setInterval(()=>{
+      if(jTime<=0||gs!=='playing'){clearInterval(jInt);return;}
+      jTime-=0.12;
+      activeEnemies.forEach(e=>{if(e.userData.alive&&ref.distanceTo(e.position)<120){burnMap.set(e,(burnMap.get(e)||0)+0.8);if(Math.random()<0.08){spawnAbilityCloud(e.position.clone(),0x44ff44,14,0.4);}}});
+    },120);
+  } else if(w.id==='ghost_king'){
+    floatWorld(refPos,'👻 PHANTOM CROWN!','#8899ff');playHorn();
+    spawnAbilityCloud(refPos,0xaabbff,90,2.0);spawnAbilityCloud(refPos,0x445599,60,1.4);
+    // Phase through — freeze all nearby enemies and drain them
+    activeEnemies.forEach(e=>{
+      if(!e.userData.alive||ref.distanceTo(e.position)>180)return;
+      freezeMap.set(e,(freezeMap.get(e)||0)+5);
+      hitEnemy(e,upgradedDmg()*15);
+      spawnAbilityCloud(e.position.clone(),0x8899ff,28,0.8);
+      floatWorld(e.position,'👻','#8899ff');
+    });
+    // Heal player from stolen life
+    dhp=Math.min(dtype.hp,dhp+dtype.hp*0.3);
+    // Ghost bolts spiraling outward
+    for(let gi=0;gi<16;gi++){
+      const a=gi/16*Math.PI*2;const yl=Math.sin(gi*0.8)*0.3;
+      const dir=new THREE.Vector3(Math.sin(a),yl,Math.cos(a)).normalize();
+      const gb=new THREE.Mesh(new THREE.SphereGeometry(1.5,5,4),new THREE.MeshBasicMaterial({color:0x8899ff,transparent:true,opacity:0.75,blending:THREE.AdditiveBlending}));
+      gb.position.copy(refPos);
+      gb.userData={vel:dir.clone().multiplyScalar(65),dmg:upgradedDmg()*7,life:2.5,projType:'ghost',friendly:true};
+      scene.add(gb);projectiles.push(gb);
+    }
+  } else if(w.id==='prism_king'){
+    floatWorld(refPos,'🌈 RAINBOW LANCE!','#ff88ff');playHorn();
+    spawnAbilityCloud(refPos,0xff88ff,80,1.8);spawnAbilityCloud(refPos,0xffee44,55,1.2);spawnAbilityCloud(refPos,0x44aaff,45,1.0);
+    // 7 lances in rainbow colors blasting forward
+    const fwdR=new THREE.Vector3(-Math.sin(dragonMesh.rotation.y),0,Math.cos(dragonMesh.rotation.y));
+    const cols7=[0xff0000,0xff8800,0xffff00,0x00ff00,0x0088ff,0x4400ff,0xff00ff];
+    for(let li=0;li<7;li++){
+      const spread=(li-3)*0.14;
+      const dir=fwdR.clone().applyAxisAngle(new THREE.Vector3(0,1,0),spread).normalize();
+      const lb=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,8,5),new THREE.MeshBasicMaterial({color:cols7[li],transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+      lb.position.copy(refPos);
+      lb.userData={vel:dir.clone().multiplyScalar(100),dmg:upgradedDmg()*14,life:2.5,projType:'prism',friendly:true};
+      scene.add(lb);projectiles.push(lb);
+    }
+    // Also hits all enemies in range once
+    activeEnemies.forEach(e=>{if(e.userData.alive&&ref.distanceTo(e.position)<200){hitEnemy(e,upgradedDmg()*10);spawnAbilityCloud(e.position.clone(),0xff88ff,24,0.7);}});
+  } else if(w.id==='rain_king'){
+    floatWorld(refPos,'🌧 TEMPEST CROWN!','#44aaff');playHorn();
+    spawnAbilityCloud(refPos,0x44aaff,100,2.0);spawnAbilityCloud(refPos,0x88ddff,65,1.5);
+    // Hailstorm — rain of ice bolts from above onto all enemies
+    activeEnemies.forEach(e=>{
+      if(!e.userData.alive||ref.distanceTo(e.position)>230)return;
+      const d=ref.distanceTo(e.position);
+      let hits=0;
+      const rInt2=setInterval(()=>{
+        if(hits>=5||!e.userData.alive||gs!=='playing'){clearInterval(rInt2);return;}
+        hits++;
+        const start=e.position.clone().add(new THREE.Vector3((Math.random()-.5)*10,80,(Math.random()-.5)*10));
+        const hb=new THREE.Mesh(new THREE.SphereGeometry(1.5,5,4),new THREE.MeshBasicMaterial({color:0x88ddff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+        hb.position.copy(start);
+        const hVel=new THREE.Vector3().subVectors(e.position.clone().add(new THREE.Vector3(0,2,0)),start).normalize().multiplyScalar(70);
+        hb.userData={vel:hVel,dmg:upgradedDmg()*6,life:2,projType:'ice',friendly:true,isFrostProj:true};
+        scene.add(hb);projectiles.push(hb);
+      },150+d*0.5);
+    });
+    // Persistent storm aura — slows enemies inside radius
+    let rTime=5;
+    const rInt=setInterval(()=>{
+      if(rTime<=0||gs!=='playing'){clearInterval(rInt);return;}
+      rTime-=0.12;
+      activeEnemies.forEach(e=>{if(e.userData.alive&&ref.distanceTo(e.position)<120){freezeMap.set(e,(freezeMap.get(e)||0)+0.3);if(Math.random()<0.1){spawnAbilityCloud(e.position.clone(),0x44aaff,14,0.4);}}});
+      for(let ri=0;ri<3;ri++){const a=Math.random()*Math.PI*2;spawnAbilityCloud(refPos.clone().add(new THREE.Vector3(Math.cos(a)*50,15+Math.random()*20,Math.sin(a)*50)),0x44aaff,18,0.4);}
+    },120);
   }
   updateKingWeaponHUD();
 }

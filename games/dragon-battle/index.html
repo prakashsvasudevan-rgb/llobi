@@ -7545,6 +7545,18 @@ function updateZones(){
 
 // Army elemental shield: 40% damage reduction for all army dragons
 function armyDmg(a,dmg){if(Math.random()<0.4)a.mesh.userData.shieldHitT=0.6;return dmg*0.6;}
+function recruitPeakRider(npc){
+  npc.userData.recruited=true;
+  npc.userData.npcText='I am with you! Let\'s ride!';
+  npc.userData.alive=true;npc.userData.hp=3411;npc.userData.maxHp=3411;
+  const pkSlot=dragonArmy.length;
+  const ref0=humanMesh&&isHuman?humanMesh.position:dragonMesh.position;
+  npc.position.set(ref0.x+Math.sin(pkSlot*1.2)*25,ref0.y+8+pkSlot*3,ref0.z+Math.cos(pkSlot*1.2)*25);
+  dragonArmy.push({mesh:npc,slot:pkSlot,staging:false,stagingPos:null,dtDef:npc.userData.dtDef});
+  const rn=npc.userData.npcName||'RIDER';
+  const dn=(npc.userData.dtDef&&npc.userData.dtDef.name)||'DRAGON';
+  floatWorld(npc.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
+}
 // ── Hit logic ─────────────────────────────────────────────────────────────────
 function hitEnemy(e,dmgAmt){
   if(!e.userData.alive)return;
@@ -8165,17 +8177,8 @@ document.addEventListener('keydown',e=>{
       }
     }
     if(e.code==='KeyR'&&nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-      nearNPC.userData.recruited=true;
-      if(nearNPC.userData.isPeakRider){
-        nearNPC.userData.npcText='I am with you! Let\'s ride!';
-        dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
-        const rn=nearNPC.userData.npcName||'RIDER';
-        const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
-        floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
-      } else {
-        nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
-        hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
-      }
+      if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
+      else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});}
     }
     if((e.code==='KeyT'||e.code==='Digit5')&&!dialogOpen&&!mapOpen)toggleHumanMode();
     if(e.code==='Digit4'&&!dialogOpen){
@@ -8541,18 +8544,8 @@ function initMobile(){
   const rBtn=document.getElementById('mc-recruit');
   if(rBtn){rBtn.addEventListener('touchstart',e=>{e.preventDefault();
     if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-      nearNPC.userData.recruited=true;
-      if(nearNPC.userData.isPeakRider){
-        nearNPC.userData.npcText='I am with you! Let\'s ride!';
-        dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
-        const rn=nearNPC.userData.npcName||'RIDER';
-        const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
-        floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
-      } else {
-        nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';
-        hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
-        floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
-      }
+      if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
+      else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
     }
   },{passive:false});}
   const eBtn=document.getElementById('mc-talk');
@@ -8625,18 +8618,8 @@ function initMobile(){
     if(now-lastTapT<320){
       // Double-tap: recruit nearby NPC or open dialog
       if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited&&dragonArmy.length<MAX_ARMY){
-        nearNPC.userData.recruited=true;
-        if(nearNPC.userData.isPeakRider){
-          nearNPC.userData.npcText='I am with you! Let\'s ride!';
-          dragonArmy.push({mesh:nearNPC,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearNPC.userData.dtDef});
-          const rn=nearNPC.userData.npcName||'RIDER';
-          const dn=(nearNPC.userData.dtDef&&nearNPC.userData.dtDef.name)||'DRAGON';
-          floatWorld(nearNPC.position,'🐉 '+rn+' ('+dn+') JOINS!','#44ff88');
-        } else {
-          nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';
-          hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});
-          floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');
-        }
+        if(nearNPC.userData.isPeakRider){recruitPeakRider(nearNPC);}
+        else{nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
       } else if(nearNPC&&gs==='playing'){if(dialogOpen)closeDialog();else openDialog(nearNPC);}
     }
     lastTapT=now;

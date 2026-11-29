@@ -7876,6 +7876,7 @@ let nearDoor=null;      // {name, enterPos, exitPos} when player is near a build
 let insideBuilding=null; // null or {name, exitPos} when inside a building interior
 const cityDoors=[];     // populated by spawnGreatCity
 let dialogOpen=false;
+let _dialogOnKey=null; // current dialog keydown listener — removed by closeDialog
 let mapOpen=false;
 let friendlyNPCs=[];
 let roamDragons=[];
@@ -9546,11 +9547,14 @@ function openDialog(npc){
       }
     }
   };
+  if(_dialogOnKey)document.removeEventListener('keydown',_dialogOnKey);
+  _dialogOnKey=onKey;
   document.addEventListener('keydown',onKey);
   npc.userData._armorKey=onKey;
 }
 function closeDialog(){
   dialogOpen=false;
+  if(_dialogOnKey){document.removeEventListener('keydown',_dialogOnKey);_dialogOnKey=null;}
   const dialogEl=document.getElementById('dialog');
   dialogEl.style.display='none';
   dialogEl.classList.remove('shop-mode');

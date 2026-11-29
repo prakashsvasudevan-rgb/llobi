@@ -4375,7 +4375,9 @@ DRAGON MOUNTAIN
 A range of peaks visible on clear days from the city's north wall. Home to Blane, to wild dragon riders who train on the peaks, and to the approaches to the King Dragon islands. The mountain pass is not recommended for travellers on foot. For travellers on dragon, it is simply a matter of altitude.
 
 THE KING DRAGON ISLANDS — THE EIGHT RUINS
-Eight floating islands orbit Dragon Mountain at high altitude, each the ruin-throne of a fallen King Dragon. They are:
+Sixteen floating islands orbit Dragon Mountain across three rings, each the ruin-throne of a fallen King Dragon. They are:
+
+INNER RING (8 islands):
   → INFERNO TIDE (north) — volcanic rock, constant flame-geysers, smell of brimstone
   → ANCIENT GROVE (northeast) — overgrown stone, enormous trees, silence
   → ASHEN SKY (east) — perpetual grey cloud, ash rain, no visibility beyond 20m
@@ -4384,6 +4386,14 @@ Eight floating islands orbit Dragon Mountain at high altitude, each the ruin-thr
   → CELESTIAL ALTAR (southwest) — blindingly bright, the ruins glow at noon
   → DEATH MARSHES (west) — black water, bone formations, acid pools
   → SHATTERED FORGE (northwest) — glass shards everywhere, metallic vegetation
+
+MIDDLE RING (5 islands):
+  → RESIN SWAMP, IRON THORN PEAK, RADIANT REEF, VOID FURNACE, IRON GRAVE
+
+OUTER RING — The Three Ancient Clan Kings (3 islands, farthest from the mountain):
+  → CINDER CRATER — the Bomb King's throne. Perpetual explosions. The crater floor is molten.
+  → VERDANT THRONE — the Jungle King's throne. Alive with ancient vines, moving walls of growth.
+  → SPECTRAL SPIRE — the Ghost King's throne. Half-visible, phases in and out of reality.
 
 THE SHADOW PLANE
 Not on any map made by a sane cartographer. It exists adjacent to the world, separated by what scholars call the Membrane. Dragon Mountain thins the Membrane. The King Dragon islands thin it further. The Princes of Death pass through it freely.
@@ -6944,6 +6954,7 @@ let libraryBookIdx=0; // currently selected book at library
 // King Dragon islands orbit Dragon Mountain at r=1200 (inner ring) and r=2200 (outer ring)
 const _KR=1200;
 const _KR2=2200;
+const _KR3=3200;
 const KING_RUINS_CFG=[
   {id:'fire_water',  elem1:'fire',  elem2:'water',   name:'INFERNO TIDE',
    pos:{x:Math.round(DM_X+_KR*Math.sin(0*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(0*Math.PI/4))},
@@ -6985,6 +6996,16 @@ const KING_RUINS_CFG=[
   {id:'rust_alone',  elem1:'rust',  elem2:'metal',  name:'IRON GRAVE',
    pos:{x:Math.round(DM_X+_KR2*Math.sin(4*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(4*Math.PI/5))},
    bossColor:0xcc6611, weaponName:'CORROSION WAVE', weaponColor:0xcc6611,weaponEmoji:'🔩'},
+  // Outer-outer ring — new clan King Dragons
+  {id:'bomb_king',   elem1:'bomb',  elem2:'fire',   name:'CINDER CRATER',
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(0*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(0*Math.PI/3))},
+   bossColor:0xff4400, weaponName:'GRAND DETONATOR',weaponColor:0xff6600,weaponEmoji:'💣'},
+  {id:'jungle_king', elem1:'jungle',elem2:'nature',  name:'VERDANT THRONE',
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(1*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(1*Math.PI/3))},
+   bossColor:0x44ff44, weaponName:'WORLD ROOT',      weaponColor:0x44cc22,weaponEmoji:'🌴'},
+  {id:'ghost_king',  elem1:'ghost', elem2:'soul',    name:'SPECTRAL SPIRE',
+   pos:{x:Math.round(DM_X+_KR3*Math.sin(2*Math.PI/3)),z:Math.round(DM_Z+_KR3*Math.cos(2*Math.PI/3))},
+   bossColor:0xaabbff, weaponName:'PHANTOM CROWN',   weaponColor:0x8899ff,weaponEmoji:'👻'},
 ];
 const kingRuinsSpawned=new Set();
 const kingWeaponOrbs=[];

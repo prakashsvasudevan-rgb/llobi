@@ -476,11 +476,27 @@ const DT=[
    body:0x551133,bodyL:0xaa2244,bodyD:0x220a1a,belly:0xff4466,
    wingD:0x330a22,wingL:0x771133,horn:0xff0044,eye:0xff0022,eyeC:'#ff0022',
    breath:[0xff2244,0xff8800,0x8800ff],speed:24,hp:490,fuel:88,rfuel:1.5,dmg:25,pts:1},
+  {id:'amber',name:'AMBER',emoji:'🟠',desc:'Sticky resin slows & traps',
+   body:0xcc7700,bodyL:0xffaa22,bodyD:0x884400,belly:0xffdd88,
+   wingD:0x773300,wingL:0xaa5500,horn:0xffee44,eye:0xff9900,eyeC:'#ff9900',
+   breath:[0xffcc44,0xff8800,0xdd5500],speed:17,hp:525,fuel:85,rfuel:1.3,dmg:19,pts:1},
+  {id:'venom',name:'VENOM',emoji:'🐍',desc:'Venom fangs rot armor',
+   body:0x1a2d00,bodyL:0x446600,bodyD:0x0a1500,belly:0x88ee44,
+   wingD:0x0d1a00,wingL:0x223300,horn:0x99ff00,eye:0xaaff00,eyeC:'#aaff00',
+   breath:[0x99ff22,0x55cc00,0x2a6600],speed:20,hp:465,fuel:90,rfuel:1.5,dmg:22,pts:1},
+  {id:'quake',name:'QUAKE',emoji:'🪨',desc:'Tremors crack the earth',
+   body:0x4a2d0d,bodyL:0x8a5a1a,bodyD:0x221408,belly:0xcc9944,
+   wingD:0x2a1808,wingL:0x5a3010,horn:0xddaa55,eye:0xff6600,eyeC:'#ff6600',
+   breath:[0xcc8844,0x996622,0x664411],speed:12,hp:780,fuel:70,rfuel:0.9,dmg:32,pts:1},
+  {id:'spike',name:'SPIKE',emoji:'🦔',desc:'Launches bone-piercing spines',
+   body:0x2a2a3a,bodyL:0x44446a,bodyD:0x111122,belly:0x88aacc,
+   wingD:0x111133,wingL:0x2a2a4a,horn:0xeeeeff,eye:0xddeeff,eyeC:'#ddeeff',
+   breath:[0xeeeeff,0xaabbdd,0x667799],speed:21,hp:480,fuel:88,rfuel:1.4,dmg:23,pts:1},
 ];
 // Player-selectable dragon ids (shown on select screen)
 const PLAYER_DT_IDS=['fire','ice','earth','air','nature','soul'];
 // Rider army dragon pool (broader selection)
-const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos'];
+const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike'];
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
 const canvas=document.getElementById('c3d');
@@ -1586,8 +1602,11 @@ function updateProjectiles(dt){
           if(soulShieldHP>0){const absorbed=Math.min(soulShieldHP,dmgLeft);soulShieldHP-=absorbed;dmgLeft-=absorbed;if(soulShieldHP<=0)floatWorld(dragonMesh.position,'🔮 SHIELD BROKEN!','#ff88ff');}
           if(dmgLeft>0){dhp-=dmgLeft;if(dhp<=0&&!ddead){ddead=true;dhp=0;}}
         }
-        // Blood dragon projectile — apply slow
+        // Special projectile on-hit effects
         if(p.userData.isBloodProj){playerSlowT=Math.max(playerSlowT,4);spawnAbilityCloud(target.position.clone(),0x00ccaa,20,0.6);floatWorld(target.position,'🧊 SLOWED!','#00ffcc');}
+        if(p.userData.isAmberProj){playerSlowT=Math.max(playerSlowT,6);spawnAbilityCloud(target.position.clone(),0xffaa22,24,0.8);floatWorld(target.position,'🟠 STICKY!','#ffaa22');}
+        if(p.userData.isVenomProj){if(!isHuman)poisonMap.set(dragonMesh,(poisonMap.get(dragonMesh)||0)+8);spawnAbilityCloud(target.position.clone(),0x88ff22,20,0.7);floatWorld(target.position,'🐍 VENOM!','#99ff22');}
+        if(p.userData.isSpikeProj){spawnAbilityCloud(target.position.clone(),0xddeeff,16,0.4);floatWorld(target.position,'🦔 SPIKES!','#ddeeff');}
         dinvT=1.5;
         scene.remove(p);projectiles.splice(i,1);continue;
       }
@@ -7144,7 +7163,8 @@ function collectOrb(o){
 const SWORD_TYPES={
   fire:'FLAME',nature:'LIFE',soul:'SPIRIT',ice:'FROST',earth:'STONE',
   air:'WIND',lightning:'STORM',lava:'INFERNO',water:'TIDE',
-  smoke:'SHADOW',thunder:'THUNDER',glass:'CRYSTAL',sun:'RADIANCE',blood:'BLOOD'
+  smoke:'SHADOW',thunder:'THUNDER',glass:'CRYSTAL',sun:'RADIANCE',blood:'BLOOD',
+  amber:'RESIN',venom:'FANG',quake:'TREMOR',spike:'THORN'
 };
 let legendSwordMesh=null,legendSwordTaken=false,legendSwordSpinT=0;
 function upgradedDmg(){
@@ -9492,6 +9512,52 @@ function update(ts){
               sg.userData={vel:dir2.clone().multiplyScalar(45),dmg:e.userData.dmg*1.2,life:3,projType:'glass',friendly:false,spin:true};
               scene.add(sg);projectiles.push(sg);
             }
+          } else if(eid==='amber'){
+            // Amber trap — sticky resin pool slows everything that enters
+            floatWorld(e.position.clone().add(new THREE.Vector3(0,14,0)),'🟠 AMBER TRAP!','#ffaa22');
+            for(let ai=0;ai<10;ai++){
+              const am=new THREE.Mesh(new THREE.SphereGeometry(2.5,6,5),new THREE.MeshBasicMaterial({color:0xffaa22,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending}));
+              const spread=new THREE.Vector3((Math.random()-.5)*70,0,(Math.random()-.5)*70);
+              am.position.copy(ref.clone()).add(spread).add(new THREE.Vector3(0,80,0));
+              const av2=new THREE.Vector3().subVectors(ref.clone().add(spread),am.position).normalize().multiplyScalar(30);
+              am.userData={vel:av2,dmg:e.userData.dmg*1.2,life:4,projType:'fire',friendly:false,isAmberProj:true};
+              scene.add(am);projectiles.push(am);
+            }
+          } else if(eid==='venom'){
+            // Venom cloud — large poison burst, DoT for 10s
+            floatWorld(e.position.clone().add(new THREE.Vector3(0,14,0)),'🐍 VENOM BURST!','#99ff22');
+            spawnAbilityCloud(ref.clone(),0x99ff22,120,3.0);
+            for(let vi=0;vi<6;vi++){
+              const vm=new THREE.Mesh(new THREE.SphereGeometry(3,6,5),new THREE.MeshBasicMaterial({color:0x88ff00,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending}));
+              const va=vi/6*Math.PI*2;
+              vm.position.copy(e.position).add(new THREE.Vector3(Math.cos(va)*8,2,Math.sin(va)*8));
+              vm.userData={vel:new THREE.Vector3(Math.cos(va)*20,8,Math.sin(va)*20),dmg:e.userData.dmg,life:4,projType:'fire',friendly:false,isVenomProj:true};
+              scene.add(vm);projectiles.push(vm);
+            }
+            if(dist<180){poisonMap.set(dragonMesh,(poisonMap.get(dragonMesh)||0)+10);floatWorld(ref.clone().add(new THREE.Vector3(0,6,0)),'🐍 VENOM!','#99ff22');}
+          } else if(eid==='quake'){
+            // Earthquake — ground shake hits everything in 200u radius
+            floatWorld(e.position.clone().add(new THREE.Vector3(0,14,0)),'🪨 EARTHQUAKE!','#cc8844');
+            for(let qi=0;qi<16;qi++){
+              const qa=qi/16*Math.PI*2;
+              const qd=50+Math.random()*150;
+              spawnAbilityCloud(e.position.clone().add(new THREE.Vector3(Math.cos(qa)*qd,0,Math.sin(qa)*qd)),0xcc8844,28,0.8);
+            }
+            const shakeEnemies=activeEnemies.filter(ae=>ae.userData.alive&&ae!==e&&e.position.distanceTo(ae.position)<200);
+            shakeEnemies.forEach(ae=>{hitEnemy(ae,e.userData.dmg*2);ae.position.y+=4+Math.random()*6;});
+            dragonArmy.forEach(a=>{if(!a.mesh.userData.alive)return;if(e.position.distanceTo(a.mesh.position)<200){a.mesh.userData.hp-=armyDmg(a,e.userData.dmg*2);a.mesh.position.y+=3;if(a.mesh.userData.hp<=0)a.mesh.userData.alive=false;}});
+            if(dist<200){const qDmg=e.userData.dmg*2.5;if(isHuman){humanHP-=qDmg;if(humanHP<=0&&!ddead){ddead=true;humanHP=0;endGame();}}else{dhp-=qDmg;}dinvT=0.6;floatWorld(ref.clone().add(new THREE.Vector3(0,6,0)),'💥 SHOCKWAVE!','#cc8844');}
+          } else if(eid==='spike'){
+            // Spine volley — 24 bone spikes radiate outward in two rings
+            floatWorld(e.position.clone().add(new THREE.Vector3(0,14,0)),'🦔 SPINE VOLLEY!','#ddeeff');
+            for(let ri=0;ri<2;ri++){for(let si3=0;si3<12;si3++){
+              const sa=si3/12*Math.PI*2+(ri*Math.PI/12);
+              const sv=new THREE.Vector3(Math.sin(sa)*45,ri===0?8:-5,Math.cos(sa)*45);
+              const sm=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,4,4),new THREE.MeshBasicMaterial({color:0xddeeff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+              sm.position.copy(e.position).add(new THREE.Vector3(0,4,0));
+              sm.userData={vel:sv,dmg:e.userData.dmg*1.5,life:3,projType:'glass',friendly:false,spin:true,isSpikeProj:true};
+              scene.add(sm);projectiles.push(sm);
+            }}
           }
         }
 

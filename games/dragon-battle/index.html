@@ -6904,8 +6904,9 @@ This volume ends here. The next volume, if there is one, has not yet arrived.
 Librarian Eldris has left a space for it on the shelf.`},
 ];
 let libraryBookIdx=0; // currently selected book at library
-// King Dragon islands orbit Dragon Mountain at r=1200, evenly spaced (min dist ~918u)
+// King Dragon islands orbit Dragon Mountain at r=1200 (inner ring) and r=2200 (outer ring)
 const _KR=1200;
+const _KR2=2200;
 const KING_RUINS_CFG=[
   {id:'fire_water',  elem1:'fire',  elem2:'water',   name:'INFERNO TIDE',
    pos:{x:Math.round(DM_X+_KR*Math.sin(0*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(0*Math.PI/4))},
@@ -6931,6 +6932,22 @@ const KING_RUINS_CFG=[
   {id:'metal_glass', elem1:'metal', elem2:'glass',   name:'SHATTERED FORGE',
    pos:{x:Math.round(DM_X+_KR*Math.sin(7*Math.PI/4)),z:Math.round(DM_Z+_KR*Math.cos(7*Math.PI/4))},
    bossColor:0xddeeff, weaponName:'SHURIKEN STORM', weaponColor:0xddeeff,weaponEmoji:'⭐'},
+  // Outer ring — new element King Dragons
+  {id:'amber_venom', elem1:'amber', elem2:'venom',  name:'RESIN SWAMP',
+   pos:{x:Math.round(DM_X+_KR2*Math.sin(0*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(0*Math.PI/5))},
+   bossColor:0xffcc44, weaponName:'AMBER CAGE',     weaponColor:0xffcc44,weaponEmoji:'🍯'},
+  {id:'quake_spike', elem1:'quake', elem2:'spike',  name:'IRON THORN PEAK',
+   pos:{x:Math.round(DM_X+_KR2*Math.sin(1*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(1*Math.PI/5))},
+   bossColor:0xaa7744, weaponName:'EARTHSHATTER',   weaponColor:0xcc8833,weaponEmoji:'🌋'},
+  {id:'coral_neon',  elem1:'coral', elem2:'neon',   name:'RADIANT REEF',
+   pos:{x:Math.round(DM_X+_KR2*Math.sin(2*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(2*Math.PI/5))},
+   bossColor:0x00ffcc, weaponName:'PULSE WAVE',     weaponColor:0x00ffcc,weaponEmoji:'🪸'},
+  {id:'ash_plasma',  elem1:'ash',   elem2:'plasma', name:'VOID FURNACE',
+   pos:{x:Math.round(DM_X+_KR2*Math.sin(3*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(3*Math.PI/5))},
+   bossColor:0xaa88ff, weaponName:'PLASMA BURST',   weaponColor:0xaa88ff,weaponEmoji:'⚡'},
+  {id:'rust_alone',  elem1:'rust',  elem2:'metal',  name:'IRON GRAVE',
+   pos:{x:Math.round(DM_X+_KR2*Math.sin(4*Math.PI/5)),z:Math.round(DM_Z+_KR2*Math.cos(4*Math.PI/5))},
+   bossColor:0xcc6611, weaponName:'CORROSION WAVE', weaponColor:0xcc6611,weaponEmoji:'🔩'},
 ];
 const kingRuinsSpawned=new Set();
 const kingWeaponOrbs=[];

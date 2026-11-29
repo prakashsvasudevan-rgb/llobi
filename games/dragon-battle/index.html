@@ -2000,7 +2000,10 @@ function spawnZone(cx,cz){
            {q:'What keeps you motivated?',a:'Every hunter I turn back is a dragon that lives another day. That is enough for me.'}],
         ];
         const ri=Math.floor(Math.random()*riderNames.length);
-        dr.userData={npcName:riderNames[ri],npcText:riderLines[ri],choices:riderChoicesPool[ri]};
+        const pkDT=DT.filter(d=>RIDER_DT_IDS.includes(d.id));
+        const pkDef=pkDT[~~(Math.random()*pkDT.length)];
+        dr.userData={npcName:riderNames[ri],npcText:riderLines[ri]+' I ride a '+pkDef.name+' dragon. [R] RECRUIT',
+          choices:riderChoicesPool[ri],isRecruitable:true,recruited:false,dtDef:pkDef};
         scene.add(dr);objects.push(dr);
         friendlyNPCs.push(dr);
       }

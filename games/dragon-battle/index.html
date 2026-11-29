@@ -9769,7 +9769,7 @@ function update(ts){
         if(up){isLanded=false;dPitchVel=-0.5;} // take off
       }
       // NPC proximity while dragon is landed — show hint and allow E to talk
-      {let _nc=null,_nd=32;
+      {let _nc=null,_nd=50;
       for(const _n of friendlyNPCs){const _d=dragonMesh.position.distanceTo(_n.position);if(_d<_nd){_nc=_n;_nd=_d;}}
       nearNPC=_nc;
       const _hint=document.getElementById('interact-hint');
@@ -11625,7 +11625,7 @@ function update(ts){
 
     // ── SKY DIALOG (flying near rider) ───────────────────────────────────────
     if(!isHuman&&!dialogOpen){
-      let skyNear=null,skyNearD=35;
+      let skyNear=null,skyNearD=60;
       for(const n of friendlyNPCs){
         const d=dragonMesh.position.distanceTo(n.position);
         if(d<skyNearD){skyNear=n;skyNearD=d;}

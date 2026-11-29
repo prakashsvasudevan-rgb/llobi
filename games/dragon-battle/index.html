@@ -9402,10 +9402,12 @@ function openDialog(npc){
   if(isCityCookieShop)document.getElementById('dialog-text').textContent+='\n\n🍪 Cookie — 200pts — 20s IMMORTALITY + HEAL + 3× SPEED\n[ B ] Buy & Eat'+(cookieT>0?' | 🍪 Active: '+~~cookieT+'s remaining':'');
   function bookShopText(){
     const pool=isCityWizardBook?CITY_BOOKS.filter(b=>b.isMorthexBook):CITY_BOOKS;
-    const bk=pool[libraryBookIdx%pool.length];
+    if(!pool||pool.length===0)return '\n\n(No books available)';
+    if(libraryBookIdx>=pool.length)libraryBookIdx=0;
+    const bk=pool[libraryBookIdx];
     const owned=playerBooks.includes(bk.id);
-    const spellCount=owned?BOOK_SPELLS.filter(s=>s.book===bk.id).length:0;
-    return '\n\n📚 Selected: '+bk.name+' — '+bk.cost+'pts\n'+(owned?'[R] Read  ✅ Owned ('+spellCount+' spells unlocked)':'[B] Buy  [R] Preview\nUnlocks 5 usable spells!')+'\n[N] Next Book\nOwned: '+playerBooks.filter(id=>CITY_BOOKS.find(b=>b.id===id&&b.isMorthexBook)).length+'/'+pool.length+' spell books';
+    const ownedCount=playerBooks.filter(id=>pool.some(b=>b.id===id)).length;
+    return '\n\n📚 '+bk.name+' — '+bk.cost+' pts\n'+(owned?'✅ Owned  [R] Read':'[B] Buy  [R] Preview')+'\n[N] Next Book  ('+ownedCount+'/'+pool.length+' owned)';
   }
   if(isAnyBookShop)document.getElementById('dialog-text').textContent+=bookShopText();
   const onKey=e=>{
@@ -9502,13 +9504,15 @@ function openDialog(npc){
     // Library / Wizard Book shop: N=Next Book, B=Buy, R=Read
     if(dialogOpen&&isAnyBookShop){
       const pool=isCityWizardBook?CITY_BOOKS.filter(b=>b.isMorthexBook):CITY_BOOKS;
-      const bk=pool[libraryBookIdx%pool.length];
+      if(!pool||pool.length===0)return;
+      if(libraryBookIdx>=pool.length)libraryBookIdx=0;
+      const bk=pool[libraryBookIdx];
       const owned=playerBooks.includes(bk.id);
       if(e.code==='KeyN'){libraryBookIdx=(libraryBookIdx+1)%pool.length;document.getElementById('dialog-text').textContent=txt+bookShopText();}
-      if(e.code==='KeyB'&&!owned){
-        if(score>=bk.cost){
+      if(e.code==='KeyB'){
+        if(owned){floatWorld(npc.position,'📖 Already owned!','#aaaaaa');}
+        else if(score>=bk.cost){
           score-=bk.cost;playerBooks.push(bk.id);
-          // Unlock spells from spell books
           if(bk.isMorthexBook){
             const newSpells=BOOK_SPELLS.filter(s=>s.book===bk.id&&!playerSpells.includes(s.id));
             newSpells.forEach(s=>playerSpells.push(s.id));

@@ -7143,10 +7143,10 @@ function spawnKingRuin(cfg){
 }
 
 function dropKingWeapon(cfg,pos){
-  const orbMesh=new THREE.Mesh(new THREE.SphereGeometry(3,8,6),new THREE.MeshBasicMaterial({color:cfg.weaponColor,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
-  const glowMesh=new THREE.Mesh(new THREE.SphereGeometry(5,8,6),new THREE.MeshBasicMaterial({color:cfg.weaponColor,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending}));
+  const orbMesh=new THREE.Mesh(new THREE.SphereGeometry(6,8,6),new THREE.MeshBasicMaterial({color:cfg.weaponColor,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+  const glowMesh=new THREE.Mesh(new THREE.SphereGeometry(12,8,6),new THREE.MeshBasicMaterial({color:cfg.weaponColor,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending}));
   orbMesh.add(glowMesh);
-  orbMesh.position.copy(pos).add(new THREE.Vector3(0,10,0));
+  orbMesh.position.copy(pos).add(new THREE.Vector3(0,50,0));
   scene.add(orbMesh);
   kingWeaponOrbs.push({mesh:orbMesh,cfg,spinT:0,baseY:orbMesh.position.y});
   floatWorld(pos.clone().add(new THREE.Vector3(0,20,0)),cfg.weaponEmoji+' '+cfg.weaponName+' — KING WEAPON DROPPED!','#ffee00');
@@ -7178,7 +7178,7 @@ function checkKingRuins(dt){
     orb.spinT+=dt;
     orb.mesh.rotation.y=orb.spinT*2;
     orb.mesh.position.y=orb.baseY+Math.sin(orb.spinT*2)*1.5;
-    if(ref.distanceTo(orb.mesh.position)<18){
+    if(ref.distanceTo(orb.mesh.position)<60){
       // Auto-collect on proximity — no button needed
       playerKingWeapons.push({id:orb.cfg.id,name:orb.cfg.weaponName,emoji:orb.cfg.weaponEmoji,color:orb.cfg.weaponColor});
       scene.remove(orb.mesh);kingWeaponOrbs.splice(i,1);
@@ -7640,7 +7640,7 @@ function hitEnemy(e,dmgAmt){
       const cfg=e.userData.ruinCfg;
       const kd_lines=[
         `The ${cfg.name} guardian has fallen. Its power is mine now.`,
-        `I can feel the ${cfg.elem1} and ${cfg.elem2} energy flowing through me!`,
+        `I can feel the ${cfg.elem1} energy of the ${cfg.name} flowing through me!`,
         `One more King Dragon defeated. The world grows safer.`,
       ];
       setTimeout(()=>{

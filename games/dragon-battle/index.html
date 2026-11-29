@@ -3421,6 +3421,22 @@ function spawnGreatCity(){
     {q:'Can you teach me magic?',a:'See Zephyrus for that. My role is research, not instruction. Though I could point you toward the library — Eldris has texts on elemental theory.'},
   ]});
 
+  // ── Dragon Trainer ──
+  spawnCityNPC(CITY_X+120,CITY_Z-80,'Dragon Trainer Kova','I train riders to master their dragons — Shadow, Jungle, and Ghost types are my specialty!\n\n[B] Ask for training tips','shopkeeper',{isCityDragonTrainer:true,choices:[
+    {q:'Tell me about Shadow Dragons',a:'Shadow Dragons phase through reality — their PHASE and DARK BOLT attacks are devastating. Keep your fuel up! Use VOID PULL to drag enemies in, then burst with DARK BOLT. At night they\'re even stronger.'},
+    {q:'Tell me about Jungle Dragons',a:'Jungle Dragons are tanks — highest HP of any type! Spam VINES to ensnare all enemies, then drop POISON CLOUD. OVERGROW is their earthquake equivalent: massive stun. Never underestimate their healing.'},
+    {q:'Tell me about Ghost Dragons',a:'Ghost Dragons are pure spirits — ethereal, fast, and terrifying. SPIRIT summons ghost dragon allies, CHILL sends spectral frost in all directions, and their GHOST SHIELD absorbs nearly any hit. Use PHASE OUT to burst in all directions!'},
+    {q:'Which dragon is strongest?',a:'Each excels in different ways. Shadow for speed and darkness attacks, Jungle for endurance and crowd control, Ghost for summons and spirit power. The Neon and Ice dragons are well-rounded — but these three are the new legends.'},
+  ]});
+
+  // ── Rune Sage — knows dragon lore ──
+  spawnCityNPC(CITY_X-120,CITY_Z+80,'Rune Sage Orix','These runes carved in my staff are from Dragon Mountain itself. The stones speak of three ancient dragon clans...','citizen',{choices:[
+    {q:'Tell me about the shadow clan',a:'The Shadow Clan ruled before the city existed. Their dragons blended into darkness, striking without warning. Some say the shadow dust that falls from defeated enemies is their ancient magic dissolving.'},
+    {q:'Tell me about the jungle clan',a:'The Jungle Clan nested in the great forest to the south — now gone. Their bonds with the land were absolute. A Jungle Dragon\'s vines can uproot a stone tower. They guard ruins said to hold ancient secrets.'},
+    {q:'Tell me about the ghost clan',a:'The Ghost Clan passed between worlds — neither fully here nor there. When a Ghost Dragon roars, the living feel cold to their bones. No one knows where they nest. They simply appear... and vanish.'},
+    {q:'Are these dragons dangerous?',a:'All dragons are dangerous. But bonded to a rider, they become protectors. The three clans were feared once — now they could save us all from the Princes of Death, if the right rider finds them.'},
+  ]});
+
   // ── Library mage scholar (by library, next to wizard tower) ──
   spawnCityNPC(CITY_X-185,CITY_Z-245,'Scholar Maren','The pursuit of knowledge is the highest calling. What brings you to the library?','citizen',{choices:[
     {q:'What are you studying?',a:'The migration patterns of Shadow Dragons. They follow ley lines — invisible channels of dark energy in the earth. Dragon Mountain sits at their convergence.'},
@@ -3463,6 +3479,13 @@ function spawnGreatCity(){
     'The Princes of Death are just a myth, the captain says. I hope he\'s right.',
     'Apprentice Vorak looked very pale this morning. Something in those runes scared him.',
     'The Golden Flagon serves the best stew this side of the volcano.',
+    'Did you hear? Dragon Trainer Kova spotted a Shadow Dragon circling the city last night!',
+    'A Ghost Dragon passed right through the east wall — the guards couldn\'t stop it!',
+    'The jungle south of Dragon Mountain is FULL of Jungle Dragons now. Don\'t go there alone.',
+    'Rune Sage Orix says the three ancient dragon clans have returned. Dark times ahead.',
+    'I saw a rider on a Shadow Dragon — absolute legend. Invisible until it struck.',
+    'Ghost Dragons never sleep, the sage says. They drift between worlds, always watching.',
+    'Kova the dragon trainer knows everything about the new dragon types. Worth talking to!',
   ];
   for(let i=0;i<40;i++){
     const cx2=CITY_X+(Math.random()-0.5)*1100;
@@ -3485,6 +3508,8 @@ function spawnGreatCity(){
     'Quiet tonight. I don\'t trust quiet.',
     'Dragon Mountain\'s gotten dangerous. Good luck if you\'re heading there.',
     'If you see anything suspicious, report to the barracks.',
+    'Ghost Dragons are the worst — you can\'t even hit them half the time.',
+    'Shadow Dragon at the north wall last night. We drove it off. Barely.',
   ];
   const hunterChoices=[
     {q:'What do you hunt?',a:'Shadow dragons, rogue fire drakes, anything that threatens the city. We don\'t touch bonded dragons — the rider\'s responsible for keeping their beast in line.'},
@@ -8982,6 +9007,36 @@ const DRAGON_ATK_SETS={
     {label:'🔊 ROAR',      id:'roar',         desc:'Fear roar pushes foes back',    color:'#aa66ff'},
     {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
     {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',         color:'#44ccff'},
+  ],
+  shadow:[
+    {label:'🌑 PHASE',     id:'nova',         desc:'Phase strike — hits all in zone',color:'#330066'},
+    {label:'💀 DARK BOLT', id:'breath',       desc:'Shadow bolt rips through foes', color:'#6600cc'},
+    {label:'🌀 VOID PULL', id:'air_push',     desc:'Void vortex pulls foes in',     color:'#440088'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Shadow fang drains life',       color:'#8800ff'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',            color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Nightmare roar terrifies foes', color:'#9900ff'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Shadow army attacks all foes',  color:'#aa44ff'},
+  ],
+  jungle:[
+    {label:'🌿 VINES',     id:'spike_shoot',  desc:'Vine burst ensnares all foes',  color:'#226600'},
+    {label:'☠ POISON',    id:'poison_cloud', desc:'Toxic cloud 123dmg + 50/s DoT', color:'#44cc00'},
+    {label:'🌳 OVERGROW',  id:'quake',        desc:'Root slam stuns grounded foes', color:'#338800'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Crushing jungle jaw bite',      color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',            color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Beast roar pushes foes back',   color:'#88ff44'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Jungle beasts attack all foes', color:'#44ccff'},
+  ],
+  ghost:[
+    {label:'👻 SPIRIT',    id:'ghost_summon', desc:'Summon spirit dragons to fight',color:'#88aaff'},
+    {label:'❄ CHILL',     id:'ice_multi',    desc:'Spectral frost fan — 7 beams',  color:'#aaccff'},
+    {label:'🌀 PHASE OUT', id:'nova',         desc:'Spectral burst from all sides', color:'#6688ff'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Ethereal bite drains life',     color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',            color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Spectral wail chills all foes', color:'#aabbff'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
+    {label:'🛡 SHIELD',    id:'shield',       desc:'Ghost barrier absorbs hits',    color:'#8899ff'},
   ],
 };
 

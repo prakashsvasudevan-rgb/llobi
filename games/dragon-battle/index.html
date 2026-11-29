@@ -8504,6 +8504,7 @@ function initMobile(){
     if(gs!=='playing')return;
     if(dialogOpen){closeDialog();}
     else if(nearNPC){openDialog(nearNPC);}
+    else{keys['KeyE']=true;setTimeout(()=>{delete keys['KeyE'];},150);}
   },{passive:false});}
 
   // Keep old button wires for backward compat (mc-up etc no longer in DOM but safe)
@@ -11449,9 +11450,9 @@ function update(ts){
       const hint=document.getElementById('interact-hint');
       const swordTitle=SWORD_TYPES[dtype.id]||'LEGEND';
       if(sDist<10){
-        hint.textContent='[ E ] Take the '+swordTitle+' Sword — '+dtype.name+' POWER UPGRADE';
+        hint.textContent='Collect: '+swordTitle+' Sword — '+dtype.name+' POWER UPGRADE';
         hint.style.display='block';
-        if(keys['KeyE']&&!dialogOpen){
+        if(!dialogOpen){
           legendSwordTaken=true;
           scene.remove(legendSwordMesh);
           legendSwordMesh=null;

@@ -9743,8 +9743,8 @@ function update(ts){
         // Ground walk — W/S moves, A/D turns, ArrowUp/Space takes off
         if(lf)dYaw+=1.2*dt;if(rt)dYaw-=1.2*dt;
         const gfwd=new THREE.Vector3(0,0,1).applyEuler(new THREE.Euler(0,dYaw,0));
-        if(fw)dragonMesh.position.addScaledVector(gfwd, dtype.speed*0.35*dt);
-        if(bk)dragonMesh.position.addScaledVector(gfwd,-dtype.speed*0.25*dt);
+        if(fw)dragonMesh.position.addScaledVector(gfwd, dtype.speed*1.05*dt);
+        if(bk)dragonMesh.position.addScaledVector(gfwd,-dtype.speed*0.75*dt);
         // Snap to terrain (or cave floor)
         const _cfy=caveFloorY(dragonMesh.position.x,dragonMesh.position.z);
         landedY=(_cfy!==null?_cfy:groundY(dragonMesh.position.x,dragonMesh.position.z))+3.5;
@@ -10704,7 +10704,7 @@ function update(ts){
       if(hRT)humanYaw-=2.0*dt;
       const gfwd=new THREE.Vector3(0,0,1).applyEuler(new THREE.Euler(0,humanYaw,0));
       const gright=new THREE.Vector3(1,0,0).applyEuler(new THREE.Euler(0,humanYaw,0));
-      const hSpd=24;
+      const hSpd=72;
       if(hFW)humanMesh.position.addScaledVector(gfwd, hSpd*dt);
       if(hBK)humanMesh.position.addScaledVector(gfwd,-hSpd*dt);
       // Only snap to ground when not airborne — preserves jump arc

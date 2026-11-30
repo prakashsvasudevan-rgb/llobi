@@ -1071,6 +1071,275 @@ function makeDragonRiderMesh(){
 }
 
 // ── Roaming friendly dragon ───────────────────────────────────────────────────
+// ── Velmor ─── lava creature, cracked dark rock body glowing from within ───────
+function makeVelmorMesh(){
+  const g=new THREE.Group();
+  const mRock=mat(0x1a1008,{flatShading:true});
+  const mLava=mat(0xff4400,{flatShading:true});
+  const mBright=matBasic(0xff8800);
+  // Broad squat body — dark basalt blocks
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.0,4.5),mRock);g.add(body);
+  // Lava crack seams running across body (thin glowing wedges)
+  const crackData=[[0,1.05,0,2.5,0.12,4.5],[-0.6,0.6,1.0,0.1,1.2,0.5],[0.7,0.5,-0.5,0.1,1.5,0.5],[0,0.5,-1.5,2.0,0.12,0.2]];
+  for(const [cx,cy,cz,cw,ch,cd] of crackData){const c=new THREE.Mesh(new THREE.BoxGeometry(cw,ch,cd),mLava);c.position.set(cx,cy,cz);g.add(c);}
+  // Glowing core visible through chest gap
+  const core=new THREE.Mesh(new THREE.SphereGeometry(0.6,6,5),mBright);core.position.set(0,0.1,0.5);g.add(core);
+  // Hulking shoulders — raised rock slabs
+  const shL=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.2,1.5),mRock);shL.position.set(-1.6,1.2,0.5);shL.rotation.z=0.2;g.add(shL);
+  const shR=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.2,1.5),mRock);shR.position.set(1.6,1.2,0.5);shR.rotation.z=-0.2;g.add(shR);
+  // Short thick neck
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.4,1.0),mRock);neck.position.set(0,1.4,2.5);neck.rotation.x=-0.3;g.add(neck);
+  // Large blocky head — wide and flat
+  const head=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.3,1.8),mRock);head.position.set(0,1.5,3.8);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,1.5),mat(0x0d0804,{flatShading:true}));jaw.position.set(0,0.6,4.0);g.add(jaw);
+  // Lava glow eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mBright);eL.position.set(-0.6,1.7,4.6);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mBright);eR.position.set(0.6,1.7,4.6);g.add(eR);
+  // Lava teeth row
+  for(let t=0;t<6;t++){const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.1,0.35,4),mLava);tk.position.set((t-2.5)*0.22,0.78,4.65);g.add(tk);}
+  // 4 massive pillar legs
+  for(const [lx,lz] of [[-1.0,1.5],[1.0,1.5],[-1.0,-1.5],[1.0,-1.5]]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(0.8,2.0,0.8),mRock);leg.position.set(lx,-2.0,lz);g.add(leg);
+    const lavaSeam=new THREE.Mesh(new THREE.BoxGeometry(0.82,0.1,0.82),mLava);lavaSeam.position.set(lx,-1.2,lz);g.add(lavaSeam);
+  }
+  // Tail — tapering rock slabs
+  for(let i=0;i<5;i++){const tb=new THREE.Mesh(new THREE.BoxGeometry(0.9-i*0.12,0.7-i*0.08,0.9),mRock);tb.position.set(0,-(i*0.1),-3.0-i*1.0);g.add(tb);}
+  // Stubby vestigial wing stumps — no real wings, just arm stumps
+  const wStL=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,1.0),mRock);wStL.position.set(-1.9,0.8,0);wStL.rotation.z=0.4;g.add(wStL);
+  const wStR=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,1.0),mRock);wStR.position.set(1.9,0.8,0);wStR.rotation.z=-0.4;g.add(wStR);
+  // Lava droplets on body surface
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const lv=new THREE.Mesh(new THREE.SphereGeometry(0.1,4,3),mBright);lv.position.set(Math.cos(a)*1.4,Math.sin(a)*0.9+0.2,Math.sin(a*1.3)*1.5);g.add(lv);}
+  g.userData={type:'velmor',roamAngle:Math.random()*Math.PI*2,roamR:40+Math.random()*50,baseX:0,baseZ:0,baseY:5+Math.random()*8};
+  return g;
+}
+
+// ── Skrath ─── shadowy wisp, elongated spectral trails, many thin limbs ────────
+function makeSkrathMesh(){
+  const g=new THREE.Group();
+  const mShadow=mat(0x0a0015,{flatShading:true,transparent:true,opacity:0.9});
+  const mPurple=mat(0x330055,{flatShading:true,transparent:true,opacity:0.75});
+  const mGlow=matBasic(0xdd00ff);
+  // Central elongated torso — very long and thin
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.9,6.0,8),mShadow);torso.rotation.set(Math.PI/2,0,0);g.add(torso);
+  // Head — angular with jutting cheekbones
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.0,1.4),mShadow);head.position.set(0,0.4,4.5);g.add(head);
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.3,0.6),mPurple);brow.position.set(0,0.75,4.9);g.add(brow);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eL.position.set(-0.35,0.5,5.1);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eR.position.set(0.35,0.5,5.1);g.add(eR);
+  // 6 wispy trailing appendages from body — tentacle-like
+  for(let i=0;i<6;i++){
+    const a=i/6*Math.PI*2;const side=i%2===0?1:-1;
+    for(let s=0;s<3;s++){
+      const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.06-s*0.015,0.09-s*0.01,1.1,5),mPurple);
+      seg.position.set(Math.cos(a)*(0.8+s*0.6),Math.sin(a)*0.4+side*0.1*s,-1.5-i*0.4+s*(-side*0.3));
+      seg.rotation.set(Math.random()*0.3,0,a*0.3+s*0.2);g.add(seg);
+    }
+    // Wispy tip glow
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.08,4,3),mGlow);
+    tip.position.set(Math.cos(a)*2.6,Math.sin(a)*0.5,-2.0-i*0.4);g.add(tip);
+  }
+  // Wings — large wispy tendrils spread like hands
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-1.8,0.8,-0.5,-3.5,0.3,1.0, 0,0,0,-3.5,0.3,1.0,-4.5,-0.5,3.0, 0,0,0,-2.0,1.5,-2.0,-3.0,0.5,-0.5]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x220033,{flatShading:true,transparent:true,opacity:0.5,side:THREE.DoubleSide}));lw.position.set(-0.8,0.3,0.5);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,1.8,0.8,-0.5,3.5,0.3,1.0, 0,0,0,3.5,0.3,1.0,4.5,-0.5,3.0, 0,0,0,2.0,1.5,-2.0,3.0,0.5,-0.5]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x220033,{flatShading:true,transparent:true,opacity:0.5,side:THREE.DoubleSide}));rw.position.set(0.8,0.3,0.5);g.add(rw);
+  // Shadow trail behind — wispy shrinking cylinders
+  for(let i=0;i<5;i++){const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.1-i*0.015,0.2-i*0.02,2.0,6),mat(0x110022,{flatShading:true,transparent:true,opacity:0.5-i*0.08}));tr.position.set((i%2===0?0.1:-0.1),-0.1,-4.5-i*1.5);tr.rotation.set(Math.PI/2,0,0);g.add(tr);}
+  // Floating ring halos
+  for(let r=0;r<3;r++){const halo=new THREE.Mesh(new THREE.TorusGeometry(0.7+r*0.3,0.04,5,12),mGlow);halo.position.set(0,0.4+r*0.2,-0.5-r*0.8);halo.rotation.set(Math.PI/2+r*0.3,r*0.4,0);g.add(halo);}
+  g.userData={lwp:lw,rwp:rw,type:'skrath',roamAngle:Math.random()*Math.PI*2,roamR:70+Math.random()*80,baseX:0,baseZ:0,baseY:35+Math.random()*25};
+  return g;
+}
+
+// ── Thornax ─── living wood creature, bark skin, branch antlers, root legs ─────
+function makeThornaxMesh(){
+  const g=new THREE.Group();
+  const mBark=mat(0x3d2410,{flatShading:true});
+  const mWood=mat(0x5c3618,{flatShading:true});
+  const mLeaf=mat(0x2d6e1a,{flatShading:true,side:THREE.DoubleSide});
+  const mGlow=matBasic(0x88ff33);
+  // Gnarled trunk-like body — irregular stacked cylinders
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.5,4.5,9),mBark);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  // Knot bumps on body
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const kn=new THREE.Mesh(new THREE.SphereGeometry(0.3+Math.random()*0.15,5,4),mWood);kn.position.set(Math.cos(a)*1.1,Math.sin(a)*0.6,Math.sin(i)*1.5);g.add(kn);}
+  // Neck — twisted wood column
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.6,1.0,1.4,7),mBark);neck.position.set(0,0.3,3.0);neck.rotation.set(Math.PI/2+0.3,0.1,0);g.add(neck);
+  // Head — rough bark block
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,1.5),mBark);head.position.set(0,0.4,4.4);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.6,1.0),mWood);snout.position.set(0,0.0,5.2);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eL.position.set(-0.5,0.6,4.9);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eR.position.set(0.5,0.6,4.9);g.add(eR);
+  // Branch antlers — 3 prongs per side growing from head
+  for(const side of[-1,1]){
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.2,1.4,5),mWood);base.position.set(side*0.5,1.5,4.2);base.rotation.set(0,0,side*0.4);g.add(base);
+    for(let p=0;p<3;p++){const a=p/3*Math.PI*0.9;const prong=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.9,4),mWood);prong.position.set(side*(0.9+Math.cos(a)*0.5),2.0+Math.sin(a)*0.6,4.2+Math.sin(a)*0.3);prong.rotation.set(-0.2,0,side*0.5+a*side);g.add(prong);}
+    // Leaves at antler tips
+    for(let l=0;l<4;l++){const a=l/4*Math.PI*2;const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.08,0.5),mLeaf);leaf.position.set(side*(1.2+Math.cos(a)*0.4),2.5+Math.sin(a)*0.3,4.0);leaf.rotation.set(Math.random()*0.5,a,0);g.add(leaf);}
+  }
+  // Root legs — twisted branching roots
+  for(const [lx,lz,rot] of [[-1.1,1.4,0.3],[1.1,1.4,-0.3],[-1.0,-1.2,0.2],[1.0,-1.2,-0.2]]){
+    const root=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.25,2.2,6),mBark);root.position.set(lx,-1.4,lz);root.rotation.set(0,0,rot);g.add(root);
+    // Root split tips
+    for(let r=0;r<2;r++){const rt=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.12,0.9,4),mWood);rt.position.set(lx+(r===0?-0.2:0.2),-2.5,lz+(r===0?0.15:-0.1));rt.rotation.set(0,0,rot+(r===0?0.4:-0.4));g.add(rt);}
+  }
+  // Leaf-wings — big spread of layered leaves instead of membrane wings
+  for(const side of[-1,1]){
+    for(let row=0;row<4;row++){
+      for(let col=0;col<3;col++){
+        const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.08,0.7),mLeaf);
+        leaf.position.set(side*(1.0+col*0.8+row*0.2),0.5-row*0.3+col*0.2,-0.5+col*0.6-row*0.3);
+        leaf.rotation.set(0.1*row,0,side*(0.2+row*0.15));g.add(leaf);
+      }
+    }
+  }
+  // Tail — tapering wood with vine wraps
+  for(let i=0;i<5;i++){const ts=new THREE.Mesh(new THREE.CylinderGeometry(0.25-i*0.04,0.35-i*0.03,1.0,7),mBark);ts.position.set(0,-(i*0.05),-3.0-i*1.0);ts.rotation.set(Math.PI/2,i*0.1,0);g.add(ts);}
+  g.userData={type:'thornax',roamAngle:Math.random()*Math.PI*2,roamR:45+Math.random()*55,baseX:0,baseZ:0,baseY:12+Math.random()*10};
+  return g;
+}
+
+// ── Glacern ─── pure ice, angular shard body, icicle spines, frozen breath ─────
+function makeGlacernMesh(){
+  const g=new THREE.Group();
+  const mIce=mat(0xaaddff,{flatShading:true,transparent:true,opacity:0.85});
+  const mDeep=mat(0x336699,{flatShading:true,transparent:true,opacity:0.9});
+  const mGlow=matBasic(0xeeffff);
+  // Body — large irregular ice block cluster
+  const main=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.8,4.0),mIce);g.add(main);
+  // Ice shard protrusions on body
+  const shardData=[[0,1.5,0,0.3,2.0,0.3],[1.1,1.1,0.5,0.25,1.4,0.25],[-1.1,1.0,-0.3,0.25,1.6,0.25],[0.6,1.3,-1.0,0.2,1.2,0.2],[-0.5,1.2,1.2,0.2,1.3,0.2]];
+  for(const [sx,sy,sz,sw,sh,sd] of shardData){const s=new THREE.Mesh(new THREE.CylinderGeometry(sw*0.3,sw,sh,4),mDeep);s.position.set(sx,sy,sz);g.add(s);}
+  // Neck — angular ice column
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.2,1.0),mIce);neck.position.set(0,0.6,2.8);neck.rotation.x=-0.3;g.add(neck);
+  // Head — angular faceted ice block
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,1.6),mIce);head.position.set(0,0.8,4.2);g.add(head);
+  const snout=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.55,1.1,6),mDeep);snout.position.set(0,0.4,5.2);snout.rotation.set(Math.PI/2,0,0);g.add(snout);
+  // Ice crown — 4 sharp icicle horns
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2;const h=new THREE.Mesh(new THREE.ConeGeometry(0.12,1.2+i%2*0.5,4),mGlow);h.position.set(Math.cos(a)*0.5,1.65,4.0+Math.sin(a)*0.3);g.add(h);}
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eL.position.set(-0.5,0.95,4.98);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eR.position.set(0.5,0.95,4.98);g.add(eR);
+  // Icicle drip fringes hanging from belly
+  for(let i=0;i<9;i++){const ic=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.5+Math.random()*0.6,4),mGlow);ic.position.set((i-4)*0.4,-1.0+Math.random()*0.2,(i%3)*0.5-0.5);ic.rotation.x=Math.PI;g.add(ic);}
+  // Ice-slab wings — angular flat planes
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-2.0,0.6,-1.5,-3.5,-0.2,0, 0,0,0,-3.5,-0.2,0,-4.0,-0.5,2.5, -2.0,0.6,-1.5,-5.0,0.4,-0.5,-3.5,-0.2,0]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x88ccff,{flatShading:true,transparent:true,opacity:0.7,side:THREE.DoubleSide}));lw.position.set(-1.1,0.6,0.5);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,2.0,0.6,-1.5,3.5,-0.2,0, 0,0,0,3.5,-0.2,0,4.0,-0.5,2.5, 2.0,0.6,-1.5,5.0,0.4,-0.5,3.5,-0.2,0]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x88ccff,{flatShading:true,transparent:true,opacity:0.7,side:THREE.DoubleSide}));rw.position.set(1.1,0.6,0.5);g.add(rw);
+  // Legs — ice pillars with icicle toes
+  for(const [lx,lz] of [[-1.0,1.5],[1.0,1.5],[-1.0,-1.5],[1.0,-1.5]]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,2.0,6),mIce);leg.position.set(lx,-2.0,lz);g.add(leg);
+    for(let t=0;t<3;t++){const toe=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.4,4),mGlow);toe.position.set(lx+(t-1)*0.18,-3.1,lz+0.1);toe.rotation.x=Math.PI;g.add(toe);}
+  }
+  // Tail — icicle-tipped
+  for(let i=0;i<5;i++){const ts=new THREE.Mesh(new THREE.CylinderGeometry(0.22-i*0.03,0.32-i*0.03,1.0,6),mIce);ts.position.set(0,-i*0.1,-3.0-i*1.0);ts.rotation.set(Math.PI/2,0,0);g.add(ts);}
+  const tailIce=new THREE.Mesh(new THREE.ConeGeometry(0.22,1.2,4),mGlow);tailIce.position.set(0,0,-8.5);tailIce.rotation.set(Math.PI/2,0,0);g.add(tailIce);
+  g.userData={lwp:lw,rwp:rw,type:'glacern',roamAngle:Math.random()*Math.PI*2,roamR:65+Math.random()*70,baseX:0,baseZ:0,baseY:30+Math.random()*20};
+  return g;
+}
+
+// ── Krovar ─── massive armored tank, overlapping plate scales, tiny wings ───────
+function makeKrovarMesh(){
+  const g=new THREE.Group();
+  const mArmor=mat(0x334422,{flatShading:true});
+  const mPlate=mat(0x445533,{flatShading:true});
+  const mBelly=mat(0x556644,{flatShading:true});
+  const mGlow=matBasic(0xff6600);
+  // Enormous body — largest of all, like a tank
+  const body=new THREE.Mesh(new THREE.BoxGeometry(4.0,3.0,7.0),mArmor);g.add(body);
+  // Overlapping scale plates on dorsal side — rows of thick rectangular scales
+  for(let row=0;row<5;row++){
+    for(let col=0;col<4;col++){
+      const scale=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.5,1.2),mPlate);
+      scale.position.set((col-1.5)*1.0,1.75,2.5-row*1.4);
+      scale.rotation.x=0.2;g.add(scale);
+    }
+  }
+  // Belly armour rows on underside
+  for(let r=0;r<4;r++){const bel=new THREE.Mesh(new THREE.BoxGeometry(3.5,0.4,1.4),mBelly);bel.position.set(0,-1.6,2.0-r*1.6);bel.rotation.x=0.1;g.add(bel);}
+  // Short thick neck
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.0,2.2,1.6),mArmor);neck.position.set(0,0.6,4.5);neck.rotation.x=-0.2;g.add(neck);
+  // Enormous boxy head
+  const head=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.2,2.5),mArmor);head.position.set(0,0.8,6.2);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.9,2.2),mat(0x223311,{flatShading:true}));jaw.position.set(0,0.2,6.5);g.add(jaw);
+  // Brow plate — heavy armour brow
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.6,1.0),mPlate);brow.position.set(0,1.6,6.6);g.add(brow);
+  // Deep-set eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eL.position.set(-0.9,1.2,7.3);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eR.position.set(0.9,1.2,7.3);g.add(eR);
+  // Large curved horns
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.8,6),mPlate);hL.position.set(-1.1,2.4,6.0);hL.rotation.set(0.2,0,0.5);g.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.8,6),mPlate);hR.position.set(1.1,2.4,6.0);hR.rotation.set(0.2,0,-0.5);g.add(hR);
+  // 4 pillar legs — wide and crushing
+  for(const [lx,lz] of [[-1.6,2.0],[1.6,2.0],[-1.5,-2.0],[1.5,-2.0]]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.8,1.1),mArmor);leg.position.set(lx,-2.9,lz);g.add(leg);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.6,1.5),mPlate);foot.position.set(lx,-4.4,lz);g.add(foot);
+  }
+  // Tiny vestigial wings — far too small for the body
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-1.5,0.5,-0.5,-2.0,-0.3,1.5]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x334422,{flatShading:true,side:THREE.DoubleSide}));lw.position.set(-1.9,1.5,1.0);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,1.5,0.5,-0.5,2.0,-0.3,1.5]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x334422,{flatShading:true,side:THREE.DoubleSide}));rw.position.set(1.9,1.5,1.0);g.add(rw);
+  // Heavy tail — wide flat slabs
+  for(let i=0;i<5;i++){const ts=new THREE.Mesh(new THREE.BoxGeometry(1.8-i*0.2,1.2-i*0.1,1.4),mArmor);ts.position.set(0,-i*0.15,-4.5-i*1.5);g.add(ts);}
+  g.userData={lwp:lw,rwp:rw,type:'krovar',roamAngle:Math.random()*Math.PI*2,roamR:30+Math.random()*40,baseX:0,baseZ:0,baseY:4+Math.random()*6};
+  return g;
+}
+
+// ── Zanthil ─── spectral, translucent body, orbiting glyph rings, void maw ─────
+function makeZanthilMesh(){
+  const g=new THREE.Group();
+  const mGhost=mat(0x334455,{flatShading:true,transparent:true,opacity:0.65});
+  const mVoid=mat(0x000011,{flatShading:true,transparent:true,opacity:0.9});
+  const mGlow=matBasic(0x00ffee);
+  const mRing=matBasic(0x44ddff);
+  // Ethereal elongated body — long translucent cylinders
+  for(let i=0;i<6;i++){
+    const r=0.65-i*0.07;const seg=new THREE.Mesh(new THREE.CylinderGeometry(r*0.9,r,1.3,8),mat(0x223344,{flatShading:true,transparent:true,opacity:0.65-i*0.05}));
+    seg.position.set(0,0,i*1.3);seg.rotation.set(Math.PI/2,0,0);g.add(seg);
+  }
+  // Head — wide ethereal dome, void maw opening
+  const head=new THREE.Mesh(new THREE.SphereGeometry(1.0,8,6),mat(0x334455,{flatShading:true,transparent:true,opacity:0.75}));head.position.set(0,0.2,8.0);g.add(head);
+  // Void maw — black sphere set into front of head
+  const maw=new THREE.Mesh(new THREE.SphereGeometry(0.6,7,6),mVoid);maw.position.set(0,0.0,8.75);g.add(maw);
+  // Teeth: sharp glow points around maw
+  for(let t=0;t<8;t++){const a=t/8*Math.PI*2;const tk=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.3,3),mGlow);tk.position.set(Math.cos(a)*0.65,Math.sin(a)*0.65,8.6);tk.lookAt(tk.position.clone().multiplyScalar(1.5));g.add(tk);}
+  // Glowing eyes — 3 pairs arranged around head
+  for(let i=0;i<3;i++){const a=i/3*Math.PI*0.8-0.4;const eL=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mGlow);eL.position.set(-0.65+Math.cos(a+0.3)*0.2,Math.sin(a+0.3)*0.4+0.2,8.5);g.add(eL);const eR=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mGlow);eR.position.set(0.65-Math.cos(a+0.3)*0.2,Math.sin(a+0.3)*0.4+0.2,8.5);g.add(eR);}
+  // 3 Orbiting glyph rings — tilted at different angles
+  const ringAngles=[[Math.PI/2,0,0],[Math.PI/4,Math.PI/4,0],[0,0,Math.PI/3]];
+  for(let r=0;r<3;r++){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5+r*0.6,0.07,5,16),mRing);
+    ring.position.set(0,0,3.0+r*0.5);ring.rotation.set(...ringAngles[r]);ring.userData.glyphRing=r;g.add(ring);
+    // Glyph notches on ring
+    for(let n=0;n<6;n++){const a=n/6*Math.PI*2;const glyph=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.05,0.25),mGlow);glyph.position.set(Math.cos(a)*(1.5+r*0.6),Math.sin(a)*(1.5+r*0.6),3.0+r*0.5);glyph.rotation.z=a;g.add(glyph);}
+  }
+  // Trailing spectral ribbons
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-1.5,0.6,-0.5,-3.0,0.2,1.5, 0,0,0,-3.0,0.2,1.5,-3.5,-0.3,4.0]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x224455,{flatShading:true,transparent:true,opacity:0.45,side:THREE.DoubleSide}));lw.position.set(-0.6,0.3,1.0);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,1.5,0.6,-0.5,3.0,0.2,1.5, 0,0,0,3.0,0.2,1.5,3.5,-0.3,4.0]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x224455,{flatShading:true,transparent:true,opacity:0.45,side:THREE.DoubleSide}));rw.position.set(0.6,0.3,1.0);g.add(rw);
+  // Spectral tail — fading transparent trails
+  for(let i=0;i<5;i++){const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.12-i*0.018,0.22-i*0.025,1.4,7),mat(0x334455,{flatShading:true,transparent:true,opacity:0.55-i*0.09}));tr.position.set((i%2===0?0.08:-0.08),0,-2.0-i*1.3);tr.rotation.set(Math.PI/2,0,0);g.add(tr);}
+  g.userData={lwp:lw,rwp:rw,type:'zanthil',roamAngle:Math.random()*Math.PI*2,roamR:75+Math.random()*80,baseX:0,baseZ:0,baseY:40+Math.random()*20};
+  return g;
+}
+
 // ── Crystal Dragon ─── geometric faceted body, shard wings, prismatic colors ──
 function makeCrystalDragonMesh(){
   const g=new THREE.Group();
@@ -2257,6 +2526,11 @@ function spawnZone(cx,cz){
         {fn:makeShadowDrakeMesh,name:'Shadow Drake',text:'A Shadow Drake lurks in the mountain shadow. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
         {fn:makeWyvernMesh,name:'Wyvern',text:'A Wyvern glides on thermals rising from Dragon Mountain. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
         {fn:makeHydraMesh,name:'Hydra',text:'A three-headed Hydra coils near the mountain base. All three heads track your movement. [E] FEED FRUIT to tame it.',hp:40,flag:'isDrakeWild'},
+        {fn:makeVelmorMesh,name:'Velmor',text:'A Velmor near Dragon Mountain. Lava seeps from its cracked rock hide. [E] FEED FRUIT to tame it.',hp:35,flag:'isDrakeWild'},
+        {fn:makeSkrathMesh,name:'Skrath',text:'A Skrath circles the mountain peak, its purple eyes glowing in the shadow. [E] FEED FRUIT to tame it.',hp:28,flag:'isDrakeWild'},
+        {fn:makeGlacernMesh,name:'Glacern',text:'A Glacern perches on the cold upper slopes of Dragon Mountain. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
+        {fn:makeKrovarMesh,name:'Krovar',text:'A Krovar stands at the mountain base. Its armored bulk blocks the path. [E] FEED FRUIT to tame it.',hp:50,flag:'isDrakeWild'},
+        {fn:makeZanthilMesh,name:'Zanthil',text:'A Zanthil drifts around Dragon Mountain, its glyph rings spinning slowly. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
       ];
       const nDMC=2+~~(Math.random()*4);
       for(let di=0;di<nDMC;di++){
@@ -2756,6 +3030,12 @@ function spawnZone(cx,cz){
           {fn:makeStormDragonMesh,name:'Storm Dragon',text:'A Storm Dragon cuts through the air at blistering speed, trailing sparks. [E] FEED FRUIT to tame it.',hp:26,fly:50},
           {fn:makeCoralDragonMesh,name:'Coral Dragon',text:'A Coral Dragon drifts through the air. Pink coral branches grow from its back. [E] FEED FRUIT to tame it.',hp:24,fly:30},
           {fn:makeFungusDragonMesh,name:'Fungus Dragon',text:'A Fungus Dragon drifts slowly, releasing glowing spores. Mushrooms grow from its spine. [E] FEED FRUIT to tame it.',hp:22,fly:25},
+          {fn:makeVelmorMesh,name:'Velmor',text:'A Velmor stalks the ground, its cracked rock hide glowing orange at the seams. Lava drips from its jaw. [E] FEED FRUIT to tame it.',hp:35,fly:5},
+          {fn:makeSkrathMesh,name:'Skrath',text:'A Skrath drifts overhead, its shadowy tendrils trailing in the wind. Purple lights pulse where its eyes should be. [E] FEED FRUIT to tame it.',hp:28,fly:38},
+          {fn:makeThornaxMesh,name:'Thornax',text:'A Thornax moves through the treeline. Living wood and antler-branches grow from its body. Its eyes glow forest-green. [E] FEED FRUIT to tame it.',hp:26,fly:12},
+          {fn:makeGlacernMesh,name:'Glacern',text:'A Glacern glides high above. Its body is carved from living ice, icicles hanging from its belly. [E] FEED FRUIT to tame it.',hp:30,fly:40},
+          {fn:makeKrovarMesh,name:'Krovar',text:'A Krovar thunders across the ground. The largest of its kind — armored in overlapping plates, tiny wings on a massive body. [E] FEED FRUIT to tame it.',hp:50,fly:4},
+          {fn:makeZanthilMesh,name:'Zanthil',text:'A Zanthil drifts silently through the air, orbiting glyph rings spinning around its spectral form. Its void maw yawns open. [E] FEED FRUIT to tame it.',hp:30,fly:45},
         ];
         const rt=roamTypes[~~(Math.random()*roamTypes.length)];
         const rd=rt.fn();

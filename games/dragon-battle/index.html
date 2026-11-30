@@ -1071,6 +1071,318 @@ function makeDragonRiderMesh(){
 }
 
 // ── Roaming friendly dragon ───────────────────────────────────────────────────
+// ── Crystal Dragon ─── geometric faceted body, shard wings, prismatic colors ──
+function makeCrystalDragonMesh(){
+  const g=new THREE.Group();
+  const mC=mat(0x88ddff,{flatShading:true,transparent:true,opacity:0.88});
+  const mCd=mat(0x44aacc,{flatShading:true,transparent:true,opacity:0.75});
+  const mGlow=matBasic(0xaaffff);
+  // Faceted octagonal body — made of stacked prisms
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.1,4.0,8,1),mC);body.position.set(0,0,0);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(1.1,0.8,2.5,8),mCd);torso.position.set(0,0,3.0);torso.rotation.set(Math.PI/2,0,0);g.add(torso);
+  // Angular faceted head — a wide flat hex prism
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.1,1.6,6),mC);head.position.set(0,0.3,5.2);head.rotation.set(Math.PI/2,0,0);g.add(head);
+  const snout=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.7,1.1,6),mCd);snout.position.set(0,0.1,6.5);snout.rotation.set(Math.PI/2,0,0);g.add(snout);
+  // Crystal crown — 5 sharp spire shards on head
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const sp=new THREE.Mesh(new THREE.ConeGeometry(0.14,1.2+i%2*0.5,4),mGlow);sp.position.set(Math.cos(a)*0.65,0.9+i%2*0.3,5.0+Math.sin(a)*0.3);g.add(sp);}
+  // Neck
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.9,1.5,6),mC);neck.position.set(0,0.1,4.2);neck.rotation.set(Math.PI/2+0.3,0,0);g.add(neck);
+  // 4 legs — angular crystal pillars
+  const legPos=[[-1.2,-0.6,0.8],[1.2,-0.6,0.8],[-1.1,-0.6,-0.8],[1.1,-0.6,-0.8]];
+  for(const [lx,ly,lz] of legPos){const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,1.8,6),mCd);leg.position.set(lx,ly-0.3,lz);g.add(leg);}
+  // Crystal shard wings — large flat faceted planes
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-2.5,1.5,-1.5,-4.0,0.5,0, 0,0,0,-4.0,0.5,0,-3.0,-0.5,2.5, 0,0,0,-3.0,-0.5,2.5,-0.8,-0.3,3.0]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0xaaeeff,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));lw.position.set(-1.1,0.5,0.8);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,2.5,1.5,-1.5,4.0,0.5,0, 0,0,0,4.0,0.5,0,3.0,-0.5,2.5, 0,0,0,3.0,-0.5,2.5,0.8,-0.3,3.0]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0xaaeeff,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));rw.position.set(1.1,0.5,0.8);g.add(rw);
+  // Glowing eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.16,5,4),mGlow);eL.position.set(-0.38,0.42,7.0);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.16,5,4),mGlow);eR.position.set(0.38,0.42,7.0);g.add(eR);
+  // Tail — tapering crystal segments
+  for(let i=0;i<5;i++){const r=0.6-i*0.1;const seg=new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r,0.9,6),mC);seg.position.set(0,-i*0.1,-2.5-i*0.95);seg.rotation.set(Math.PI/2,0,0);g.add(seg);}
+  // Crystal spines down back
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.8+i%2*0.4,4),mGlow);sp.position.set(0,1.2,(i-2.5)*1.0);g.add(sp);}
+  g.userData={lwp:lw,rwp:rw,type:'crystalDragon',roamAngle:Math.random()*Math.PI*2,roamR:70+Math.random()*80,baseX:0,baseZ:0,baseY:35};
+  return g;
+}
+
+// ── Bone Dragon ─── skeletal undead, exposed ribcage, skull head ──────────────
+function makeBoneDragonMesh(){
+  const g=new THREE.Group();
+  const mBone=mat(0xddd8bb,{flatShading:true});
+  const mDark=mat(0xaa9966,{flatShading:true});
+  const mGlow=matBasic(0x44ff22);
+  // Spine column — vertebrae segments
+  const spinePos=[0,1.1,2.1,3.0,3.8,4.5];
+  for(let i=0;i<6;i++){
+    const r=0.55-i*0.04;
+    const vert=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,0.75,8),mBone);
+    vert.position.set(0,0.3+i*0.04,spinePos[i]);vert.rotation.set(Math.PI/2,0,0);g.add(vert);
+    // Transverse processes (spiny bits on sides)
+    if(i<4){
+      const pL=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.12,0.9,4),mBone);pL.position.set(-0.7,0.6+i*0.04,spinePos[i]);pL.rotation.set(0,0,0.6);g.add(pL);
+      const pR=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.12,0.9,4),mBone);pR.position.set(0.7,0.6+i*0.04,spinePos[i]);pR.rotation.set(0,0,-0.6);g.add(pR);
+    }
+  }
+  // Ribcage — 5 rib pairs arching over hollow torso
+  for(let r=0;r<5;r++){
+    for(const side of[-1,1]){
+      const ribGeo=new THREE.BufferGeometry();
+      const rz=0.5+r*0.75;
+      const rv=new Float32Array([0,0.3,rz, side*1.2,0.3,rz, side*1.4,-0.4,rz]);
+      ribGeo.setAttribute('position',new THREE.BufferAttribute(rv,3));ribGeo.computeVertexNormals();
+      g.add(new THREE.Mesh(ribGeo,mat(0xddd8bb,{flatShading:true,side:THREE.DoubleSide})));
+      const ribBar=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,1.6,4),mBone);ribBar.position.set(side*0.85,-0.05,rz);ribBar.rotation.set(0,0,side*0.55);g.add(ribBar);
+    }
+  }
+  // Skull head — large eye sockets, jaw gap
+  const skull=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.3,1.6),mBone);skull.position.set(0,0.4,5.8);g.add(skull);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.6,1.2),mDark);snout.position.set(0,0.0,7.1);g.add(snout);
+  const socketL=new THREE.Mesh(new THREE.SphereGeometry(0.32,5,4),mat(0x111100,{flatShading:true}));socketL.position.set(-0.42,0.5,6.4);g.add(socketL);
+  const socketR=new THREE.Mesh(new THREE.SphereGeometry(0.32,5,4),mat(0x111100,{flatShading:true}));socketR.position.set(0.42,0.5,6.4);g.add(socketR);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eL.position.set(-0.42,0.5,6.4);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mGlow);eR.position.set(0.42,0.5,6.4);g.add(eR);
+  const jawU=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.2,1.0),mBone);jawU.position.set(0,0.0,7.3);g.add(jawU);
+  const jawL=new THREE.Mesh(new THREE.BoxGeometry(0.75,0.15,0.9),mDark);jawL.position.set(0,-0.3,7.2);jawL.rotation.x=0.2;g.add(jawL);
+  // Jagged teeth from jaw
+  for(let t=0;t<7;t++){const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.08,0.3,3),mBone);tk.position.set((t-3)*0.13,-0.18+Math.abs(t-3)*0.03,7.6);tk.rotation.x=0.3;g.add(tk);}
+  // Neck — just spine bones
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.5,1.5,6),mBone);neck.position.set(0,0.4,4.8);neck.rotation.set(Math.PI/2+0.2,0,0);g.add(neck);
+  // Skeletal wings — bone frame + membrane
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-2.0,1.0,-1.5,-3.5,0.3,0.5, 0,0,0,-3.5,0.3,0.5,-4.5,-0.5,2.5, 0,0,0,-4.5,-0.5,2.5,-1.0,-0.3,3.5]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0xbbaa88,{flatShading:true,transparent:true,opacity:0.55,side:THREE.DoubleSide}));lw.position.set(-1.0,0.5,0.8);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,2.0,1.0,-1.5,3.5,0.3,0.5, 0,0,0,3.5,0.3,0.5,4.5,-0.5,2.5, 0,0,0,4.5,-0.5,2.5,1.0,-0.3,3.5]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0xbbaa88,{flatShading:true,transparent:true,opacity:0.55,side:THREE.DoubleSide}));rw.position.set(1.0,0.5,0.8);g.add(rw);
+  // Wing bone spars
+  for(const [sx,sz] of [[-1.0,0.8],[-3.0,1.2],[-4.2,2.0]]){const spar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.09,2.4,4),mBone);spar.position.set(sx,0.4,sz);spar.rotation.set(0.2,0.3,0.6);g.add(spar);}
+  for(const [sx,sz] of [[1.0,0.8],[3.0,1.2],[4.2,2.0]]){const spar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.09,2.4,4),mBone);spar.position.set(sx,0.4,sz);spar.rotation.set(0.2,-0.3,-0.6);g.add(spar);}
+  // Bone legs
+  for(const [lx,lz] of [[-1.0,0.8],[1.0,0.8],[-0.9,-0.6],[0.9,-0.6]]){
+    const femur=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,1.4,5),mBone);femur.position.set(lx,-0.5,lz);femur.rotation.set(0,0,lx<0?0.3:-0.3);g.add(femur);
+    const tibia=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,1.2,5),mBone);tibia.position.set(lx*1.1,-1.4,lz);tibia.rotation.set(0.2,0,lx<0?-0.2:0.2);g.add(tibia);
+  }
+  // Tail — dangling bones
+  for(let i=0;i<6;i++){const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.1-i*0.012,0.15-i*0.01,0.7,5),mBone);tb.position.set(0,-i*0.08,-2-i*0.9);tb.rotation.set(Math.PI/2,0,0);g.add(tb);}
+  g.userData={lwp:lw,rwp:rw,type:'boneDragon',roamAngle:Math.random()*Math.PI*2,roamR:60+Math.random()*70,baseX:0,baseZ:0,baseY:30};
+  return g;
+}
+
+// ── Serpent Dragon ─── long sinuous coiling body, no legs, cobra head ─────────
+function makeSerpentDragonMesh(){
+  const g=new THREE.Group();
+  const mB=mat(0x226633,{flatShading:true});
+  const mBe=mat(0x88cc66,{flatShading:true});
+  const mHood=mat(0x33aa44,{flatShading:true,side:THREE.DoubleSide});
+  const mGlow=matBasic(0x00ffaa);
+  // Long coiling body — 10 segments in S-curve
+  const segData=[
+    [0,0,0],[0.6,0.1,1.2],[1.2,0.0,2.3],[1.4,-0.1,3.4],[0.8,0.1,4.5],
+    [-0.2,0.0,5.6],[-0.9,-0.1,6.6],[-0.9,0.1,7.6],[-0.3,0.0,8.4],[0.3,-0.1,9.0]
+  ];
+  for(let i=0;i<segData.length;i++){
+    const r=Math.max(0.25,0.75-i*0.045);
+    const seg=new THREE.Mesh(new THREE.CylinderGeometry(r*0.9,r,1.2,8),mB);
+    seg.position.set(...segData[i]);seg.rotation.set(Math.PI/2,0,0);g.add(seg);
+    // Scale pattern strips
+    if(i%2===0){const sc=new THREE.Mesh(new THREE.BoxGeometry(r*1.6,0.12,0.8),mBe);sc.position.set(segData[i][0],segData[i][1]+r*0.9,segData[i][2]);g.add(sc);}
+  }
+  // Cobra-flared head — wide flat
+  const head=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.6,2.0),mB);head.position.set(0.1,-0.1,10.5);g.add(head);
+  // Hood — large flared neck fin like a cobra
+  const hoodL=new THREE.BufferGeometry();
+  const hlv=new Float32Array([0,0,9.5, -1.8,0.8,9.0, -1.6,0.3,11.0, 0,0,9.5, -1.6,0.3,11.0, -0.9,0,11.5]);
+  hoodL.setAttribute('position',new THREE.BufferAttribute(hlv,3));hoodL.computeVertexNormals();
+  g.add(new THREE.Mesh(hoodL,mHood));
+  const hoodR=new THREE.BufferGeometry();
+  const hrv=new Float32Array([0,0,9.5, 1.8,0.8,9.0, 1.6,0.3,11.0, 0,0,9.5, 1.6,0.3,11.0, 0.9,0,11.5]);
+  hoodR.setAttribute('position',new THREE.BufferAttribute(hrv,3));hoodR.computeVertexNormals();
+  g.add(new THREE.Mesh(hoodR,mHood));
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.4,1.0),mBe);snout.position.set(0.1,-0.2,11.5);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eL.position.set(-0.55,0.1,11.4);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eR.position.set(0.65,0.1,11.4);g.add(eR);
+  // Forked tongue
+  const tongBase=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.06,0.5),mat(0xff2222,{flatShading:true}));tongBase.position.set(0,-0.25,12.0);g.add(tongBase);
+  const tongL=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.04,0.35),mat(0xff2222,{flatShading:true}));tongL.position.set(-0.1,-0.25,12.35);tongL.rotation.y=0.3;g.add(tongL);
+  const tongR=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.04,0.35),mat(0xff2222,{flatShading:true}));tongR.position.set(0.1,-0.25,12.35);tongR.rotation.y=-0.3;g.add(tongR);
+  // Tail tip — fin-like
+  const tailFinGeo=new THREE.BufferGeometry();
+  const tfv=new Float32Array([0,0,-0.5, -0.5,0.8,-1.5, 0.5,0.8,-1.5]);
+  tailFinGeo.setAttribute('position',new THREE.BufferAttribute(tfv,3));tailFinGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(tailFinGeo,mHood));
+  // No legs on serpent dragon — no wing userData needed; it hovers/floats
+  g.userData={type:'serpentDragon',roamAngle:Math.random()*Math.PI*2,roamR:80+Math.random()*80,baseX:0,baseZ:0,baseY:20+Math.random()*15};
+  return g;
+}
+
+// ── Storm Dragon ─── sleek aerodynamic, electrical fin crests, forked tail ────
+function makeStormDragonMesh(){
+  const g=new THREE.Group();
+  const mB=mat(0x334488,{flatShading:true});
+  const mElec=mat(0x88aaff,{flatShading:true});
+  const mBolt=matBasic(0xccddff);
+  // Sleek tapered body — longer and narrower than standard
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.2,5.5,8),mB);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  const chest=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.9,2.0,8),mElec);chest.position.set(0,0,3.6);chest.rotation.set(Math.PI/2,0,0);g.add(chest);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.75,1.4,7),mB);neck.position.set(0,0.15,5.3);neck.rotation.set(Math.PI/2+0.3,0,0);g.add(neck);
+  // Long sharp head
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.75,2.0,6),mB);head.position.set(0,0.3,6.8);head.rotation.set(Math.PI/2,0,0);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.55,1.5,6),mat(0x223366,{flatShading:true}));jaw.position.set(0,-0.2,7.0);jaw.rotation.set(Math.PI/2+0.2,0,0);g.add(jaw);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mBolt);eL.position.set(-0.3,0.4,7.6);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mBolt);eR.position.set(0.3,0.4,7.6);g.add(eR);
+  // Electrical fin crests — sharp pointed ridge fins
+  const crestData=[-1.5,-0.8,0,0.8,1.5];
+  for(const cz of crestData){
+    const cGeo=new THREE.BufferGeometry();
+    const cv=new Float32Array([0,1.1,cz, -0.2,0,cz-0.3, 0.2,0,cz+0.3]);
+    cGeo.setAttribute('position',new THREE.BufferAttribute(cv,3));cGeo.computeVertexNormals();
+    g.add(new THREE.Mesh(cGeo,mat(0x88aaff,{flatShading:true,side:THREE.DoubleSide})));
+  }
+  // Lightning bolt horns
+  for(const side of[-1,1]){
+    const h1=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.12,0.8,4),mElec);h1.position.set(side*0.35,1.0,7.0);h1.rotation.set(0,0,side*0.4);g.add(h1);
+    const h2=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.07,0.5,4),mBolt);h2.position.set(side*0.55,1.65,6.9);h2.rotation.set(0,0,side*(-0.5));g.add(h2);
+  }
+  // Swept-back wings — very long and narrow like a jet
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-1.5,0.6,-2.0,-5.5,0.2,0.5, 0,0,0,-5.5,0.2,0.5,-4.0,-0.3,3.5, 0,0,0,-4.0,-0.3,3.5,-0.5,-0.1,3.8]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x445599,{flatShading:true,transparent:true,opacity:0.8,side:THREE.DoubleSide}));lw.position.set(-1.0,0.3,0.5);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,1.5,0.6,-2.0,5.5,0.2,0.5, 0,0,0,5.5,0.2,0.5,4.0,-0.3,3.5, 0,0,0,4.0,-0.3,3.5,0.5,-0.1,3.8]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x445599,{flatShading:true,transparent:true,opacity:0.8,side:THREE.DoubleSide}));rw.position.set(1.0,0.3,0.5);g.add(rw);
+  // 4 streamlined legs
+  for(const [lx,lz,rot] of [[-1.1,0.8,0.3],[1.1,0.8,-0.3],[-1.0,-0.5,0.2],[1.0,-0.5,-0.2]]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1.6,6),mB);leg.position.set(lx,-0.9,lz);leg.rotation.set(0,0,rot);g.add(leg);
+  }
+  // Forked tail — two prongs splitting apart
+  const tailMain=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.7,2.5,6),mB);tailMain.position.set(0,0,-3.8);tailMain.rotation.set(Math.PI/2,0,0);g.add(tailMain);
+  const forkL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.3,1.8,5),mB);forkL.position.set(-0.5,0,-5.6);forkL.rotation.set(Math.PI/2,0,-0.3);g.add(forkL);
+  const forkR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.3,1.8,5),mB);forkR.position.set(0.5,0,-5.6);forkR.rotation.set(Math.PI/2,0,0.3);g.add(forkR);
+  // Electric crackling spots on wings
+  for(let i=0;i<4;i++){const bolt=new THREE.Mesh(new THREE.SphereGeometry(0.08,4,3),mBolt);bolt.position.set((i%2===0?-1:-1)*1.5-i*0.4,0.2,0.5+i*0.6);g.add(bolt);}
+  g.userData={lwp:lw,rwp:rw,type:'stormDragon',roamAngle:Math.random()*Math.PI*2,roamR:90+Math.random()*90,baseX:0,baseZ:0,baseY:50+Math.random()*20};
+  return g;
+}
+
+// ── Coral Dragon ─── ocean-themed, wide fan-fin crests, coral branches ────────
+function makeCoralDragonMesh(){
+  const g=new THREE.Group();
+  const mB=mat(0xcc4466,{flatShading:true});
+  const mCoral=mat(0xff6688,{flatShading:true});
+  const mFan=mat(0xff88aa,{flatShading:true,transparent:true,opacity:0.7,side:THREE.DoubleSide});
+  const mGlow=matBasic(0xffaacc);
+  // Wide squat body
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.2,3.5,10),mB);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  const belly=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.0,3.0,10),mat(0xffaacc,{flatShading:true}));belly.position.set(0,-0.3,0);belly.rotation.set(Math.PI/2,0,0);g.add(belly);
+  // Short wide neck
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.3,1.2,8),mB);neck.position.set(0,0.2,2.5);neck.rotation.set(Math.PI/2+0.2,0,0);g.add(neck);
+  // Broad flat head with fan crest
+  const head=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.9,1.8),mB);head.position.set(0,0.3,4.0);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.65,1.2),mCoral);snout.position.set(0,0.0,5.1);g.add(snout);
+  // Large fan crest on head
+  const fanPoints=[-0.8,-0.4,0,0.4,0.8];
+  for(let fi=0;fi<fanPoints.length;fi++){
+    const fh=1.0+fi%2*0.5;
+    const fanGeo=new THREE.BufferGeometry();
+    const fv=new Float32Array([fanPoints[fi],0,4.0, fanPoints[fi]-0.3,fh,4.0, fanPoints[fi]+0.3,fh,4.0]);
+    fanGeo.setAttribute('position',new THREE.BufferAttribute(fv,3));fanGeo.computeVertexNormals();
+    g.add(new THREE.Mesh(fanGeo,mFan));
+  }
+  // Eyes with coral-pink glow
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eL.position.set(-0.75,0.5,4.8);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),mGlow);eR.position.set(0.75,0.5,4.8);g.add(eR);
+  // Coral branch growths on body
+  const coralSpots=[[-1.2,0.5,-0.5],[1.2,0.4,0],[0,1.4,0.3],[-0.8,1.2,1.0],[0.9,1.1,-0.2]];
+  for(const [cx,cy,cz] of coralSpots){
+    const branch=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.14,0.9,5),mCoral);branch.position.set(cx,cy,cz);branch.rotation.set(Math.random()*0.5,0,Math.random()*0.6-0.3);g.add(branch);
+    for(let b=0;b<3;b++){const sub=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.07,0.5,4),mGlow);sub.position.set(cx+Math.cos(b*2.1)*0.25,cy+0.6,cz+Math.sin(b*2.1)*0.2);sub.rotation.set(Math.random()*0.4,0,Math.random()*0.4-0.2);g.add(sub);}
+  }
+  // Wide fan wings — spread like manta ray fins
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-2.5,0.4,-2.0,-4.5,-0.3,-0.5, 0,0,0,-4.5,-0.3,-0.5,-5.0,-0.5,2.0, 0,0,0,-5.0,-0.5,2.0,-2.0,-0.3,3.0]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0xff88aa,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));lw.position.set(-1.3,0.4,0);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,2.5,0.4,-2.0,4.5,-0.3,-0.5, 0,0,0,4.5,-0.3,-0.5,5.0,-0.5,2.0, 0,0,0,5.0,-0.5,2.0,2.0,-0.3,3.0]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0xff88aa,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));rw.position.set(1.3,0.4,0);g.add(rw);
+  // Stubby fins as legs
+  for(const [lx,lz] of [[-1.3,0.6],[1.3,0.6],[-1.2,-0.5],[1.2,-0.5]]){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.9),mCoral);fin.position.set(lx,-0.9,lz);fin.rotation.z=lx<0?0.3:-0.3;g.add(fin);
+  }
+  // Tail with fin-fans
+  const tailBody=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.9,2.5,8),mB);tailBody.position.set(0,0,-3.4);tailBody.rotation.set(Math.PI/2,0,0);g.add(tailBody);
+  const flukeGeo=new THREE.BufferGeometry();
+  const fv2=new Float32Array([0,0,-4.8, -1.5,0.6,-6.0, -1.0,-0.4,-5.5, 0,0,-4.8, 1.5,0.6,-6.0, 1.0,-0.4,-5.5]);
+  flukeGeo.setAttribute('position',new THREE.BufferAttribute(fv2,3));flukeGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(flukeGeo,mFan));
+  g.userData={lwp:lw,rwp:rw,type:'coralDragon',roamAngle:Math.random()*Math.PI*2,roamR:60+Math.random()*70,baseX:0,baseZ:0,baseY:30};
+  return g;
+}
+
+// ── Fungus Dragon ─── strange, mushroom caps and spore sacs on body ───────────
+function makeFungusDragonMesh(){
+  const g=new THREE.Group();
+  const mB=mat(0x553366,{flatShading:true});
+  const mCap=mat(0xcc4499,{flatShading:true});
+  const mSpot=mat(0xffeeaa,{flatShading:true});
+  const mGlow=matBasic(0xaaff44);
+  const mSpore=mat(0x88cc33,{flatShading:true,transparent:true,opacity:0.7});
+  // Lumpy round body — multiple overlapping spheres for fungal texture
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1.6,8,6),mB);body.scale.set(1,0.75,1.4);g.add(body);
+  const lump1=new THREE.Mesh(new THREE.SphereGeometry(0.9,6,5),mB);lump1.position.set(-0.7,0.6,0.5);g.add(lump1);
+  const lump2=new THREE.Mesh(new THREE.SphereGeometry(0.8,6,5),mB);lump2.position.set(0.8,0.5,-0.3);g.add(lump2);
+  const lump3=new THREE.Mesh(new THREE.SphereGeometry(0.7,6,5),mB);lump3.position.set(0,0.9,0.8);g.add(lump3);
+  // Neck + head — slug-like
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.65,1.0,1.5,7),mB);neck.position.set(0,0.3,2.3);neck.rotation.set(Math.PI/2+0.2,0,0);g.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.9,7,6),mB);head.scale.set(1.1,0.9,1.2);head.position.set(0,0.4,3.6);g.add(head);
+  const snout=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,5),mB);snout.scale.set(0.8,0.7,1.2);snout.position.set(0,0.1,4.5);g.add(snout);
+  // Bulging eyes with glow
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eL.position.set(-0.42,0.7,4.1);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eR.position.set(0.42,0.7,4.1);g.add(eR);
+  // Mushroom caps growing on back — 4 large mushrooms, different sizes
+  const capSafe=[[0,2.0,0,1.4],[-0.6,1.6,0.8,1.0],[-0.7,1.5,-0.5,0.8],[0.7,1.6,0.3,1.1]];
+  for(const [cx,cy,cz,cs] of capSafe){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,0.6+cs*0.3,7),mB);stem.position.set(cx,cy,cz);g.add(stem);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(cs,cs*0.2,0.3,10),mCap);cap.position.set(cx,cy+0.5+cs*0.15,cz);g.add(cap);
+    // Spots on caps
+    for(let s=0;s<4;s++){const sp=new THREE.Mesh(new THREE.SphereGeometry(0.08,4,3),mSpot);sp.position.set(cx+Math.cos(s*1.57)*cs*0.5,cy+0.68+cs*0.15,cz+Math.sin(s*1.57)*cs*0.5);g.add(sp);}
+  }
+  // Spore sacs — round glowing blobs hanging off body
+  for(let i=0;i<6;i++){
+    const a=i/6*Math.PI*2;const r=1.4;
+    const sac=new THREE.Mesh(new THREE.SphereGeometry(0.22+i%2*0.08,5,4),mSpore);
+    sac.position.set(Math.cos(a)*r,Math.sin(a)*0.5-0.3,0.3);g.add(sac);
+  }
+  // Membrane wings — irregular, veined look
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-2.0,0.8,-1.0,-3.5,0,0.5, 0,0,0,-3.5,0,0.5,-4.0,-0.6,2.5, 0,0,0,-4.0,-0.6,2.5,-0.8,-0.2,3.5]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x884499,{flatShading:true,transparent:true,opacity:0.6,side:THREE.DoubleSide}));lw.position.set(-1.2,0.6,0);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,2.0,0.8,-1.0,3.5,0,0.5, 0,0,0,3.5,0,0.5,4.0,-0.6,2.5, 0,0,0,4.0,-0.6,2.5,0.8,-0.2,3.5]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x884499,{flatShading:true,transparent:true,opacity:0.6,side:THREE.DoubleSide}));rw.position.set(1.2,0.6,0);g.add(rw);
+  // 4 stumpy fungal legs
+  for(const [lx,lz] of [[-1.1,0.7],[1.1,0.7],[-1.0,-0.6],[1.0,-0.6]]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.28,1.2,7),mB);leg.position.set(lx,-1.0,lz);g.add(leg);
+  }
+  // Tail — tapering with mushroom tip
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.7,2.5,7),mB);tail.position.set(0,0,-3.2);tail.rotation.set(Math.PI/2,0,0);g.add(tail);
+  const tailCap=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.15,0.4,8),mCap);tailCap.position.set(0,0,-4.6);g.add(tailCap);
+  g.userData={lwp:lw,rwp:rw,type:'fungusDragon',roamAngle:Math.random()*Math.PI*2,roamR:50+Math.random()*60,baseX:0,baseZ:0,baseY:25+Math.random()*15};
+  return g;
+}
+
 function makeRoamDragonMesh(){
   const g=new THREE.Group();
   const FS={flatShading:true};
@@ -2432,16 +2744,30 @@ function spawnZone(cx,cz){
         scene.add(dg);objects.push(dg);wildDragons.push(dg);friendlyNPCs.push(dg);
       }}
 
-    // Roaming friendly dragon (rare)
-    if(dist2>4&&Math.random()<0.012){
-      const rdx=wx0+ZONE/2,rdz=wz0+ZONE/2;
-      const rd=makeRoamDragonMesh();
-      rd.position.set(rdx,groundY(rdx,rdz)+40+Math.random()*20,rdz);
-      rd.userData.baseX=rdx;rd.userData.baseZ=rdz;
-      rd.userData.baseY=rd.position.y;
-      rd.userData.hp=20;rd.userData.maxHp=20;rd.userData.tameable=false;rd.userData.isWild=true;
-      scene.add(rd);objects.push(rd);
-      roamDragons.push(rd);wildDragons.push(rd);
+    // Roaming wild dragons — varied types including 6 new distinct species
+    if(dist2>4&&Math.random()<0.055){
+      const rdx=wx0+ZONE/2+(Math.random()-.5)*80,rdz=wz0+ZONE/2+(Math.random()-.5)*80;
+      if(islandFalloff(rdx,rdz)>0.05){
+        const roamTypes=[
+          {fn:makeRoamDragonMesh,name:'Wild Dragon',text:'A wild dragon soars overhead, ancient and free. [E] FEED FRUIT to tame it.',hp:20,fly:40},
+          {fn:makeCrystalDragonMesh,name:'Crystal Dragon',text:'A Crystal Dragon hovers in the air, its prismatic scales scattering rainbows. [E] FEED FRUIT to tame it.',hp:28,fly:35},
+          {fn:makeBoneDragonMesh,name:'Bone Dragon',text:'A Bone Dragon glides on hollow wings. Its skull-face stares at you from above. [E] FEED FRUIT to tame it.',hp:25,fly:30},
+          {fn:makeSerpentDragonMesh,name:'Serpent Dragon',text:'A vast Serpent Dragon coils through the air like a living river. It flickers its forked tongue. [E] FEED FRUIT to tame it.',hp:22,fly:20},
+          {fn:makeStormDragonMesh,name:'Storm Dragon',text:'A Storm Dragon cuts through the air at blistering speed, trailing sparks. [E] FEED FRUIT to tame it.',hp:26,fly:50},
+          {fn:makeCoralDragonMesh,name:'Coral Dragon',text:'A Coral Dragon drifts through the air. Pink coral branches grow from its back. [E] FEED FRUIT to tame it.',hp:24,fly:30},
+          {fn:makeFungusDragonMesh,name:'Fungus Dragon',text:'A Fungus Dragon drifts slowly, releasing glowing spores. Mushrooms grow from its spine. [E] FEED FRUIT to tame it.',hp:22,fly:25},
+        ];
+        const rt=roamTypes[~~(Math.random()*roamTypes.length)];
+        const rd=rt.fn();
+        rd.position.set(rdx,groundY(rdx,rdz)+rt.fly+Math.random()*20,rdz);
+        rd.userData.baseX=rdx;rd.userData.baseZ=rdz;
+        rd.userData.baseY=rd.position.y;
+        rd.userData.hp=rt.hp;rd.userData.maxHp=rt.hp;rd.userData.isWild=true;
+        rd.userData.isDrakeWild=true;
+        rd.userData.npcName=rt.name;rd.userData.npcText=rt.text;
+        scene.add(rd);objects.push(rd);
+        roamDragons.push(rd);wildDragons.push(rd);friendlyNPCs.push(rd);
+      }
     }
   }
 

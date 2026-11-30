@@ -2009,6 +2009,58 @@ function spawnZone(cx,cz){
       }
     }
 
+    // Mountain Goats — passive on tall mountain peaks (bestiary creature)
+    if(dist2>16&&Math.random()<0.4){
+      const nGoats=1+~~(Math.random()*3);
+      for(let gi=0;gi<nGoats;gi++){
+        const gx=wx0+ZONE/2+(Math.random()-.5)*80,gz=wz0+ZONE/2+(Math.random()-.5)*80;
+        const goat=makeMountainGoatMesh();
+        goat.position.set(gx,groundY(gx,gz)+140+Math.random()*120,gz);
+        goat.rotation.y=Math.random()*Math.PI*2;
+        goat.userData.npcName='Mountain Goat';
+        goat.userData.npcText='The massive goat regards you with profound unimpressed-ness.';
+        goat.userData.choices=[{q:'You are very large.',a:'The goat stares at you flatly. It has seen dragons. You are not the most impressive thing on this peak.'}];
+        scene.add(goat);objects.push(goat);friendlyNPCs.push(goat);
+      }
+    }
+
+    // Shadow Wraiths — enemy, appears in dark zones far from DM
+    if(!nearDM&&dist2>6&&Math.random()<0.025*enemyBudget()){
+      const wx2=wx0+Math.random()*ZONE,wz2=wz0+Math.random()*ZONE;
+      const wr=makeEnemy3d('shadowWraith');
+      wr.position.set(wx2,groundY(wx2,wz2)+3+Math.random()*6,wz2);
+      wr.userData.floatBase=wr.position.y;
+      scene.add(wr);objects.push(wr);activeEnemies.push(wr);
+    }
+
+    // Shadow Hound packs — 3-5 per pack, enemy
+    if(!nearDM&&dist2>8&&Math.random()<0.018*enemyBudget()){
+      const hx=wx0+Math.random()*ZONE,hz=wz0+Math.random()*ZONE;
+      const nHounds=3+~~(Math.random()*3);
+      for(let hi=0;hi<nHounds;hi++){
+        const hound=makeEnemy3d('shadowHound');
+        hound.position.set(hx+(Math.random()-.5)*20,groundY(hx,hz)+1,hz+(Math.random()-.5)*20);
+        hound.userData.packLeaderX=hx;hound.userData.packLeaderZ=hz;
+        scene.add(hound);objects.push(hound);activeEnemies.push(hound);
+      }
+    }
+
+    // Coastal Leviathan — massive ambient creature near ocean boundaries (bestiary)
+    if(dist2>4&&Math.random()<0.008){
+      const lx=wx0+ZONE/2+(Math.random()-.5)*60,lz=wz0+ZONE/2+(Math.random()-.5)*60;
+      const fo=islandFalloff(lx,lz);
+      if(fo>0.05&&fo<0.3){
+        const lev=makeCoastalLeviathanMesh();
+        lev.scale.set(2.5,2.5,2.5);
+        lev.position.set(lx,groundY(lx,lz)-6,lz);
+        lev.rotation.y=Math.random()*Math.PI*2;
+        lev.userData.npcName='Coastal Leviathan';
+        lev.userData.npcText='An enormous dark shape barely below the surface. It does not move. It is aware of you.';
+        lev.userData.choices=[{q:'What is it?',a:'The scholarly position on the Leviathan is undetermined. It is very large. It is very still. The sea dragon community is aware of it. They have not commented.'}];
+        scene.add(lev);objects.push(lev);friendlyNPCs.push(lev);
+      }
+    }
+
     // Roaming friendly dragon (rare)
     if(dist2>4&&Math.random()<0.012){
       const rdx=wx0+ZONE/2,rdz=wz0+ZONE/2;
@@ -2349,6 +2401,83 @@ function makeBloodDragonMesh(){
   return g;
 }
 
+// ── Bestiary creatures ───────────────────────────────────────────────────────
+function makeShadowWraithMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mD=new THREE.MeshLambertMaterial({color:0x1a0028,flatShading:true});
+  const mG=new THREE.MeshLambertMaterial({color:0x3d006b,flatShading:true,transparent:true,opacity:0.85});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.8,0.8),mD);body.position.y=2.5;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,0.9),mG);head.position.y=4.5;g.add(head);
+  const aL=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.6,0.4),mD);aL.position.set(-1.1,3,0);aL.rotation.z=0.3;g.add(aL);
+  const aR=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.6,0.4),mD);aR.position.set(1.1,3,0);aR.rotation.z=-0.3;g.add(aR);
+  for(let i=0;i<3;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(0.4+i*0.2,1.2,0.3),new THREE.MeshLambertMaterial({color:0x1a0028,transparent:true,opacity:0.5-i*0.12}));w.position.set((i-1)*0.5,0.8-i*0.3,0);g.add(w);}
+  g.userData.type='shadowWraith';return g;
+}
+function makeShadowHoundMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x0d001a,flatShading:true});
+  const mE=new THREE.MeshLambertMaterial({color:0x9900ff,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.9,0.8),mB);body.position.y=0.9;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,1.0),mB);head.position.set(0,1.5,0.7);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.6),mB);snout.position.set(0,1.3,1.2);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.1),mE);eL.position.set(-0.22,1.6,1.15);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.1),mE);eR.position.set(0.22,1.6,1.15);g.add(eR);
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.8,0.3),mB);leg.position.set(i<2?-0.5:0.5,0.4,i%2===0?0.4:-0.4);g.add(leg);}
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.25,0.9),mB);tail.position.set(0,1.2,-0.9);tail.rotation.x=0.4;g.add(tail);
+  g.userData.type='shadowHound';return g;
+}
+function makeMountainGoatMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mW=new THREE.MeshLambertMaterial({color:0xddd8cc,flatShading:true});
+  const mH=new THREE.MeshLambertMaterial({color:0xaa9988,flatShading:true});
+  const mHorn=new THREE.MeshLambertMaterial({color:0x887755,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.0,1.8,1.4),mW);body.position.y=2.1;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.0,1.1),mW);head.position.set(0,3.3,1.0);g.add(head);
+  const muz=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,0.6),mH);muz.position.set(0,3.0,1.55);g.add(muz);
+  new THREE.MeshLambertMaterial({color:0x222222,flatShading:true});
+  const eym=new THREE.MeshLambertMaterial({color:0x222222,flatShading:true});
+  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,0.1),eym);eyL.position.set(-0.3,3.4,1.5);g.add(eyL);
+  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,0.1),eym);eyR.position.set(0.3,3.4,1.5);g.add(eyR);
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.18,2.5,5),mHorn);hL.position.set(-0.42,4.2,0.8);hL.rotation.set(0.3,-0.2,0.5);g.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.18,2.5,5),mHorn);hR.position.set(0.42,4.2,0.8);hR.rotation.set(0.3,0.2,-0.5);g.add(hR);
+  for(let i=0;i<4;i++){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.5,0.5),mW);leg.position.set(i<2?-0.9:0.9,1.0,i%2===0?0.5:-0.5);g.add(leg);
+    const hoof=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.5),mH);hoof.position.set(i<2?-0.9:0.9,0.2,i%2===0?0.5:-0.5);g.add(hoof);
+  }
+  const beard=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,0.2),mH);beard.position.set(0,2.6,1.6);g.add(beard);
+  g.userData.type='mountainGoat';return g;
+}
+function makeCoastalLeviathanMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mD=new THREE.MeshLambertMaterial({color:0x0a1a2a,flatShading:true});
+  const mB=new THREE.MeshLambertMaterial({color:0x081220,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(8,4,30),mD);g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(10,5,10),mD);head.position.set(0,0.5,19);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(8,2,8),mB);jaw.position.set(0,-2,20);g.add(jaw);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(3,2,12),mD);tail.position.set(0,-0.5,-19);tail.rotation.x=0.1;g.add(tail);
+  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(1.5,1,8),mB);tailTip.position.set(0,-1,-28);tailTip.rotation.x=0.2;g.add(tailTip);
+  for(let i=0;i<4;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.8,3+i*0.5,2),mB);fin.position.set(0,2.5+i*0.3,(i-1.5)*6);g.add(fin);}
+  const fL=new THREE.Mesh(new THREE.BoxGeometry(10,1.5,5),mD);fL.position.set(-8,-1,5);fL.rotation.z=0.3;g.add(fL);
+  const fR=new THREE.Mesh(new THREE.BoxGeometry(10,1.5,5),mD);fR.position.set(8,-1,5);fR.rotation.z=-0.3;g.add(fR);
+  const em=new THREE.MeshLambertMaterial({color:0xaaddff,flatShading:true});
+  const eyL=new THREE.Mesh(new THREE.SphereGeometry(0.8,6,6),em);eyL.position.set(-3,2,23);g.add(eyL);
+  const eyR=new THREE.Mesh(new THREE.SphereGeometry(0.8,6,6),em);eyR.position.set(3,2,23);g.add(eyR);
+  g.userData.type='leviathan';return g;
+}
+function makeCityRatMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mBr=new THREE.MeshLambertMaterial({color:0x5a4020,flatShading:true});
+  const mPk=new THREE.MeshLambertMaterial({color:0xcc8866,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.3,0.7),mBr);body.position.y=0.2;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,0.3),mBr);head.position.set(0,0.3,0.44);g.add(head);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.12,0.05),mPk);eL.position.set(-0.1,0.46,0.38);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.12,0.05),mPk);eR.position.set(0.1,0.46,0.38);g.add(eR);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.06,0.06),mPk);nose.position.set(0,0.26,0.6);g.add(nose);
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.15,0.1),mBr);leg.position.set(i<2?-0.15:0.15,0.08,i%2===0?0.18:-0.18);g.add(leg);}
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.7),mPk);tail.position.set(0,0.18,-0.6);tail.rotation.x=0.2;g.add(tail);
+  g.userData.type='cityRat';return g;
+}
+
 function makeEnemy3d(type){
   const m=type==='ogre'?makeOgreMesh():type==='mage'?makeMageMesh():
            type==='dragon'?makeEnemyDragonMesh():type==='hunter'?makeDragonHunterMesh():
@@ -2356,6 +2485,7 @@ function makeEnemy3d(type){
            type==='kingDeathDragon'?makeKingDeathDragonMesh():type==='bloodDragon'?makeBloodDragonMesh():
            type==='trapper'?makeTrapperMesh():type==='venomScout'?makeVenomScoutMesh():
            type==='frostWitch'?makeFrostWitchMesh():type==='shadowAssassin'?makeShadowAssassinMesh():
+           type==='shadowWraith'?makeShadowWraithMesh():type==='shadowHound'?makeShadowHoundMesh():
            type==='bombTroll'?makeBombTrollMesh():makeArcherMesh();
   const cfg={archer:          {hp:20, maxHp:20, si:3+Math.random()*2,  spd:18,dmg:12, pts:60},
               ogre:            {hp:60, maxHp:60, si:5+Math.random()*2,  spd:14,dmg:20, pts:120},
@@ -2370,7 +2500,9 @@ function makeEnemy3d(type){
               venomScout:      {hp:28, maxHp:28, si:1.8+Math.random()*1.5,spd:28,dmg:14,pts:110, isVenomEnemy:true},
               frostWitch:      {hp:38, maxHp:38, si:2.5+Math.random()*1.5,spd:16,dmg:14,pts:130, isFrostWitch:true},
               shadowAssassin:  {hp:32, maxHp:32, si:1.2+Math.random()*1.0,spd:34,dmg:18,pts:150, isShadowAssassin:true},
-              bombTroll:       {hp:120,maxHp:120,si:5+Math.random()*3,   spd:7, dmg:40,pts:250, isBombTroll:true}};
+              bombTroll:       {hp:120,maxHp:120,si:5+Math.random()*3,   spd:7, dmg:40,pts:250, isBombTroll:true},
+              shadowWraith:    {hp:45, maxHp:45, si:3+Math.random()*2,   spd:28,dmg:14,pts:150, isShadowWraith:true},
+              shadowHound:     {hp:22, maxHp:22, si:2+Math.random()*1.5, spd:36,dmg:11,pts:110, isShadowHound:true}};
   Object.assign(m.userData,cfg[type]||{});
   if(!m.userData.shootT)m.userData.shootT=Math.random()*(m.userData.si||2);
   return m;
@@ -3896,6 +4028,23 @@ function spawnGreatCity(){
     {name:'EXIT Grand Library', isExit:true, exitPos:{x:CITY_X-200,y:cy+1.5,z:CITY_Z-235}, checkX:CITY_X-200, checkZ:CITY_Z-5100+28, checkR:10, hintText:'[ B ] Leave Library'},
     {name:'EXIT City Inn',      isExit:true, exitPos:{x:CITY_X-50, y:cy+1.5,z:CITY_Z+76}, checkX:CITY_X-50,  checkZ:CITY_Z-5200+12, checkR:10, hintText:'[ B ] Leave City Inn'}
   );
+
+  // City Rats — tiny ambient creatures scurrying near buildings (bestiary)
+  const ratSpots=[
+    [CITY_X-80,CITY_Z-200],[CITY_X+60,CITY_Z-350],[CITY_X-120,CITY_Z-500],
+    [CITY_X+90,CITY_Z-150],[CITY_X-50,CITY_Z-700],[CITY_X+140,CITY_Z-420],
+    [CITY_X-180,CITY_Z-280],[CITY_X+30,CITY_Z-600],[CITY_X-70,CITY_Z-900],
+    [CITY_X+110,CITY_Z-800],[CITY_X-200,CITY_Z-100],[CITY_X+200,CITY_Z-550],
+  ];
+  ratSpots.forEach(([rx,rz])=>{
+    const rat=makeCityRatMesh();
+    rat.position.set(rx+(Math.random()-.5)*10,cy+0.1,rz+(Math.random()-.5)*10);
+    rat.rotation.y=Math.random()*Math.PI*2;
+    rat.userData.npcName='City Rat';
+    rat.userData.npcText='The rat stares at you briefly, unimpressed, then continues about its business.';
+    rat.userData.ratWander={angle:Math.random()*Math.PI*2,speed:3+Math.random()*2,t:Math.random()*3};
+    scene.add(rat);friendlyNPCs.push(rat);
+  });
 
   floatWorld(new THREE.Vector3(CITY_X,cy+40,CITY_Z),'🏙 GREAT CITY — WELCOME!','#ffdd44');
 }
@@ -11613,6 +11762,17 @@ function update(ts){
           }
         }
       }
+    }
+
+    // ── CITY RAT WANDERING ────────────────────────────────────────────────────
+    for(const npc of friendlyNPCs){
+      if(!npc.userData.ratWander)continue;
+      const rw=npc.userData.ratWander;
+      rw.t-=dt;
+      if(rw.t<=0){rw.angle=Math.random()*Math.PI*2;rw.t=1.5+Math.random()*3;}
+      npc.position.x+=Math.sin(rw.angle)*rw.speed*dt;
+      npc.position.z+=Math.cos(rw.angle)*rw.speed*dt;
+      npc.rotation.y=rw.angle+Math.PI;
     }
 
     // ── FRIENDLY NPC COMBAT (Blane + Elders fight nearby enemies) ───────────

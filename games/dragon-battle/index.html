@@ -1070,8 +1070,413 @@ function makeDragonRiderMesh(){
   return g;
 }
 
+// ── New Animals ───────────────────────────────────────────────────────────────
+function makeYakMesh(){
+  const g=new THREE.Group();
+  const mBody=mat(0x3d2a10,{flatShading:true});const mHorn=mat(0xd4b870,{flatShading:true});const mHoof=mat(0x1a1008,{flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.4,2.8),mBody);body.position.set(0,0,0);g.add(body);
+  // Huge shaggy fur hanging down sides
+  const fur=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.9,2.6),mat(0x2a1a08,{flatShading:true}));fur.position.set(0,-0.8,0);g.add(fur);
+  const fHead=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.0,1.1),mBody);fHead.position.set(0,0.6,1.7);g.add(fHead);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.55,0.6),mat(0x4a3218,{flatShading:true}));snout.position.set(0,0.3,2.25);g.add(snout);
+  // Wide curved horns
+  for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.14,1.2,6),mHorn);h.position.set(s*0.5,1.2,1.5);h.rotation.set(0.1,0,s*0.7);g.add(h);}
+  // 4 stocky legs
+  for(const[lx,lz]of[[-0.55,0.9],[0.55,0.9],[-0.55,-0.9],[0.55,-0.9]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.4,1.1,0.4),mBody);l.position.set(lx,-1.2,lz);g.add(l);const h=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.3,0.42),mHoof);h.position.set(lx,-1.85,lz);g.add(h);}
+  // Tail tuft
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.6,0.5),mBody);tail.position.set(0,-0.1,-1.7);g.add(tail);
+  g.userData={type:'yak',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeDeerMesh(){
+  const g=new THREE.Group();
+  const mBody=mat(0xc07840,{flatShading:true});const mAntler=mat(0x7a5020,{flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.85,1.6),mBody);g.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.8,0.4),mBody);neck.position.set(0,0.75,0.65);neck.rotation.x=-0.4;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.6),mBody);head.position.set(0,1.3,0.9);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.4),mat(0xa06030,{flatShading:true}));snout.position.set(0,1.1,1.2);g.add(snout);
+  // Branching antlers
+  for(const s of[-1,1]){
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.06,0.9,5),mAntler);base.position.set(s*0.18,1.85,0.85);g.add(base);
+    const br1=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.04,0.55,4),mAntler);br1.position.set(s*0.3,2.35,0.75);br1.rotation.set(0.3,0,s*0.5);g.add(br1);
+    const br2=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.035,0.45,4),mAntler);br2.position.set(s*0.1,2.4,0.95);br2.rotation.set(-0.2,0,s*0.3);g.add(br2);
+  }
+  // Slim legs
+  for(const[lx,lz]of[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.05,1.0,5),mBody);l.position.set(lx,-0.9,lz);g.add(l);}
+  g.userData={type:'deer',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeGroundSnakeMesh(){
+  const g=new THREE.Group();
+  const mScale=mat(0x226633,{flatShading:true});const mBelly=mat(0x88cc66,{flatShading:true});
+  // 8 sinuous body segments
+  const segPos=[[0,0,0],[0.4,0,0.7],[0.6,0,1.5],[0.3,0,2.3],[0,0,3.1],[-0.4,0,3.9],[-0.2,0,4.7],[0,0,5.4]];
+  const segScale=[1.0,0.95,0.9,0.85,0.8,0.7,0.55,0.4];
+  for(let i=0;i<segPos.length;i++){
+    const r=0.28*segScale[i];
+    const seg=new THREE.Mesh(new THREE.SphereGeometry(r,6,4),i%2===0?mScale:mBelly);
+    seg.scale.set(1,0.6,1.2);
+    seg.position.set(...segPos[i]);
+    seg.position.y=r*0.6;
+    g.add(seg);
+  }
+  // Head
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.32,0.65),mScale);head.position.set(0,0.18,-0.8);g.add(head);
+  // Forked tongue
+  const tong=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.03,0.4),mat(0xff2222,{flatShading:true}));tong.position.set(0,0.18,-1.1);g.add(tong);
+  const tL=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.03,0.2),mat(0xff2222,{flatShading:true}));tL.position.set(-0.09,0.18,-1.3);tL.rotation.y=0.3;g.add(tL);
+  const tR=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.03,0.2),mat(0xff2222,{flatShading:true}));tR.position.set(0.09,0.18,-1.3);tR.rotation.y=-0.3;g.add(tR);
+  g.userData={type:'groundSnake',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeEagleMesh(){
+  const g=new THREE.Group();
+  const mBrown=mat(0x5a3010,{flatShading:true});const mWhite=mat(0xeeeedd,{flatShading:true});const mBeak=mat(0xddaa00,{flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.6,1.1),mBrown);g.add(body);
+  // White head
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.33,6,5),mWhite);head.position.set(0,0.45,0.55);g.add(head);
+  // Hooked beak
+  const beak=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.09,0.4,5),mBeak);beak.position.set(0,0.35,0.9);beak.rotation.x=0.5;g.add(beak);
+  // Large wings — left and right
+  const lwGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0, -1.8,0.3,0.4, -1.5,0, -0.5]);lwGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lwGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lwGeo,mat(0x3d2008,{flatShading:true,side:THREE.DoubleSide}));lw.position.set(-0.35,0.1,0);g.add(lw);
+  const rwGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0, 1.8,0.3,0.4, 1.5,0,-0.5]);rwGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rwGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rwGeo,mat(0x3d2008,{flatShading:true,side:THREE.DoubleSide}));rw.position.set(0.35,0.1,0);g.add(rw);
+  // Talons
+  for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.02,0.4,4),mat(0x888866,{flatShading:true}));t.position.set(s*0.18,-0.45,0.1);g.add(t);}
+  g.userData={type:'eagle',lwp:lw,rwp:rw,flapT:Math.random()*Math.PI*2,birdAngle:Math.random()*Math.PI*2,isBird:true};return g;
+}
+function makeBullMesh(){
+  const g=new THREE.Group();
+  const mB=mat(0x1a1008,{flatShading:true});const mH=mat(0xd4c090,{flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.3,2.5),mB);g.add(body);
+  const hump=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.7,1.0),mB);hump.position.set(0,1.0,0.6);g.add(hump);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.85,1.0),mB);head.position.set(0,0.8,1.65);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.5,0.55),mat(0x2d2010,{flatShading:true}));snout.position.set(0,0.55,2.15);g.add(snout);
+  // Wide horns pointing outward and up
+  for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.11,1.3,6),mH);h.position.set(s*0.5,1.35,1.5);h.rotation.set(0.2,0,s*0.65);g.add(h);}
+  for(const[lx,lz]of[[-0.5,0.8],[0.5,0.8],[-0.5,-0.8],[0.5,-0.8]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.2,0.42),mB);l.position.set(lx,-1.2,lz);g.add(l);}
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,0.9,5),mB);tail.position.set(0,0.2,-1.55);tail.rotation.x=-0.5;g.add(tail);
+  g.userData={type:'bull',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeElephantMesh(){
+  const g=new THREE.Group();
+  const mSkin=mat(0x666655,{flatShading:true});const mTusk=mat(0xf0e8d0,{flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.0,3.4),mSkin);g.add(body);
+  // Large round head
+  const head=new THREE.Mesh(new THREE.SphereGeometry(1.1,7,6),mSkin);head.scale.set(1,0.9,1.1);head.position.set(0,0.9,2.0);g.add(head);
+  // Trunk — 5 segments drooping down
+  const trunkData=[[0,0.3,2.9,0.9],[0,-0.3,3.3,0.8],[0.1,-0.9,3.5,0.7],[0.1,-1.5,3.4,0.6],[0,-2.0,3.2,0.5]];
+  for(const[tx,ty,tz,ts]of trunkData){const tr=new THREE.Mesh(new THREE.CylinderGeometry(ts*0.22,ts*0.26,0.7,6),mSkin);tr.position.set(tx,ty,tz);g.add(tr);}
+  // Big ears
+  for(const s of[-1,1]){const ear=new THREE.Mesh(new THREE.BoxGeometry(0.25,1.4,1.5),mat(0x776655,{flatShading:true}));ear.position.set(s*1.3,0.8,1.6);g.add(ear);}
+  // Tusks
+  for(const s of[-1,1]){const tusk=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.14,1.5,6),mTusk);tusk.position.set(s*0.5,0.2,2.9);tusk.rotation.set(0.4,0,s*0.15);g.add(tusk);}
+  // 4 pillar legs
+  for(const[lx,lz]of[[-0.75,1.0],[0.75,1.0],[-0.75,-1.0],[0.75,-1.0]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.65,2.0,0.65),mSkin);l.position.set(lx,-2.0,lz);g.add(l);}
+  g.userData={type:'elephant',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeArmadilloReptileMesh(){
+  const g=new THREE.Group();
+  const mArmor=mat(0x556644,{flatShading:true});const mBelly=mat(0x889977,{flatShading:true});const mScale=mat(0x445533,{flatShading:true});
+  // Main body — wide armored dome
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.75,1.2,8),mArmor);body.rotation.x=Math.PI/2;g.add(body);
+  // Armor plates along back — 5 rows of overlapping segments
+  for(let i=0;i<5;i++){const plate=new THREE.Mesh(new THREE.BoxGeometry(1.0-i*0.07,0.22,0.5),mScale);plate.position.set(0,0.6+i*0.08,0.5-i*0.4);plate.rotation.x=-0.3+i*0.05;g.add(plate);}
+  // Armored head with visor
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.45,0.65),mArmor);head.position.set(0,0.15,1.0);g.add(head);
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.18,0.1),mScale);visor.position.set(0,0.35,1.33);g.add(visor);
+  // 4 short scaly legs
+  for(const[lx,lz]of[[-0.55,0.3],[0.55,0.3],[-0.55,-0.3],[0.55,-0.3]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,0.4),mBelly);l.position.set(lx,-0.5,lz);g.add(l);}
+  // Armored tail
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.3,1.4,6),mArmor);tail.position.set(0,0,-1.2);tail.rotation.x=Math.PI/2;g.add(tail);
+  g.userData={type:'armadilloReptile',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeGiantSnakeMesh(){
+  const g=new THREE.Group();
+  const mS=mat(0x334422,{flatShading:true});const mB=mat(0x99bb55,{flatShading:true});
+  const segs=12;
+  for(let i=0;i<segs;i++){
+    const t=i/segs;const r=0.7-t*0.35;
+    const seg=new THREE.Mesh(new THREE.SphereGeometry(r,7,5),i%2===0?mS:mB);
+    seg.scale.set(1,0.6,1.3);
+    const sx=Math.sin(i*0.6)*1.5;const sz=i*1.6;
+    seg.position.set(sx,r*0.6,sz);
+    g.add(seg);
+  }
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.75,1.4),mS);head.position.set(0,0.5,-1.5);g.add(head);
+  // Forked tongue
+  for(const s of[-1,1]){const tg=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.04,0.55),mat(0xff2222,{flatShading:true}));tg.position.set(s*0.12,0.5,-2.3);tg.rotation.y=s*0.25;g.add(tg);}
+  // Fangs
+  for(const s of[-1,1]){const fang=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.09,0.4,4),mat(0xeeeedd,{flatShading:true}));fang.position.set(s*0.3,0.18,-2.0);g.add(fang);}
+  g.userData={type:'giantSnake',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeTrollMesh(){
+  const g=new THREE.Group();
+  const mSkin=mat(0x667755,{flatShading:true});const mRock=mat(0x445544,{flatShading:true});const mClub=mat(0x5a3010,{flatShading:true});
+  // Massive lumpy body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.4,1.5),mSkin);g.add(body);
+  // Rock-like bumps on shoulders
+  for(const[bx,by,bz]of[[-0.9,1.4,0],[0.9,1.4,0],[0,1.6,0.3],[-0.5,1.0,-0.5],[0.5,1.0,-0.5]]){const b=new THREE.Mesh(new THREE.SphereGeometry(0.3,5,4),mRock);b.position.set(bx,by,bz);g.add(b);}
+  // Big round head
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.75,6,5),mSkin);head.position.set(0,2.0,0);g.add(head);
+  // Protruding jaw
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.5,0.6),mat(0x556644,{flatShading:true}));jaw.position.set(0,1.4,0.5);g.add(jaw);
+  // Tusks
+  for(const s of[-1,1]){const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.1,0.5,5),mat(0xd4c090,{flatShading:true}));tk.position.set(s*0.3,1.3,0.7);tk.rotation.x=0.3;g.add(tk);}
+  // Arms
+  for(const s of[-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.8,0.5),mSkin);arm.position.set(s*1.3,0.5,0);g.add(arm);}
+  // Club in right hand
+  const club=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.3,1.8,6),mClub);club.position.set(1.6,-0.5,0.3);club.rotation.z=-0.4;g.add(club);
+  // Legs
+  for(const s of[-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.65,1.4,0.65),mSkin);leg.position.set(s*0.5,-2.1,0);g.add(leg);}
+  g.userData={type:'troll',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makeChimeraMesh(){
+  const g=new THREE.Group();
+  const mLion=mat(0xcc8833,{flatShading:true});const mGoat=mat(0x888866,{flatShading:true});const mSnake=mat(0x336622,{flatShading:true});const mHorn=mat(0xd4c090,{flatShading:true});
+  // Lion body — large, muscular
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.3,2.8),mLion);g.add(body);
+  // Lion mane — dark ring
+  const mane=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.35,8,8),mat(0x553300,{flatShading:true}));mane.position.set(0,0.5,1.5);mane.rotation.x=Math.PI/2;g.add(mane);
+  // Lion head (front)
+  const lHead=new THREE.Mesh(new THREE.SphereGeometry(0.6,6,5),mLion);lHead.position.set(0,0.8,2.0);g.add(lHead);
+  const lJaw=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.5),mat(0xbb7722,{flatShading:true}));lJaw.position.set(0,0.4,2.4);g.add(lJaw);
+  // Goat head (back-top)
+  const gHead=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.6),mGoat);gHead.position.set(0,1.6,-0.3);g.add(gHead);
+  // Goat horns
+  for(const s of[-1,1]){const gh=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.7,5),mHorn);gh.position.set(s*0.2,2.1,-0.3);gh.rotation.set(-0.2,0,s*0.4);g.add(gh);}
+  // Snake tail (rising up from rear)
+  const snkSegs=[[0,0.2,-1.8],[0.3,0.6,-2.5],[0.5,1.2,-3.0],[0.3,1.8,-3.3],[0,2.3,-3.4]];
+  for(let i=0;i<snkSegs.length-1;i++){
+    const r=0.18-i*0.025;
+    const seg=new THREE.Mesh(new THREE.SphereGeometry(r,6,4),mSnake);seg.position.set(...snkSegs[i]);g.add(seg);
+  }
+  // Snake head at tail tip
+  const sHead=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,0.4),mSnake);sHead.position.set(0,2.5,-3.5);g.add(sHead);
+  // 4 lion legs
+  for(const[lx,lz]of[[-0.6,0.8],[0.6,0.8],[-0.6,-0.8],[0.6,-0.8]]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.1,0.42),mLion);l.position.set(lx,-1.1,lz);g.add(l);}
+  g.userData={type:'chimera',wanderDir:Math.random()*Math.PI*2,wanderTimer:0};return g;
+}
+function makePlesiosaurMesh(){
+  const g=new THREE.Group();
+  const mSkin=mat(0x226655,{flatShading:true});const mBelly=mat(0x88ccaa,{flatShading:true});
+  // Wide barrel body
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.0,2.4,8),mSkin);body.rotation.x=Math.PI/2;g.add(body);
+  const belly=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,2.2),mBelly);belly.position.set(0,-0.8,0);g.add(belly);
+  // Long neck — 5 segments
+  const neckData=[[0,0.4,1.5],[0,0.9,2.2],[0,1.5,2.8],[0,2.1,3.2],[0,2.6,3.5]];
+  for(const[nx,ny,nz]of neckData){const n=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.38,0.9,6),mSkin);n.position.set(nx,ny,nz);g.add(n);}
+  // Small head
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,0.9),mSkin);head.position.set(0,2.9,4.1);g.add(head);
+  // 4 large flippers
+  for(const[px,pz,ang]of[[-1.3,0.7,0.4],[1.3,0.7,-0.4],[-1.1,-0.7,0.3],[1.1,-0.7,-0.3]]){
+    const flipper=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.18,0.9),mSkin);flipper.position.set(px,-0.3,pz);flipper.rotation.z=ang;g.add(flipper);
+  }
+  // Tail
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.6,1.8,7),mSkin);tail.position.set(0,0,-2.4);tail.rotation.x=Math.PI/2;g.add(tail);
+  g.userData={...g.userData,type:'plesiosaur',fishSchool:true,depthY:-8,depthR:12,swimAngle:Math.random()*Math.PI*2,swimSpeed:0.6+Math.random()*0.4};return g;
+}
 // ── Roaming friendly dragon ───────────────────────────────────────────────────
-// ── Velmor ─── lava creature, cracked dark rock body glowing from within ───────
+// ── Blaze Bite ─── amphibious water-scaled long-bodied dragon, water jet attack ──
+// ── Blaze Bite ─── amphibious water-scaled long body, fins, water jet ───────────
+function makeBlazeBiteMesh(){
+  const g=new THREE.Group();
+  const mScale=mat(0x1a4a66,{flatShading:true});const mFin=mat(0x2266aa,{flatShading:true,transparent:true,opacity:0.85});const mBelly=mat(0x44aacc,{flatShading:true});const mTeeth=mat(0xeeeedd,{flatShading:true});
+  // Long sinuous water-adapted body — 7 segments in slight S-curve
+  const segDat=[[0,0,0],[0.4,0,1.5],[0.6,0,3.1],[0.2,0,4.6],[-0.3,0,6.0],[-0.5,0,7.4],[-0.2,0,8.6]];
+  const segRad=[1.1,1.2,1.1,1.0,0.9,0.75,0.55];
+  for(let i=0;i<segDat.length;i++){
+    const seg=new THREE.Mesh(new THREE.CylinderGeometry(segRad[i]*0.75,segRad[i],1.8,8),mScale);
+    seg.position.set(...segDat[i]);seg.rotation.set(Math.PI/2,0,0);g.add(seg);
+    // Belly plate
+    const bp=new THREE.Mesh(new THREE.BoxGeometry(segRad[i]*1.2,0.3,1.7),mBelly);bp.position.set(segDat[i][0],segDat[i][1]-segRad[i]+0.1,segDat[i][2]);g.add(bp);
+    // Water-fin on dorsal side every other segment
+    if(i%2===0&&i<6){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.9+i*0.08,1.0),mFin);fin.position.set(0,segRad[i],segDat[i][2]);g.add(fin);}
+  }
+  // Side fins along mid-body — like fish pectoral fins
+  for(const[fs,fz]of[[-1,2.5],[1,2.5],[-1,5.5],[1,5.5]]){const pf=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.14,0.9),mFin);pf.position.set(fs*1.4,0,fz);pf.rotation.z=fs*0.3;g.add(pf);}
+  // Large neck
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.75,1.0,1.4,8),mScale);neck.position.set(0,0,-1.2);neck.rotation.set(Math.PI/2+0.3,0,0);g.add(neck);
+  // Big water-adapted head — wide flat crocodile-like
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.9,2.2),mScale);head.position.set(0,0.1,-2.6);g.add(head);
+  // Underbite jaw — slight underbite
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,2.3),mat(0x0a2a3a,{flatShading:true}));jaw.position.set(0,-0.55,-2.5);g.add(jaw);
+  // Teeth rows — upper and lower
+  for(let t=0;t<8;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.4,4),mTeeth);tk.position.set((t-3.5)*0.22,-0.25,-3.6);g.add(tk);}
+  for(let t=0;t<7;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.065,0.35,4),mTeeth);tk.position.set((t-3)*0.22,-0.5,-3.55);tk.rotation.x=Math.PI;g.add(tk);}
+  // Water jet nozzle — nasal horn for water blast
+  const noz=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.2,0.6,6),mat(0x336688,{flatShading:true}));noz.position.set(0,0.3,-3.65);noz.rotation.set(Math.PI/2,0,0);g.add(noz);
+  // Glowing aqua eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),matBasic(0x00eeff));eL.position.set(-0.65,0.4,-2.3);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),matBasic(0x00eeff));eR.position.set(0.65,0.4,-2.3);g.add(eR);
+  // Tail fin — large horizontal flukes
+  const fluke=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.18,1.0),mFin);fluke.position.set(0,0,9.5);g.add(fluke);
+  g.userData={type:'blazeBite',roamAngle:Math.random()*Math.PI*2,roamR:60+Math.random()*70,baseX:0,baseZ:0,baseY:4+Math.random()*8};
+  return g;
+}
+// ── Skie Thorn ─── spike-armored, strong hind legs, huge wings, underbite ───────
+function makeSkyeThornMesh(){
+  const g=new THREE.Group();
+  const mBody=mat(0x2a1a0a,{flatShading:true});const mSpike=mat(0x887744,{flatShading:true});const mWing=mat(0x1a0a00,{flatShading:true,side:THREE.DoubleSide});const mTeeth=mat(0xeeeedd,{flatShading:true});
+  // Stocky body covered in spikes
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.8,3.8),mBody);g.add(body);
+  // Spikes ALL over body — dozens of small cones covering the hide
+  for(let i=0;i<30;i++){
+    const a=i/30*Math.PI*2;const bz=-1.8+Math.random()*3.6;
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.1+Math.random()*0.06,0.6+Math.random()*0.6,4),mSpike);
+    const r=1.1+Math.random()*0.2;
+    sp.position.set(Math.cos(a)*r,Math.sin(a)*r,bz);
+    sp.rotation.set(Math.cos(a)*1.4,0,Math.sin(a)*1.4);g.add(sp);
+  }
+  // Large neck
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.4,1.4),mBody);neck.position.set(0,0.9,2.3);neck.rotation.x=-0.3;g.add(neck);
+  // Head with prominent underbite jaw
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.3,1.8),mBody);head.position.set(0,1.0,3.5);g.add(head);
+  const upperJaw=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.5,1.5),mat(0x1a0d00,{flatShading:true}));upperJaw.position.set(0,0.4,4.4);g.add(upperJaw);
+  // UNDERBITE — lower jaw extends further forward
+  const lowerJaw=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,1.9),mat(0x140a00,{flatShading:true}));lowerJaw.position.set(0,0.0,4.6);g.add(lowerJaw);
+  // Upper teeth pointing down
+  for(let t=0;t<6;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.5,4),mTeeth);tk.position.set((t-2.5)*0.24,0.14,5.2);tk.rotation.x=Math.PI;g.add(tk);}
+  // Lower teeth pointing up (underbite teeth are further forward)
+  for(let t=0;t<7;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.55,4),mTeeth);tk.position.set((t-3)*0.22,0.4,5.4);g.add(tk);}
+  // Head spikes too
+  for(let i=0;i<5;i++){const hs=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.7,4),mSpike);hs.position.set((i-2)*0.3,1.65,3.5);g.add(hs);}
+  // Glowing red eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),matBasic(0xff2200));eL.position.set(-0.55,1.1,4.25);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),matBasic(0xff2200));eR.position.set(0.55,1.1,4.25);g.add(eR);
+  // Only 2 strong hind legs — no front legs (all weight on powerful haunches)
+  for(const s of[-1,1]){
+    const thigh=new THREE.Mesh(new THREE.BoxGeometry(0.75,1.4,0.75),mBody);thigh.position.set(s*0.9,-1.5,-0.5);thigh.rotation.z=s*0.15;g.add(thigh);
+    const shin=new THREE.Mesh(new THREE.BoxGeometry(0.6,1.3,0.6),mBody);shin.position.set(s*0.9,-3.0,-0.2);g.add(shin);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.4,1.1),mBody);foot.position.set(s*0.9,-3.8,0.2);g.add(foot);
+    // Foot spikes
+    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.5,4),mSpike);cl.position.set(s*0.9+((c-1)*0.22),-4.1,0.6);cl.rotation.x=0.4;g.add(cl);}
+  }
+  // HUGE swept-back wings — the defining feature
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([
+    0,0,0, -2.5,0.5,-0.5, -4.5,0.0,2.0,
+    0,0,0, -4.5,0.0,2.0, -5.5,-0.8,5.0,
+    0,0,0, -5.5,-0.8,5.0, -3.0,-0.5,-2.5,
+   -2.5,0.5,-0.5,-4.5,0.0,2.0,-5.5,-0.8,5.0
+  ]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x110500,{flatShading:true,side:THREE.DoubleSide}));lw.position.set(-1.1,0.8,0.3);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([
+    0,0,0, 2.5,0.5,-0.5, 4.5,0.0,2.0,
+    0,0,0, 4.5,0.0,2.0, 5.5,-0.8,5.0,
+    0,0,0, 5.5,-0.8,5.0, 3.0,-0.5,-2.5,
+    2.5,0.5,-0.5,4.5,0.0,2.0,5.5,-0.8,5.0
+  ]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x110500,{flatShading:true,side:THREE.DoubleSide}));rw.position.set(1.1,0.8,0.3);g.add(rw);
+  // Wing spikes along leading edge
+  for(let i=0;i<4;i++){for(const s of[-1,1]){const ws=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.5,4),mSpike);ws.position.set(s*(1.5+i*0.8),0.9+i*0.1,-0.2+i*0.5);ws.rotation.z=s*0.5;g.add(ws);}}
+  // Tail — spiked
+  for(let i=0;i<6;i++){const ts=new THREE.Mesh(new THREE.BoxGeometry(0.9-i*0.1,0.7-i*0.06,0.9),mBody);ts.position.set(0,-i*0.08,-2.5-i*0.95);g.add(ts);if(i%2===0){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.7,4),mSpike);sp.position.set(0,0.6,-2.5-i*0.95);g.add(sp);}}
+  g.userData={lwp:lw,rwp:rw,type:'skyeThorn',roamAngle:Math.random()*Math.PI*2,roamR:70+Math.random()*80,baseX:0,baseZ:0,baseY:30+Math.random()*25};
+  return g;
+}
+// ── Chameleon Dragon ─── color-shifting, acid spit, tree-climbing, sleeping pose ─
+function makeChameleonDragonMesh(){
+  const g=new THREE.Group();
+  const mBody=mat(0x336633,{flatShading:true});const mScale=mat(0x44aa44,{flatShading:true});const mEye=matBasic(0x88ff00);const mAcid=mat(0xaaff00,{flatShading:true,transparent:true,opacity:0.8});
+  // Lithe body — long and slender, adapted for climbing
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.75,1.0,4.5,8),mBody);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  // Scales — ridged pattern on dorsal side
+  for(let i=0;i<8;i++){const sc=new THREE.Mesh(new THREE.BoxGeometry(1.4-i*0.03,0.2,0.6),mScale);sc.position.set(0,0.75,2.0-i*0.5);sc.rotation.x=0.1*i;g.add(sc);}
+  // Laterally compressed body — chameleons are flattened side to side
+  body.scale.set(0.6,1,1);
+  // Neck
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.75,1.2,7),mBody);neck.position.set(0,0.2,2.9);neck.rotation.set(Math.PI/2-0.3,0,0);neck.scale.set(0.6,1,1);g.add(neck);
+  // Domed chameleon head — high cranium
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.75,7,6),mBody);head.position.set(0,0.4,3.9);head.scale.set(0.65,1.3,1.1);g.add(head);
+  // Head crest ridge
+  const crest=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.8,1.1),mat(0x227722,{flatShading:true}));crest.position.set(0,1.1,3.9);g.add(crest);
+  // Protruding turret eyes — chameleons' defining feature
+  for(const s of[-1,1]){
+    const socket=new THREE.Mesh(new THREE.SphereGeometry(0.3,6,5),mBody);socket.position.set(s*0.5,0.65,3.85);g.add(socket);
+    const eyeBall=new THREE.Mesh(new THREE.SphereGeometry(0.2,6,5),mEye);eyeBall.position.set(s*0.65,0.75,4.1);g.add(eyeBall);
+  }
+  // Prehensile clawed feet for gripping trees
+  for(const[lx,lz,rot]of[[-0.6,1.2,0.3],[0.6,1.2,-0.3],[-0.5,-1.1,0.2],[0.5,-1.1,-0.2]]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,1.3,6),mBody);leg.position.set(lx,-0.9,lz);leg.rotation.set(0,0,rot);g.add(leg);
+    // Zygodactyl grip — 2 claws front 2 back
+    for(let c=0;c<4;c++){const cl=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.5,4),mScale);cl.position.set(lx+(c<2?-1:1)*0.18,-1.7,lz+(c%2===0?0.1:-0.1));cl.rotation.z=rot*2;g.add(cl);}
+  }
+  // Prehensile tail — coiling
+  for(let i=0;i<8;i++){const t=i/8;const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.22-t*0.18,0.28-t*0.14,0.9,6),mBody);seg.position.set(Math.sin(i*0.6)*0.5,-i*0.1,-2.5-i*0.85);seg.rotation.set(Math.PI/2,i*0.2,Math.sin(i*0.4)*0.3);g.add(seg);}
+  // Acid drip along lips — green glow
+  for(let a=0;a<5;a++){const dr=new THREE.Mesh(new THREE.SphereGeometry(0.08,4,3),mAcid);dr.position.set((a-2)*0.2,-0.1+Math.sin(a)*0.05,4.6);g.add(dr);}
+  // Wings — leaf-pattern membrane wings for gliding
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([0,0,0,-1.8,0.4,-0.3,-3.0,-0.2,2.0, 0,0,0,-3.0,-0.2,2.0,-2.5,-0.5,4.0]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x228822,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));lw.position.set(-0.5,0.4,0.3);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0,1.8,0.4,-0.3,3.0,-0.2,2.0, 0,0,0,3.0,-0.2,2.0,2.5,-0.5,4.0]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x228822,{flatShading:true,transparent:true,opacity:0.65,side:THREE.DoubleSide}));rw.position.set(0.5,0.4,0.3);g.add(rw);
+  g.userData={lwp:lw,rwp:rw,type:'chameleonDragon',colorShift:0,roamAngle:Math.random()*Math.PI*2,roamR:50+Math.random()*60,baseX:0,baseZ:0,baseY:15+Math.random()*12};
+  return g;
+}
+// ── Lightning Terror ─── compact body, huge wings, underbite, shoots lightning ───
+function makeLightningTerrorMesh(){
+  const g=new THREE.Group();
+  const mBody=mat(0x1a1a2e,{flatShading:true});const mElec=mat(0x8888ff,{flatShading:true});const mGlow=matBasic(0xaaaaff);const mTeeth=mat(0xeeeedd,{flatShading:true});
+  // Compact barrel body — sleek and aerodynamic
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.3,3.5,8),mBody);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  // Electrical fin ridges along spine
+  for(let i=0;i<6;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5+Math.sin(i)*0.3,0.7),mElec);fin.position.set(0,1.1+Math.sin(i)*0.1,1.5-i*0.5);g.add(fin);}
+  // Neck — powerful and thick
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.1,1.5,8),mBody);neck.position.set(0,0.3,2.5);neck.rotation.set(Math.PI/2-0.4,0,0);g.add(neck);
+  // Skrill-like angular head with prominent underbite
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,2.0),mBody);head.position.set(0,0.4,3.9);g.add(head);
+  // Electrical head spines
+  for(let i=0;i<4;i++){const hs=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.1,0.8+i*0.1,4),mElec);hs.position.set(0,1.0+i*0.05,3.8-i*0.2);g.add(hs);}
+  // UNDERBITE lower jaw — extending forward like Skrill
+  const upperJaw=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.4,1.4),mat(0x0d0d1f,{flatShading:true}));upperJaw.position.set(0,0.0,4.8);g.add(upperJaw);
+  const lowerJaw=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.55,1.7),mat(0x0a0a1a,{flatShading:true}));lowerJaw.position.set(0,-0.4,5.0);g.add(lowerJaw);
+  // Upper teeth
+  for(let t=0;t<5;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.45,4),mTeeth);tk.position.set((t-2)*0.26,0.0,5.4);tk.rotation.x=Math.PI;g.add(tk);}
+  // Lower underbite teeth — farther forward
+  for(let t=0;t<6;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.5,4),mTeeth);tk.position.set((t-2.5)*0.24,-0.15,5.6);g.add(tk);}
+  // Glowing electric blue eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eL.position.set(-0.52,0.55,4.7);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow);eR.position.set(0.52,0.55,4.7);g.add(eR);
+  // Electrical crackles on body
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const ec=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8+Math.random()*0.4,3),mGlow);ec.position.set(Math.cos(a)*1.2,Math.sin(a)*1.0,Math.random()*2-1);ec.rotation.set(Math.random(),Math.random(),Math.random());g.add(ec);}
+  // HUGE wings — Skrill has massive wings for speed
+  const lWingGeo=new THREE.BufferGeometry();
+  const lwv=new Float32Array([
+    0,0,0, -2.0,0.6,-0.5, -4.0,0.2,1.5,
+    0,0,0, -4.0,0.2,1.5, -5.5,-0.5,4.5,
+    0,0,0, -5.5,-0.5,4.5, -2.5,-0.3,-1.5,
+   -2.0,0.6,-0.5,-4.0,0.2,1.5,-5.5,-0.5,4.5
+  ]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mat(0x111122,{flatShading:true,side:THREE.DoubleSide}));lw.position.set(-1.2,0.6,0.5);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([
+    0,0,0, 2.0,0.6,-0.5, 4.0,0.2,1.5,
+    0,0,0, 4.0,0.2,1.5, 5.5,-0.5,4.5,
+    0,0,0, 5.5,-0.5,4.5, 2.5,-0.3,-1.5,
+    2.0,0.6,-0.5,4.0,0.2,1.5,5.5,-0.5,4.5
+  ]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mat(0x111122,{flatShading:true,side:THREE.DoubleSide}));rw.position.set(1.2,0.6,0.5);g.add(rw);
+  // Electric wing veins
+  for(let i=0;i<3;i++){for(const s of[-1,1]){const vein=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.04,2.5+i*0.4),mGlow);vein.position.set(s*(1.5+i*0.8),0.3+i*0.1,1.5+i*0.5);vein.rotation.y=s*0.3;g.add(vein);}}
+  // 4 streamlined legs
+  for(const[lx,lz]of[[-0.8,1.0],[0.8,1.0],[-0.7,-1.0],[0.7,-1.0]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,1.5,6),mBody);l.position.set(lx,-1.6,lz);g.add(l);}
+  // Forked lightning tail
+  for(let i=0;i<5;i++){const ts=new THREE.Mesh(new THREE.CylinderGeometry(0.18-i*0.025,0.26-i*0.02,1.0,6),mBody);ts.position.set(0,-i*0.05,-2.5-i*0.9);ts.rotation.set(Math.PI/2,0,0);g.add(ts);}
+  const tf=new THREE.Mesh(new THREE.ConeGeometry(0.08,1.2,4),mElec);tf.position.set(0,0,-7.5);tf.rotation.set(Math.PI/2,0,0);g.add(tf);
+  g.userData={lwp:lw,rwp:rw,type:'lightningTerror',roamAngle:Math.random()*Math.PI*2,roamR:90+Math.random()*80,baseX:0,baseZ:0,baseY:50+Math.random()*30};
+  return g;
+}
+// ── (old named creatures removed) ────────────────────────────────────────────────
 function makeVelmorMesh(){
   const g=new THREE.Group();
   const mRock=mat(0x1a1008,{flatShading:true});
@@ -2526,11 +2931,10 @@ function spawnZone(cx,cz){
         {fn:makeShadowDrakeMesh,name:'Shadow Drake',text:'A Shadow Drake lurks in the mountain shadow. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
         {fn:makeWyvernMesh,name:'Wyvern',text:'A Wyvern glides on thermals rising from Dragon Mountain. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
         {fn:makeHydraMesh,name:'Hydra',text:'A three-headed Hydra coils near the mountain base. All three heads track your movement. [E] FEED FRUIT to tame it.',hp:40,flag:'isDrakeWild'},
-        {fn:makeVelmorMesh,name:'Velmor',text:'A Velmor near Dragon Mountain. Lava seeps from its cracked rock hide. [E] FEED FRUIT to tame it.',hp:35,flag:'isDrakeWild'},
-        {fn:makeSkrathMesh,name:'Skrath',text:'A Skrath circles the mountain peak, its purple eyes glowing in the shadow. [E] FEED FRUIT to tame it.',hp:28,flag:'isDrakeWild'},
-        {fn:makeGlacernMesh,name:'Glacern',text:'A Glacern perches on the cold upper slopes of Dragon Mountain. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
-        {fn:makeKrovarMesh,name:'Krovar',text:'A Krovar stands at the mountain base. Its armored bulk blocks the path. [E] FEED FRUIT to tame it.',hp:50,flag:'isDrakeWild'},
-        {fn:makeZanthilMesh,name:'Zanthil',text:'A Zanthil drifts around Dragon Mountain, its glyph rings spinning slowly. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
+        {fn:makeBlazeBiteMesh,name:'Blaze Bite',text:'A Blaze Bite rests by the mountain stream. Its water-scaled body glistens. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
+        {fn:makeSkyeThornMesh,name:'Skie Thorn',text:'A Skie Thorn perches on the mountain peak, its spike-covered wings folded. [E] FEED FRUIT to tame it.',hp:38,flag:'isDrakeWild'},
+        {fn:makeChameleonDragonMesh,name:'Chameleon Dragon',text:'A Chameleon Dragon blends into the mountain rock face. Its eyes watch you shift. [E] FEED FRUIT to tame it.',hp:25,flag:'isDrakeWild'},
+        {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror circles Dragon Mountain, electricity arcing from its wings. [E] FEED FRUIT to tame it.',hp:32,flag:'isDrakeWild'},
       ];
       const nDMC=2+~~(Math.random()*4);
       for(let di=0;di<nDMC;di++){
@@ -2805,6 +3209,129 @@ function spawnZone(cx,cz){
       }
     }
 
+    // Yak — high ground and cold zones
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.2){
+      const nYak=1+~~(Math.random()*3);
+      for(let yi=0;yi<nYak;yi++){
+        const yx=wx0+Math.random()*ZONE,yz=wz0+Math.random()*ZONE;
+        if(islandFalloff(yx,yz)<=0.05)continue;
+        const yak=makeYakMesh();yak.scale.setScalar(0.9+Math.random()*0.3);
+        yak.position.set(yx,groundY(yx,yz)+0.1,yz);
+        yak.userData.npcName='Yak';yak.userData.npcText='A shaggy yak grazes peacefully. Its horns are impressive.';
+        yak.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(yak);objects.push(yak);friendlyNPCs.push(yak);
+      }
+    }
+    // Deer — forest and meadow
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.25){
+      const nDeer=1+~~(Math.random()*4);
+      for(let di=0;di<nDeer;di++){
+        const dx=wx0+Math.random()*ZONE,dz=wz0+Math.random()*ZONE;
+        if(islandFalloff(dx,dz)<=0.05)continue;
+        const deer=makeDeerMesh();deer.scale.setScalar(0.8+Math.random()*0.3);
+        deer.position.set(dx,groundY(dx,dz)+0.1,dz);
+        deer.userData.npcName='Deer';deer.userData.npcText='A graceful deer lifts its head and watches you, alert.';
+        deer.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*4};
+        scene.add(deer);objects.push(deer);friendlyNPCs.push(deer);
+      }
+    }
+    // Ground Snake — forests and warm zones
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
+      const sx=wx0+Math.random()*ZONE,sz=wz0+Math.random()*ZONE;
+      if(islandFalloff(sx,sz)>0.05){
+        const sn=makeGroundSnakeMesh();sn.scale.setScalar(0.8+Math.random()*0.6);
+        sn.position.set(sx,groundY(sx,sz)+0.05,sz);
+        sn.userData.npcName='Forest Snake';sn.userData.npcText='A forest snake eyes you, tongue flickering. It seems cautious but not aggressive.';
+        sn.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*5};
+        scene.add(sn);objects.push(sn);friendlyNPCs.push(sn);
+      }
+    }
+    // Eagle — soars over open land
+    if(dist2>1&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.2){
+      const ex=wx0+Math.random()*ZONE,ez=wz0+Math.random()*ZONE;
+      const eagle=makeEagleMesh();eagle.scale.setScalar(1.2+Math.random()*0.6);
+      eagle.position.set(ex,groundY(ex,ez)+18+Math.random()*12,ez);
+      eagle.userData.npcName='Eagle';eagle.userData.npcText='A great eagle circles high above, its amber gaze sweeping the land below.';
+      eagle.userData.isBird=true;eagle.userData.birdAngle=Math.random()*Math.PI*2;eagle.userData.flapT=Math.random()*Math.PI*2;
+      eagle.userData.baseY=eagle.position.y;eagle.userData.baseX=ex;eagle.userData.baseZ=ez;
+      scene.add(eagle);objects.push(eagle);friendlyNPCs.push(eagle);
+    }
+    // Bull — grasslands
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.15){
+      const bx=wx0+Math.random()*ZONE,bz=wz0+Math.random()*ZONE;
+      if(islandFalloff(bx,bz)>0.05){
+        const bull=makeBullMesh();bull.scale.setScalar(1.0+Math.random()*0.3);
+        bull.position.set(bx,groundY(bx,bz)+0.1,bz);
+        bull.userData.npcName='Bull';bull.userData.npcText='A powerful bull stamps one hoof. It watches you with dark eyes.';
+        bull.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(bull);objects.push(bull);friendlyNPCs.push(bull);
+      }
+    }
+    // Elephant — forest and plains zones, not too common
+    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.12){
+      const ex=wx0+Math.random()*ZONE,ez=wz0+Math.random()*ZONE;
+      if(islandFalloff(ex,ez)>0.05){
+        const el=makeElephantMesh();el.scale.setScalar(0.9+Math.random()*0.4);
+        el.position.set(ex,groundY(ex,ez)+0.1,ez);
+        el.userData.npcName='Elephant';el.userData.npcText='A massive elephant fans its enormous ears. It seems peaceful but watchful.';
+        el.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*8};
+        scene.add(el);objects.push(el);friendlyNPCs.push(el);
+      }
+    }
+    // Armadillo Reptile — scrubland and rocky areas
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.16){
+      const ax=wx0+Math.random()*ZONE,az=wz0+Math.random()*ZONE;
+      if(islandFalloff(ax,az)>0.05){
+        const arm=makeArmadilloReptileMesh();arm.scale.setScalar(0.7+Math.random()*0.4);
+        arm.position.set(ax,groundY(ax,az)+0.1,az);
+        arm.userData.npcName='Armored Reptile';arm.userData.npcText='A heavily-plated reptile scuttles along the ground, its armor segments clicking.';
+        arm.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*4};
+        scene.add(arm);objects.push(arm);friendlyNPCs.push(arm);
+      }
+    }
+    // Giant Snake — rare, any terrain
+    if(dist2>4&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.08){
+      const gsx=wx0+Math.random()*ZONE,gsz=wz0+Math.random()*ZONE;
+      if(islandFalloff(gsx,gsz)>0.05){
+        const gs=makeGiantSnakeMesh();gs.scale.setScalar(1.2+Math.random()*0.5);
+        gs.position.set(gsx,groundY(gsx,gsz)+0.3,gsz);
+        gs.userData.npcName='Giant Snake';gs.userData.npcText='A massive serpent as thick as a tree trunk coils nearby. Its forked tongue tastes the air.';
+        gs.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(gs);objects.push(gs);friendlyNPCs.push(gs);
+      }
+    }
+    // Troll — hills and rocky areas
+    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.1){
+      const tx=wx0+Math.random()*ZONE,tz=wz0+Math.random()*ZONE;
+      if(islandFalloff(tx,tz)>0.05){
+        const troll=makeTrollMesh();troll.scale.setScalar(1.2+Math.random()*0.5);
+        troll.position.set(tx,groundY(tx,tz)+0.2,tz);
+        troll.userData.npcName='Troll';troll.userData.npcText='A mountain troll glowers at you from beneath heavy brows. It grips its club tighter.';
+        troll.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*8};
+        scene.add(troll);objects.push(troll);friendlyNPCs.push(troll);
+      }
+    }
+    // Chimera — rare, open lands
+    if(dist2>5&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.07){
+      const cx=wx0+Math.random()*ZONE,cz=wz0+Math.random()*ZONE;
+      if(islandFalloff(cx,cz)>0.05){
+        const ch=makeChimeraMesh();ch.scale.setScalar(1.1+Math.random()*0.4);
+        ch.position.set(cx,groundY(cx,cz)+0.2,cz);
+        ch.userData.npcName='Chimera';ch.userData.npcText='A chimera — lion body, goat head, snake tail. All three heads turn to look at you.';
+        ch.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(ch);objects.push(ch);friendlyNPCs.push(ch);
+      }
+    }
+    // Plesiosaur — ocean zones
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)<=0.05&&Math.random()<0.25){
+      const px=wx0+Math.random()*ZONE,pz=wz0+Math.random()*ZONE;
+      const ple=makePlesiosaurMesh();ple.scale.setScalar(1.0+Math.random()*0.6);
+      ple.position.set(px,-4+Math.random()*2,pz);
+      ple.userData.npcName='Plesiosaur';ple.userData.npcText='A long-necked creature glides through the depths, its four flippers sweeping slowly.';
+      ple.userData.fishSchool=true;ple.userData.depthY=ple.position.y;ple.userData.depthR=10+Math.random()*8;
+      ple.userData.swimAngle=Math.random()*Math.PI*2;ple.userData.swimSpeed=0.5+Math.random()*0.3;
+      scene.add(ple);objects.push(ple);friendlyNPCs.push(ple);
+    }
     // Wandering Traders — roam roads and open land
     if(dist2>2&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.08){
       const tx=wx0+Math.random()*ZONE,tz=wz0+Math.random()*ZONE;
@@ -3030,12 +3557,10 @@ function spawnZone(cx,cz){
           {fn:makeStormDragonMesh,name:'Storm Dragon',text:'A Storm Dragon cuts through the air at blistering speed, trailing sparks. [E] FEED FRUIT to tame it.',hp:26,fly:50},
           {fn:makeCoralDragonMesh,name:'Coral Dragon',text:'A Coral Dragon drifts through the air. Pink coral branches grow from its back. [E] FEED FRUIT to tame it.',hp:24,fly:30},
           {fn:makeFungusDragonMesh,name:'Fungus Dragon',text:'A Fungus Dragon drifts slowly, releasing glowing spores. Mushrooms grow from its spine. [E] FEED FRUIT to tame it.',hp:22,fly:25},
-          {fn:makeVelmorMesh,name:'Velmor',text:'A Velmor stalks the ground, its cracked rock hide glowing orange at the seams. Lava drips from its jaw. [E] FEED FRUIT to tame it.',hp:35,fly:5},
-          {fn:makeSkrathMesh,name:'Skrath',text:'A Skrath drifts overhead, its shadowy tendrils trailing in the wind. Purple lights pulse where its eyes should be. [E] FEED FRUIT to tame it.',hp:28,fly:38},
-          {fn:makeThornaxMesh,name:'Thornax',text:'A Thornax moves through the treeline. Living wood and antler-branches grow from its body. Its eyes glow forest-green. [E] FEED FRUIT to tame it.',hp:26,fly:12},
-          {fn:makeGlacernMesh,name:'Glacern',text:'A Glacern glides high above. Its body is carved from living ice, icicles hanging from its belly. [E] FEED FRUIT to tame it.',hp:30,fly:40},
-          {fn:makeKrovarMesh,name:'Krovar',text:'A Krovar thunders across the ground. The largest of its kind — armored in overlapping plates, tiny wings on a massive body. [E] FEED FRUIT to tame it.',hp:50,fly:4},
-          {fn:makeZanthilMesh,name:'Zanthil',text:'A Zanthil drifts silently through the air, orbiting glyph rings spinning around its spectral form. Its void maw yawns open. [E] FEED FRUIT to tame it.',hp:30,fly:45},
+          {fn:makeBlazeBiteMesh,name:'Blaze Bite',text:'A Blaze Bite glides low, its water-scaled body shimmering blue-green. Fins ripple along its spine. [E] FEED FRUIT to tame it.',hp:30,fly:6},
+          {fn:makeSkyeThornMesh,name:'Skie Thorn',text:'A Skie Thorn soars overhead on massive wings — spikes cover every inch of its hide. Its underbite jaw snaps. [E] FEED FRUIT to tame it.',hp:38,fly:42},
+          {fn:makeChameleonDragonMesh,name:'Chameleon Dragon',text:'A Chameleon Dragon clings to the trees, its turret eyes watching you. It shifts color as it moves. [E] FEED FRUIT to tame it.',hp:25,fly:16},
+          {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror cuts through the sky at blistering speed. Its underbite crackles with electricity. [E] FEED FRUIT to tame it.',hp:32,fly:55},
         ];
         const rt=roamTypes[~~(Math.random()*roamTypes.length)];
         const rd=rt.fn();

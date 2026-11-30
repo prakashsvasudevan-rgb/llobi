@@ -8295,7 +8295,7 @@ document.addEventListener('keydown',e=>{
     if(e.code==='KeyR'&&dragonArmy.length<MAX_ARMY){
       // On-the-spot search for a peak rider within 80 units (reliable, doesn't depend on nearNPC)
       const rRef=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
-      let peakTarget=null,peakD=80;
+      let peakTarget=null,peakD=300;
       for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef.distanceTo(n.position);if(d<peakD){peakD=d;peakTarget=n;}}}
       if(peakTarget){recruitPeakRider(peakTarget);}
       else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){
@@ -8667,7 +8667,7 @@ function initMobile(){
   if(rBtn){rBtn.addEventListener('touchstart',e=>{e.preventDefault();
     if(dragonArmy.length<MAX_ARMY){
       const rRef2=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
-      let pkT=null,pkD=80;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef2.distanceTo(n.position);if(d<pkD){pkD=d;pkT=n;}}}
+      let pkT=null,pkD=300;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef2.distanceTo(n.position);if(d<pkD){pkD=d;pkT=n;}}}
       if(pkT){recruitPeakRider(pkT);}
       else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery...';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
     }
@@ -8743,7 +8743,7 @@ function initMobile(){
       // Double-tap: recruit nearby NPC or open dialog
       if(dragonArmy.length<MAX_ARMY){
         const rRef3=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
-        let pkT2=null,pkD2=80;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef3.distanceTo(n.position);if(d<pkD2){pkD2=d;pkT2=n;}}}
+        let pkT2=null,pkD2=300;for(const n of friendlyNPCs){if(n.userData.isPeakRider&&!n.userData.recruited){const d=rRef3.distanceTo(n.position);if(d<pkD2){pkD2=d;pkT2=n;}}}
         if(pkT2){recruitPeakRider(pkT2);}
         else if(nearNPC&&nearNPC.userData.isRecruitable&&!nearNPC.userData.recruited){nearNPC.userData.recruited=true;nearNPC.userData.npcText='Blane is coming to take me to the Hatchery. I will meet you there!';hatcheryQueue.push({recruit:nearNPC,phase:'fetch',t:0});floatWorld(nearNPC.position,'🐉 RECRUITED!','#44ffcc');}
         else if(nearNPC&&gs==='playing'){if(dialogOpen)closeDialog();else openDialog(nearNPC);}
@@ -9781,7 +9781,7 @@ function update(ts){
       }
       // NPC proximity while dragon is landed — show hint and allow E to talk
       {let _nc=null,_nd=50;
-      for(const _n of friendlyNPCs){const _d=dragonMesh.position.distanceTo(_n.position);if(_d<_nd){_nc=_n;_nd=_d;}}
+      for(const _n of friendlyNPCs){const _d=dragonMesh.position.distanceTo(_n.position);const _r=_n.userData.isPeakRider?300:50;if(_d<_r&&_d<_nd){_nc=_n;_nd=_d;}}
       nearNPC=_nc;
       const _hint=document.getElementById('interact-hint');
       if(_nc){const _extra=_nc.userData.isRecruitable&&!_nc.userData.recruited&&dragonArmy.length<MAX_ARMY?' · [ R ] RECRUIT':'';_hint.textContent='[ E ] Talk · '+_nc.userData.npcName+_extra;_hint.style.display='block';}
@@ -11639,7 +11639,8 @@ function update(ts){
       let skyNear=null,skyNearD=60;
       for(const n of friendlyNPCs){
         const d=dragonMesh.position.distanceTo(n.position);
-        if(d<skyNearD){skyNear=n;skyNearD=d;}
+        const skyR=n.userData.isPeakRider?300:60;
+        if(d<skyR&&d<skyNearD){skyNear=n;skyNearD=d;}
       }
       nearNPC=skyNear;
       const hint=document.getElementById('interact-hint');

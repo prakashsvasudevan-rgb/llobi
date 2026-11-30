@@ -624,7 +624,7 @@ scene.add(ground);
 
 // ── Ocean ─────────────────────────────────────────────────────────────────────
 {const og=new THREE.PlaneGeometry(80000,80000,2,2);
- const om=new THREE.MeshLambertMaterial({color:0x0055aa,transparent:true,opacity:0.95});
+ const om=new THREE.MeshLambertMaterial({color:0x0055aa,transparent:true,opacity:0.45,depthWrite:false});
  const oMesh=new THREE.Mesh(og,om);
  oMesh.rotation.x=-Math.PI/2;oMesh.position.y=-3.5;scene.add(oMesh);}
 // Ocean surface shimmer (additive layer)
@@ -1820,9 +1820,37 @@ function spawnZone(cx,cz){
   const wx0=cx*ZONE,wz0=cz*ZONE;
   const dist2=cx*cx+cz*cz;
 
-  // Skip ocean zones
+  // Ocean zones — spawn sea creatures then exit
   const zoneCentX=wx0+ZONE/2,zoneCentZ=wz0+ZONE/2;
-  if(islandFalloff(zoneCentX,zoneCentZ)<=0.05){zoneMap.set(key,objects);return;}
+  if(islandFalloff(zoneCentX,zoneCentZ)<=0.05){
+    // Sea dragons swimming in the ocean
+    if(Math.random()<0.15){
+      const sdx=wx0+Math.random()*ZONE,sdz=wz0+Math.random()*ZONE;
+      const sd=makeSeaDragonMesh();
+      sd.scale.set(1.4,1.4,1.4);
+      sd.position.set(sdx,-1+Math.random()*4,sdz);
+      sd.userData.npcName='Sea Dragon';
+      sd.userData.npcText='The sea dragon surfaces nearby, watching you with ancient turquoise eyes. It dives before you can speak.';
+      sd.userData.choices=[{q:'What lives out here?',a:'Coral reefs, cold schools of fish, and old things that prefer the dark. The sea dragons know them all. This one seems curious about you.'}];
+      sd.userData.seaOrbit={cx:sdx,cz:sdz,angle:Math.random()*Math.PI*2,r:60+Math.random()*80,spd:0.3+Math.random()*0.3};
+      scene.add(sd);objects.push(sd);friendlyNPCs.push(sd);
+    }
+    // Fish schools — 15-30 fish per school near ocean
+    if(Math.random()<0.35){
+      const fishColors=[0xffaa22,0xff6633,0x44ddff,0xffdd00,0xff88bb,0x44ff88,0xff4444,0x8844ff,0x44ffaa,0xffffff,0xaaaaff,0xff8800];
+      const fc=fishColors[~~(Math.random()*fishColors.length)];
+      const fishX=wx0+Math.random()*ZONE,fishZ=wz0+Math.random()*ZONE;
+      const nFish=15+~~(Math.random()*20);
+      for(let fi=0;fi<nFish;fi++){
+        const fish=makeFishMesh(fc);
+        fish.position.set(fishX+(Math.random()-.5)*30,-2+Math.random()*3,fishZ+(Math.random()-.5)*30);
+        fish.rotation.y=Math.random()*Math.PI*2;
+        fish.userData.fishSchool={cx:fishX,cz:fishZ,angle:Math.random()*Math.PI*2,r:8+Math.random()*20,spd:1.5+Math.random()*2,vy:Math.random()*0.5-0.25};
+        scene.add(fish);objects.push(fish);
+      }
+    }
+    zoneMap.set(key,objects);return;
+  }
 
   if(dist2>3){
     // Distance from island center in zone units
@@ -1891,6 +1919,13 @@ function spawnZone(cx,cz){
         king.position.set(bx,gy+3,bz);
         king.userData.guardBuilding=b;
         scene.add(king);objects.push(king);activeEnemies.push(king);
+        // Dragos — giant wingless ballista-dragon guarding the castle
+        const dragos=makeEnemy3d('dragos');
+        dragos.scale.set(1.5,1.5,1.5);
+        dragos.position.set(bx+(Math.random()-.5)*25,gy+2,bz+(Math.random()-.5)*25);
+        dragos.userData.guardBuilding=b;dragos.userData.linkedKingHunter=king;
+        scene.add(dragos);objects.push(dragos);activeEnemies.push(dragos);
+        king.userData.linkedDragos=dragos;
         // Bomb Troll guarding the gate
         const bt=makeEnemy3d('bombTroll');
         bt.scale.set(1.3,1.3,1.3);
@@ -2059,6 +2094,18 @@ function spawnZone(cx,cz){
         lev.userData.choices=[{q:'What is it?',a:'The scholarly position on the Leviathan is undetermined. It is very large. It is very still. The sea dragon community is aware of it. They have not commented.'}];
         scene.add(lev);objects.push(lev);friendlyNPCs.push(lev);
       }
+    }
+
+    // Drake — small tameable dragon (more common than roam dragons)
+    if(dist2>2&&dist2<20&&Math.random()<0.025){
+      const dx2=wx0+ZONE/2+(Math.random()-.5)*120,dz2=wz0+ZONE/2+(Math.random()-.5)*120;
+      const drake=makeDrakeMesh();
+      drake.scale.set(1.2,1.2,1.2);
+      drake.position.set(dx2,groundY(dx2,dz2)+3,dz2);
+      drake.userData.hp=15;drake.userData.maxHp=15;drake.userData.tameable=false;drake.userData.isWild=true;
+      drake.userData.npcName='Drake';
+      drake.userData.npcText='A small dragon hatchling eyes you curiously. Weaken it with breath to tame it. [F] TAME when tamed.';
+      scene.add(drake);objects.push(drake);wildDragons.push(drake);
     }
 
     // Roaming friendly dragon (rare)
@@ -2478,6 +2525,114 @@ function makeCityRatMesh(){
   g.userData.type='cityRat';return g;
 }
 
+function makeDrakeMesh(){
+  // Drake: small juvenile dragon, friendly and tameable
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x228833,flatShading:true});
+  const mW=new THREE.MeshLambertMaterial({color:0x44cc55,flatShading:true,side:THREE.DoubleSide});
+  const mBe=new THREE.MeshLambertMaterial({color:0xaaddaa,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.0,2.4),mB);body.position.y=1.0;g.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.9,0.7),mB);neck.position.set(0,1.6,0.9);neck.rotation.x=-0.3;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,1.0),mB);head.position.set(0,2.1,1.5);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.6),mBe);snout.position.set(0,1.9,2.0);g.add(snout);
+  const eyM=new THREE.MeshLambertMaterial({color:0x88ff44,flatShading:true});
+  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.1),eyM);eyL.position.set(-0.3,2.2,1.98);g.add(eyL);
+  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.1),eyM);eyR.position.set(0.3,2.2,1.98);g.add(eyR);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,1.8),mB);tail.position.set(0,0.9,-1.6);tail.rotation.x=0.2;g.add(tail);
+  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.8),mB);tailTip.position.set(0,0.6,-2.6);tailTip.rotation.x=0.4;g.add(tailTip);
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.8,0.4),mB);leg.position.set(i<2?-0.6:0.6,0.4,i%2===0?0.5:-0.5);g.add(leg);}
+  const wingGeo=new THREE.BufferGeometry();
+  const wv=new Float32Array([0,0,0, -2.5,-0.5,-0.5, -1.8,-0.3,1.0, 0,0,0, -1.8,-0.3,1.0, -0.6,-0.1,1.2]);
+  wingGeo.setAttribute('position',new THREE.BufferAttribute(wv,3));wingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(wingGeo,mW);lw.position.set(-0.7,1.4,0.1);g.add(lw);
+  const rwGeo=new THREE.BufferGeometry();
+  const rwv=new Float32Array([0,0,0, 2.5,-0.5,-0.5, 1.8,-0.3,1.0, 0,0,0, 1.8,-0.3,1.0, 0.6,-0.1,1.2]);
+  rwGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rwGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rwGeo,mW);rw.position.set(0.7,1.4,0.1);g.add(rw);
+  g.userData={lwp:lw,rwp:rw,type:'drake',isDrake:true};
+  return g;
+}
+function makeDragosMesh(){
+  // Dragos: huge wingless dragon, enemy-mounted with twin ballista towers
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mD=new THREE.MeshLambertMaterial({color:0x442200,flatShading:true});
+  const mA=new THREE.MeshLambertMaterial({color:0x331100,flatShading:true});
+  const mBal=new THREE.MeshLambertMaterial({color:0x554422,flatShading:true});
+  const mSpike=new THREE.MeshLambertMaterial({color:0x776633,flatShading:true});
+  // Massive body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(5.0,3.0,9.0),mD);body.position.y=3.5;g.add(body);
+  // Neck
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.5,2.5),mD);neck.position.set(0,5.5,4.0);neck.rotation.x=-0.3;g.add(neck);
+  // Head
+  const head=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.5,3.5),mD);head.position.set(0,6.5,6.5);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.0,3.0),mA);jaw.position.set(0,5.2,6.8);g.add(jaw);
+  const eyM=new THREE.MeshLambertMaterial({color:0xff4400,flatShading:true});
+  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyL.position.set(-0.9,7,8.2);g.add(eyL);
+  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyR.position.set(0.9,7,8.2);g.add(eyR);
+  // Horns
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hL.position.set(-0.9,8.2,6.0);hL.rotation.set(0.4,0,0.3);g.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hR.position.set(0.9,8.2,6.0);hR.rotation.set(0.4,0,-0.3);g.add(hR);
+  // No wings — just stumps
+  const wStL=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStL.position.set(-2.8,5,1.5);wStL.rotation.z=0.3;g.add(wStL);
+  const wStR=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStR.position.set(2.8,5,1.5);wStR.rotation.z=-0.3;g.add(wStR);
+  // Thick legs
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(1.4,3.0,1.4),mD);leg.position.set(i<2?-1.9:1.9,1.5,i%2===0?2.5:-2.0);g.add(leg);}
+  // Spikes on back
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.4,1.8,4),mSpike);sp.position.set(0,5.5+i*0.1,(i-2.5)*1.2);g.add(sp);}
+  // Tail
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,5.0),mD);tail.position.set(0,3.0,-5.5);tail.rotation.x=0.2;g.add(tail);
+  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,3.0),mD);tailTip.position.set(0,2.2,-9.0);tailTip.rotation.x=0.4;g.add(tailTip);
+  // Twin ballista towers on back
+  function makeBallista(ox){
+    const bt=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.6,1.5),mBal);bt.add(base);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,2.5),mSpike);arm.position.set(0,0.4,0.3);bt.add(arm);
+    const bowL=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,1.5),mSpike);bowL.position.set(-0.7,0.4,0.0);bowL.rotation.z=0.3;bt.add(bowL);
+    const bowR=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,1.5),mSpike);bowR.position.set(0.7,0.4,0.0);bowR.rotation.z=-0.3;bt.add(bowR);
+    bt.position.set(ox,5.5,0.0);return bt;
+  }
+  g.userData.ballistaL=makeBallista(-1.5);g.add(g.userData.ballistaL);
+  g.userData.ballistaR=makeBallista(1.5);g.add(g.userData.ballistaR);
+  g.userData.type='dragos';g.userData.isDragos=true;
+  return g;
+}
+function makeSeaDragonMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x0066aa,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x44aacc,flatShading:true});
+  const mW=new THREE.MeshLambertMaterial({color:0x0088cc,flatShading:true,side:THREE.DoubleSide});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.4,3.5),mB);body.position.y=1.0;g.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.2,1.0),mB);neck.position.set(0,2.0,1.5);neck.rotation.x=-0.3;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.1,1.5),mB);head.position.set(0,2.6,2.3);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.9),mBe);snout.position.set(0,2.3,3.1);g.add(snout);
+  const eyM=new THREE.MeshLambertMaterial({color:0x88ffdd,flatShading:true});
+  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,0.1),eyM);eyL.position.set(-0.4,2.8,2.95);g.add(eyL);
+  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,0.1),eyM);eyR.position.set(0.4,2.8,2.95);g.add(eyR);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.8,2.5),mB);tail.position.set(0,0.8,-2.5);tail.rotation.x=0.2;g.add(tail);
+  const tailFin=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.3,0.8),mW);tailFin.position.set(0,0.6,-4.0);g.add(tailFin);
+  for(let i=0;i<4;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.5,0.6),mW);fin.position.set(i<2?-1.1:1.1,1.5+i*0.1,i%2===0?0.5:-0.3);g.add(fin);}
+  const wGeo=new THREE.BufferGeometry();
+  const wvL=new Float32Array([0,0,0,-3.0,-0.5,-0.3,-2.0,-0.3,1.2,0,0,0,-2.0,-0.3,1.2,-0.8,-0.1,1.3]);
+  wGeo.setAttribute('position',new THREE.BufferAttribute(wvL,3));wGeo.computeVertexNormals();
+  const lw2=new THREE.Mesh(wGeo,mW);lw2.position.set(-1.0,1.8,0.3);g.add(lw2);
+  const wGeoR=new THREE.BufferGeometry();
+  const wvR=new Float32Array([0,0,0,3.0,-0.5,-0.3,2.0,-0.3,1.2,0,0,0,2.0,-0.3,1.2,0.8,-0.1,1.3]);
+  wGeoR.setAttribute('position',new THREE.BufferAttribute(wvR,3));wGeoR.computeVertexNormals();
+  const rw2=new THREE.Mesh(wGeoR,mW);rw2.position.set(1.0,1.8,0.3);g.add(rw2);
+  g.userData={lwp:lw2,rwp:rw2,type:'seaDragon',isSeaDragon:true};
+  return g;
+}
+function makeFishMesh(color){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:color||0xffaa22,flatShading:true});
+  const mFin=new THREE.MeshLambertMaterial({color:(color||0xffaa22)^0x222222,flatShading:true,side:THREE.DoubleSide});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,0.65),mB);body.position.y=0.12;g.add(body);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.1),mFin);tail.position.set(0,0.12,-0.4);g.add(tail);
+  const dFin=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.2,0.3),mFin);dFin.position.set(0,0.32,0);g.add(dFin);
+  g.userData.type='fish';g.userData.isFish=true;
+  return g;
+}
+
 function makeEnemy3d(type){
   const m=type==='ogre'?makeOgreMesh():type==='mage'?makeMageMesh():
            type==='dragon'?makeEnemyDragonMesh():type==='hunter'?makeDragonHunterMesh():
@@ -2486,6 +2641,7 @@ function makeEnemy3d(type){
            type==='trapper'?makeTrapperMesh():type==='venomScout'?makeVenomScoutMesh():
            type==='frostWitch'?makeFrostWitchMesh():type==='shadowAssassin'?makeShadowAssassinMesh():
            type==='shadowWraith'?makeShadowWraithMesh():type==='shadowHound'?makeShadowHoundMesh():
+           type==='dragos'?makeDragosMesh():
            type==='bombTroll'?makeBombTrollMesh():makeArcherMesh();
   const cfg={archer:          {hp:20, maxHp:20, si:3+Math.random()*2,  spd:18,dmg:12, pts:60},
               ogre:            {hp:60, maxHp:60, si:5+Math.random()*2,  spd:14,dmg:20, pts:120},
@@ -2493,7 +2649,7 @@ function makeEnemy3d(type){
               dragon:          {hp:60, maxHp:60, si:3+Math.random()*2,  spd:10,dmg:25, pts:200},
               hunter:          {hp:35, maxHp:35, si:2+Math.random()*1.5,spd:20,dmg:18, pts:80},
               shadowDragon:    {hp:4001,maxHp:4001,si:2+Math.random()*1.5,spd:14,dmg:35, pts:400},
-              kingHunter:      {hp:200,maxHp:200,si:1.5,              spd:16,dmg:30, pts:1000},
+              kingHunter:      {hp:200,maxHp:200,si:1.5,              spd:16,dmg:30, pts:1000, isKing:true},
               kingDeathDragon: {hp:546767,maxHp:546767,si:1.0,         spd:14,dmg:15, pts:50000},
               bloodDragon:     {hp:260,maxHp:260,si:1.5,              spd:16,dmg:30, pts:300},
               trapper:         {hp:45, maxHp:45, si:4+Math.random()*2,   spd:14,dmg:16, pts:90,  isTrapperEnemy:true},
@@ -2502,7 +2658,8 @@ function makeEnemy3d(type){
               shadowAssassin:  {hp:32, maxHp:32, si:1.2+Math.random()*1.0,spd:34,dmg:18,pts:150, isShadowAssassin:true},
               bombTroll:       {hp:120,maxHp:120,si:5+Math.random()*3,   spd:7, dmg:40,pts:250, isBombTroll:true},
               shadowWraith:    {hp:45, maxHp:45, si:3+Math.random()*2,   spd:28,dmg:14,pts:150, isShadowWraith:true},
-              shadowHound:     {hp:22, maxHp:22, si:2+Math.random()*1.5, spd:36,dmg:11,pts:110, isShadowHound:true}};
+              shadowHound:     {hp:22, maxHp:22, si:2+Math.random()*1.5, spd:36,dmg:11,pts:110, isShadowHound:true},
+              dragos:          {hp:800,maxHp:800,si:4+Math.random()*2,   spd:7, dmg:50,pts:800, isDragos:true,isKing:false}};
   Object.assign(m.userData,cfg[type]||{});
   if(!m.userData.shootT)m.userData.shootT=Math.random()*(m.userData.si||2);
   return m;
@@ -4028,6 +4185,31 @@ function spawnGreatCity(){
     {name:'EXIT Grand Library', isExit:true, exitPos:{x:CITY_X-200,y:cy+1.5,z:CITY_Z-235}, checkX:CITY_X-200, checkZ:CITY_Z-5100+28, checkR:10, hintText:'[ B ] Leave Library'},
     {name:'EXIT City Inn',      isExit:true, exitPos:{x:CITY_X-50, y:cy+1.5,z:CITY_Z+76}, checkX:CITY_X-50,  checkZ:CITY_Z-5200+12, checkR:10, hintText:'[ B ] Leave City Inn'}
   );
+
+  // Fish schools near city waterfront
+  const cityFishColors=[0xffaa22,0x44ddff,0xff6633,0xffdd00,0xff88bb,0x44ff88,0xffffff,0xaaaaff];
+  for(let fs=0;fs<8;fs++){
+    const fsx=CITY_X+(Math.random()-.5)*600,fsz=CITY_Z+2200+Math.random()*400;
+    const nFish=20+~~(Math.random()*15);
+    const fc2=cityFishColors[fs%cityFishColors.length];
+    for(let fi=0;fi<nFish;fi++){
+      const fish=makeFishMesh(fc2);
+      fish.position.set(fsx+(Math.random()-.5)*25,-2.5+Math.random()*2,fsz+(Math.random()-.5)*25);
+      fish.rotation.y=Math.random()*Math.PI*2;
+      fish.userData.fishSchool={cx:fsx,cz:fsz,angle:Math.random()*Math.PI*2,r:10+Math.random()*15,spd:1.2+Math.random()*1.5,vy:Math.random()*0.3-0.15};
+      scene.add(fish);
+    }
+  }
+  // Sea dragons near city
+  for(let sd=0;sd<3;sd++){
+    const sdx2=CITY_X+(Math.random()-.5)*800,sdz2=CITY_Z+2500+Math.random()*600;
+    const seaDr=makeSeaDragonMesh();seaDr.scale.set(1.2,1.2,1.2);
+    seaDr.position.set(sdx2,0,sdz2);
+    seaDr.userData.npcName='Sea Dragon';
+    seaDr.userData.npcText='A sea dragon glides just below the surface near the city dock. Its scales shimmer like deep water.';
+    seaDr.userData.seaOrbit={cx:sdx2,cz:sdz2,angle:sd*2.1,r:50+sd*20,spd:0.25};
+    scene.add(seaDr);friendlyNPCs.push(seaDr);
+  }
 
   // City Rats — tiny ambient creatures scurrying near buildings (bestiary)
   const ratSpots=[
@@ -7845,6 +8027,19 @@ function hitEnemy(e,dmgAmt){
         rp.position.set(b.position.x+(Math.random()-.5)*12,b.position.y+1.5,b.position.z+(Math.random()-.5)*12);
         scene.add(rp);friendlyNPCs.push(rp);
       }
+      // Dragos joins army when castle is freed
+      if(e.userData.linkedDragos&&!e.userData.linkedDragos.userData.recruited){
+        const dg=e.userData.linkedDragos;
+        dg.userData.alive=false; // remove from active enemies
+        dg.userData.recruited=true;
+        const dgSlot=dragonArmy.length;
+        const ref1=humanMesh&&isHuman?humanMesh.position:dragonMesh.position;
+        dg.position.set(ref1.x+Math.sin(dgSlot*1.2)*35,ref1.y+6,ref1.z+Math.cos(dgSlot*1.2)*35);
+        dg.traverse(c=>{if(c.isMesh&&c.material)c.material=c.material.clone();c.isMesh&&c.material.color&&c.material.color.set(0x2a5533);});
+        const dragDtDef=DT.find(d=>d.id==='earth')||DT[0];
+        dragonArmy.push({mesh:dg,slot:dgSlot,staging:false,stagingPos:null,dtDef:dragDtDef});
+        floatWorld(dg.position,'🐉 DRAGOS FREED — JOINS YOUR ARMY!','#44ffcc');
+      }
     }
     if(e.userData.isKingDeath){
       blaneQuest='complete';
@@ -10865,13 +11060,29 @@ function update(ts){
       const gfwd=new THREE.Vector3(0,0,1).applyEuler(new THREE.Euler(0,humanYaw,0));
       const gright=new THREE.Vector3(1,0,0).applyEuler(new THREE.Euler(0,humanYaw,0));
       const hSpd=72;
-      if(hFW)humanMesh.position.addScaledVector(gfwd, hSpd*dt);
-      if(hBK)humanMesh.position.addScaledVector(gfwd,-hSpd*dt);
-      // Only snap to ground when not airborne — preserves jump arc
-      if(humanVY<=0){
-        const _cf=caveFloorY(humanMesh.position.x,humanMesh.position.z)??buildingFloorY(humanMesh.position.x,humanMesh.position.z);
-        const _gh=(_cf!==null?_cf:groundY(humanMesh.position.x,humanMesh.position.z))+1.5;
-        if(humanMesh.position.y<=_gh){humanMesh.position.y=_gh;humanVY=0;}
+      const inOcean=islandFalloff(humanMesh.position.x,humanMesh.position.z)<=0.08;
+      if(inOcean){
+        // Swimming mode: float on water surface, dive with S/Down
+        humanMesh.position.y+=(hFW?-6:hBK?6:0)*dt; // tilt while swimming
+        const swimY=-1.2;
+        humanMesh.position.y+=(swimY-humanMesh.position.y)*3*dt;
+        if(hFW)humanMesh.position.addScaledVector(gfwd,hSpd*0.5*dt);
+        if(hBK)humanMesh.position.addScaledVector(gfwd,-hSpd*0.4*dt);
+        humanVY=0;
+        // Show swimming overlay tint
+        const swimEl=document.getElementById('swim-overlay');
+        if(!swimEl){const sw=document.createElement('div');sw.id='swim-overlay';sw.style.cssText='position:fixed;inset:0;background:rgba(0,100,200,0.18);pointer-events:none;z-index:5;';document.body.appendChild(sw);}
+        else swimEl.style.display='block';
+      } else {
+        const swimEl=document.getElementById('swim-overlay');if(swimEl)swimEl.style.display='none';
+        if(hFW)humanMesh.position.addScaledVector(gfwd, hSpd*dt);
+        if(hBK)humanMesh.position.addScaledVector(gfwd,-hSpd*dt);
+        // Only snap to ground when not airborne — preserves jump arc
+        if(humanVY<=0){
+          const _cf=caveFloorY(humanMesh.position.x,humanMesh.position.z)??buildingFloorY(humanMesh.position.x,humanMesh.position.z);
+          const _gh=(_cf!==null?_cf:groundY(humanMesh.position.x,humanMesh.position.z))+1.5;
+          if(humanMesh.position.y<=_gh){humanMesh.position.y=_gh;humanVY=0;}
+        }
       }
       humanMesh.rotation.set(0,humanYaw,0);
       // Walk animation (bob legs/arms)
@@ -11774,6 +11985,28 @@ function update(ts){
       npc.position.z+=Math.cos(rw.angle)*rw.speed*dt;
       npc.rotation.y=rw.angle+Math.PI;
     }
+    // ── SEA DRAGON ORBIT ─────────────────────────────────────────────────────
+    for(const npc of friendlyNPCs){
+      if(!npc.userData.seaOrbit)continue;
+      const so=npc.userData.seaOrbit;
+      so.angle+=so.spd*dt;
+      npc.position.x=so.cx+Math.cos(so.angle)*so.r;
+      npc.position.z=so.cz+Math.sin(so.angle)*so.r;
+      npc.position.y=-1.5+Math.sin(so.angle*2)*1.5;
+      npc.rotation.y=-so.angle+Math.PI/2;
+      if(npc.userData.lwp){const wa=Math.sin(frame*0.08)*0.5;npc.userData.lwp.rotation.z=wa;npc.userData.rwp.rotation.z=-wa;}
+    }
+    // ── FISH SCHOOL SWIMMING ─────────────────────────────────────────────────
+    scene.children.forEach(obj=>{
+      if(!obj.userData.fishSchool)return;
+      const fs=obj.userData.fishSchool;
+      fs.angle+=fs.spd*dt;
+      obj.position.x=fs.cx+Math.cos(fs.angle)*fs.r;
+      obj.position.z=fs.cz+Math.sin(fs.angle)*fs.r;
+      obj.position.y=Math.max(-5,Math.min(-0.5,obj.position.y+fs.vy*dt));
+      if(Math.abs(obj.position.y)<-4.5||obj.position.y>-0.5)fs.vy*=-1;
+      obj.rotation.y=-fs.angle+Math.PI/2;
+    });
 
     // ── FRIENDLY NPC COMBAT (Blane + Elders fight nearby enemies) ───────────
     for(const npc of friendlyNPCs){

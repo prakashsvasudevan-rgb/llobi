@@ -8555,8 +8555,8 @@ document.addEventListener('keydown',e=>{
       }
       else if(!isHuman){/* sky dialog — nearNPC set in sky dialog block above */}
     }
-    // Building entry/exit/stairs — B key
-    if(e.code==='KeyB'&&!dialogOpen&&nearDoor&&isHuman&&humanMesh){
+    // Building entry/exit/stairs — B key (also works to close dialog then enter)
+    if(e.code==='KeyB'&&nearDoor&&isHuman&&humanMesh&&!dialogOpen){
       let dest,label,col;
       if(nearDoor.isStair){dest=nearDoor.exitPos;label='📶 '+nearDoor.name;col='#cc88ff';}
       else if(nearDoor.isExit){dest=nearDoor.exitPos;label='🚪 Exited';col='#aaddff';insideBuilding=null;}
@@ -10756,7 +10756,7 @@ function update(ts){
           const cr=d.checkR||12;
           const cx=d.checkX!=null?d.checkX:d.exitPos.x;
           const cz=d.checkZ!=null?d.checkZ:d.exitPos.z;
-          const isEntry=!d.isExit&&!d.isStair&&!insideBuilding;
+          const isEntry=!d.isExit&&!d.isStair;
           const isExit2=d.isExit&&!!insideBuilding;
           const isStair2=d.isStair&&!!insideBuilding;
           if((isEntry||isExit2||isStair2)&&Math.abs(hp.x-cx)<cr&&Math.abs(hp.z-cz)<cr){nearDoor=d;break;}

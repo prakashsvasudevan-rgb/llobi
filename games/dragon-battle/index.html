@@ -1936,6 +1936,43 @@ function spawnZone(cx,cz){
     // Dragon Mountain safe zone — no hostile buildings or roaming enemies
     const dmCx=~~(DM_X/ZONE),dmCz=~~(DM_Z/ZONE);
     const nearDM=Math.abs(cx-dmCx)<=1&&Math.abs(cz-dmCz)<=1;
+    // Near Dragon Mountain — spawn drakes, dragos, wyverns, hydras at higher rates
+    if(nearDM){
+      const dmCreatures=[
+        {fn:makeDrakeMesh,name:'Drake',text:'A forest drake near Dragon Mountain. It watches you with cautious eyes. [E] FEED FRUIT to tame it.',hp:15,flag:'isDrakeWild'},
+        {fn:makeFireDrakeMesh,name:'Fire Drake',text:'A Fire Drake basks on warm rocks near the mountain. [E] FEED FRUIT to tame it.',hp:18,flag:'isDrakeWild'},
+        {fn:makeIceDrakeMesh,name:'Ice Drake',text:'An Ice Drake perches on a ledge near Dragon Mountain. [E] FEED FRUIT to tame it.',hp:16,flag:'isDrakeWild'},
+        {fn:makeShadowDrakeMesh,name:'Shadow Drake',text:'A Shadow Drake lurks in the mountain shadow. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
+        {fn:makeWyvernMesh,name:'Wyvern',text:'A Wyvern glides on thermals rising from Dragon Mountain. [E] FEED FRUIT to tame it.',hp:20,flag:'isDrakeWild'},
+        {fn:makeHydraMesh,name:'Hydra',text:'A three-headed Hydra coils near the mountain base. All three heads track your movement. [E] FEED FRUIT to tame it.',hp:40,flag:'isDrakeWild'},
+      ];
+      const nDMC=2+~~(Math.random()*4);
+      for(let di=0;di<nDMC;di++){
+        if(Math.random()>0.65)continue;
+        const ct=dmCreatures[~~(Math.random()*dmCreatures.length)];
+        const cx2=wx0+Math.random()*ZONE,cz2=wz0+Math.random()*ZONE;
+        if(islandFalloff(cx2,cz2)<=0.05)continue;
+        const cr=ct.fn();
+        cr.scale.setScalar(1.0+Math.random()*0.4);
+        cr.position.set(cx2,groundY(cx2,cz2)+1,cz2);
+        cr.userData.hp=ct.hp;cr.userData.maxHp=ct.hp;cr.userData.isWild=true;
+        cr.userData[ct.flag]=true;cr.userData.inForest=false;
+        cr.userData.npcName=ct.name;cr.userData.npcText=ct.text;
+        scene.add(cr);objects.push(cr);wildDragons.push(cr);friendlyNPCs.push(cr);
+      }
+      // Wild Dragos near Dragon Mountain
+      if(Math.random()<0.4){
+        const dgx2=wx0+Math.random()*ZONE,dgz2=wz0+Math.random()*ZONE;
+        if(islandFalloff(dgx2,dgz2)>0.05){
+          const dg2=makeDragosMesh();dg2.scale.set(1.0,1.0,1.0);
+          dg2.position.set(dgx2,groundY(dgx2,dgz2)+3,dgz2);
+          dg2.userData.hp=60;dg2.userData.maxHp=60;dg2.userData.isWild=true;
+          dg2.userData.isDragosWild=true;
+          dg2.userData.npcName='Wild Dragos';dg2.userData.npcText='A massive Dragos rests near Dragon Mountain. It seems calmer here than in the deep forest. [E] FEED FRUIT to tame it.';
+          scene.add(dg2);objects.push(dg2);wildDragons.push(dg2);friendlyNPCs.push(dg2);
+        }
+      }
+    }
 
     // Building — villages are HOSTILE (dragon hunters live here)
     if(!nearDM&&Math.random()<0.07){
@@ -2091,6 +2128,162 @@ function spawnZone(cx,cz){
         goat.userData.npcText='The massive goat regards you with profound unimpressed-ness.';
         goat.userData.choices=[{q:'You are very large.',a:'The goat stares at you flatly. It has seen dragons. You are not the most impressive thing on this peak.'}];
         scene.add(goat);objects.push(goat);friendlyNPCs.push(goat);
+      }
+    }
+
+    // Hydras — near mountains and all over world (rare-ish, tameable with fruit)
+    if(dist2>4&&Math.random()<0.06&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05){
+      const hyx=wx0+Math.random()*ZONE,hyz=wz0+Math.random()*ZONE;
+      if(islandFalloff(hyx,hyz)>0.05){
+        const hy=makeHydraMesh();
+        hy.scale.setScalar(0.9+Math.random()*0.4);
+        hy.position.set(hyx,groundY(hyx,hyz)+1,hyz);
+        hy.userData.hp=40;hy.userData.maxHp=40;hy.userData.isWild=true;
+        hy.userData.isDrakeWild=true;
+        hy.userData.npcName='Hydra';hy.userData.npcText='A three-headed Hydra sniffs the air with all three snouts. Each head watches a different direction. [E] FEED FRUIT to tame it.';
+        scene.add(hy);objects.push(hy);wildDragons.push(hy);friendlyNPCs.push(hy);
+      }
+    }
+
+    // Wyverns — flying 2-legged dragons, near mountains and forests (tameable)
+    if(dist2>3&&Math.random()<0.07&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05){
+      const wvx=wx0+Math.random()*ZONE,wvz=wz0+Math.random()*ZONE;
+      if(islandFalloff(wvx,wvz)>0.05){
+        const wv=makeWyvernMesh();
+        wv.scale.setScalar(1.0+Math.random()*0.5);
+        wv.position.set(wvx,groundY(wvx,wvz)+3,wvz);
+        wv.userData.hp=20;wv.userData.maxHp=20;wv.userData.isWild=true;
+        wv.userData.isDrakeWild=true;
+        wv.userData.npcName='Wyvern';wv.userData.npcText='A Wyvern perches on a rock, wings half-spread. Two-legged, fast, and fierce. [E] FEED FRUIT to tame it.';
+        scene.add(wv);objects.push(wv);wildDragons.push(wv);friendlyNPCs.push(wv);
+      }
+    }
+
+    // Boars — common in forests and grasslands
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.35){
+      const nBoars=1+~~(Math.random()*3);
+      for(let bi=0;bi<nBoars;bi++){
+        const bx=wx0+Math.random()*ZONE,bz=wz0+Math.random()*ZONE;
+        if(islandFalloff(bx,bz)<=0.05)continue;
+        const boar=makeBoarMesh();
+        boar.scale.setScalar(0.9+Math.random()*0.5);
+        boar.position.set(bx,groundY(bx,bz)+0.1,bz);
+        boar.userData.npcName='Wild Boar';boar.userData.npcText='A wild boar roots in the earth. Its tusks look sharp.';
+        boar.userData.boarWander={angle:Math.random()*Math.PI*2,t:Math.random()*4};
+        scene.add(boar);objects.push(boar);friendlyNPCs.push(boar);
+      }
+    }
+
+    // Sheep — common in open land zones with shepherds nearby
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.3){
+      const nSheep=2+~~(Math.random()*5);
+      const flockX=wx0+Math.random()*ZONE, flockZ=wz0+Math.random()*ZONE;
+      for(let si=0;si<nSheep;si++){
+        const sx=flockX+(Math.random()-.5)*30,sz=flockZ+(Math.random()-.5)*30;
+        if(islandFalloff(sx,sz)<=0.05)continue;
+        const sheep=makeSheepMesh();
+        sheep.scale.setScalar(0.8+Math.random()*0.3);
+        sheep.position.set(sx,groundY(sx,sz)+0.1,sz);
+        sheep.userData.npcName='Sheep';sheep.userData.npcText='The sheep chews some grass and looks at you sideways.';
+        sheep.userData.flockX=flockX;sheep.userData.flockZ=flockZ;
+        sheep.userData.sheepWander={angle:Math.random()*Math.PI*2,t:Math.random()*5};
+        scene.add(sheep);objects.push(sheep);friendlyNPCs.push(sheep);
+      }
+      // Shepherd follows flock
+      if(Math.random()<0.6){
+        const sh=makeShepherdMesh();
+        sh.position.set(flockX+(Math.random()-.5)*20,groundY(flockX,flockZ)+0.1,flockZ+(Math.random()-.5)*20);
+        sh.userData.npcName='Shepherd';
+        sh.userData.npcText='A shepherd watches the flock. The sheep seem calm.';
+        sh.userData.choices=[
+          {q:'Any trouble out here?',a:'Dragons mostly. They eye the flock. The drakes are the worst — clever enough to circle in from downwind. I lost three last season.'},
+          {q:'Do you travel far?',a:'Whatever the grazing takes us. Some of us have been walking these hills our whole lives. Good lands, mostly safe, if you respect the forest boundaries.'}
+        ];
+        sh.userData.flockX=flockX;sh.userData.flockZ=flockZ;
+        scene.add(sh);objects.push(sh);friendlyNPCs.push(sh);
+      }
+    }
+
+    // Buffalo — open grasslands and near mountains
+    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
+      const nBuff=1+~~(Math.random()*3);
+      for(let bi=0;bi<nBuff;bi++){
+        const bx=wx0+Math.random()*ZONE,bz=wz0+Math.random()*ZONE;
+        if(islandFalloff(bx,bz)<=0.05)continue;
+        const buff=makeBuffaloMesh();
+        buff.scale.setScalar(0.85+Math.random()*0.3);
+        buff.position.set(bx,groundY(bx,bz)+0.1,bz);
+        buff.userData.npcName='Buffalo';buff.userData.npcText='A massive buffalo grazes. It tilts one huge horn toward you in mild acknowledgement.';
+        buff.userData.buffWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(buff);objects.push(buff);friendlyNPCs.push(buff);
+      }
+    }
+
+    // Wandering Traders — roam roads and open land
+    if(dist2>2&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.08){
+      const tx=wx0+Math.random()*ZONE,tz=wz0+Math.random()*ZONE;
+      if(islandFalloff(tx,tz)>0.05){
+        const trader=makeWanderingTraderMesh();
+        trader.position.set(tx,groundY(tx,tz)+0.1,tz);
+        trader.userData.npcName='Wandering Trader';
+        trader.userData.npcText='A merchant with a heavy pack. Their eyes dart around, appraising everything.';
+        trader.userData.choices=[
+          {q:'What do you trade?',a:'Ah! Scales, bones, rare herbs, dragon trinkets, maps to old ruins. If the land makes it, I carry it. What do you need?'},
+          {q:'Is it safe out here?',a:'Ha! Never. I have been chased by boars, spooked by shadow hounds, startled by wyverns... but the profit margins are exceptional.'},
+          {q:'Have you seen any rare creatures?',a:'Yesterday — a three-headed thing in the valley. Big. Green. Lots of teeth. I went a different way very quickly.'}
+        ];
+        trader.userData.traderWander={angle:Math.random()*Math.PI*2,t:0};
+        scene.add(trader);objects.push(trader);friendlyNPCs.push(trader);
+      }
+    }
+
+    // Ocean creatures — in ocean zones
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)<=0.05){
+      // Sharks
+      if(Math.random()<0.45){
+        const nSharks=1+~~(Math.random()*3);
+        for(let si=0;si<nSharks;si++){
+          const sx=wx0+Math.random()*ZONE,sz=wz0+Math.random()*ZONE;
+          const shark=makeSharkMesh();
+          shark.scale.setScalar(1.2+Math.random()*1.0);
+          shark.position.set(sx,-3-Math.random()*4,sz);
+          shark.userData.fishSchool={cx:sx,cz:sz,angle:Math.random()*Math.PI*2,r:30+Math.random()*40,spd:0.8+Math.random()*0.5,vy:0,depthY:-5,depthR:3};
+          scene.add(shark);objects.push(shark);friendlyNPCs.push(shark);
+          shark.userData.npcName='Shark';shark.userData.npcText='A large shark circles through the water. It watches you with one cold eye.';
+        }
+      }
+      // Ocean Snakes
+      if(Math.random()<0.3){
+        const osx=wx0+Math.random()*ZONE,osz=wz0+Math.random()*ZONE;
+        const oSnake=makeOceanSnakeMesh();
+        oSnake.scale.setScalar(1.5+Math.random()*1.5);
+        oSnake.position.set(osx,-6-Math.random()*8,osz);
+        oSnake.userData.fishSchool={cx:osx,cz:osz,angle:Math.random()*Math.PI*2,r:50+Math.random()*60,spd:0.4+Math.random()*0.3,vy:0,depthY:-10,depthR:5};
+        scene.add(oSnake);objects.push(oSnake);friendlyNPCs.push(oSnake);
+        oSnake.userData.npcName='Ocean Snake';oSnake.userData.npcText='An enormous serpent ripples through the deep water.';
+      }
+      // Puffer Fish
+      if(Math.random()<0.5){
+        const nPuff=2+~~(Math.random()*4);
+        for(let pi=0;pi<nPuff;pi++){
+          const px=wx0+Math.random()*ZONE,pz=wz0+Math.random()*ZONE;
+          const puff=makePufferFishMesh();
+          puff.scale.setScalar(0.8+Math.random()*0.6);
+          puff.position.set(px,-2-Math.random()*3,pz);
+          puff.userData.fishSchool={cx:px,cz:pz,angle:Math.random()*Math.PI*2,r:8+Math.random()*12,spd:0.5+Math.random()*0.4,vy:0.1,depthY:-3,depthR:2};
+          scene.add(puff);objects.push(puff);friendlyNPCs.push(puff);
+          puff.userData.npcName='Puffer Fish';puff.userData.npcText='A round spiky puffer fish bobs past.';
+        }
+      }
+      // Huge fish with huge teeth
+      if(Math.random()<0.15){
+        const hfx=wx0+Math.random()*ZONE,hfz=wz0+Math.random()*ZONE;
+        const hf=makeHugeFishMesh();
+        hf.scale.setScalar(2.0+Math.random()*2.0);
+        hf.position.set(hfx,-20-Math.random()*10,hfz);
+        hf.userData.fishSchool={cx:hfx,cz:hfz,angle:Math.random()*Math.PI*2,r:80+Math.random()*80,spd:0.25+Math.random()*0.2,vy:0,depthY:-25,depthR:8};
+        hf.userData.npcName='Leviathan Fish';hf.userData.npcText='Something enormous moves in the dark water. Its teeth catch the distant light.';
+        scene.add(hf);objects.push(hf);friendlyNPCs.push(hf);
       }
     }
 
@@ -2603,6 +2796,313 @@ function makeShadowHoundMesh(){
   for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.8,0.3),mB);leg.position.set(i<2?-0.5:0.5,0.4,i%2===0?0.4:-0.4);g.add(leg);}
   const tail=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.25,0.9),mB);tail.position.set(0,1.2,-0.9);tail.rotation.x=0.4;g.add(tail);
   g.userData.type='shadowHound';return g;
+}
+function makeHydraMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x1a4422,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x0d2211,flatShading:true});
+  const mFin=new THREE.MeshLambertMaterial({color:0x2a6633,flatShading:true,side:THREE.DoubleSide});
+  const mEye=new THREE.MeshLambertMaterial({color:0xffee00,flatShading:true});
+  // Massive body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.5,6.0),mB);body.position.y=2.5;g.add(body);
+  // 4 legs
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.9,2.2,0.9),mB);leg.position.set(i<2?-1.3:1.3,0.8,i%2===0?1.5:-1.5);g.add(leg);}
+  // Tail
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,4.5),mB);tail.position.set(0,2.0,-4.5);tail.rotation.x=0.2;g.add(tail);
+  // 3 necks and heads
+  const neckOffsets=[[-0.9,0.5],[0,0.6],[0.9,0.5]];
+  for(let h=0;h<3;h++){
+    const [nx,nz]=neckOffsets[h];
+    const neck1=new THREE.Mesh(new THREE.BoxGeometry(0.6,2.0,0.6),mB);neck1.position.set(nx,4.5,nz+2.2);neck1.rotation.x=-0.4+h*0.1;g.add(neck1);
+    const neck2=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.5,0.5),mB);neck2.position.set(nx+(h-1)*0.3,6.5,nz+3.0);neck2.rotation.x=-0.5;g.add(neck2);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.7,1.1),mB);head.position.set(nx+(h-1)*0.4,7.8,nz+3.8);g.add(head);
+    const jaw=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.9),mBe);jaw.position.set(nx+(h-1)*0.4,7.3,nz+4.2);g.add(jaw);
+    const eL=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.08),mEye);eL.position.set(nx+(h-1)*0.4-0.25,7.95,nz+4.3);g.add(eL);
+    const eR=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.08),mEye);eR.position.set(nx+(h-1)*0.4+0.25,7.95,nz+4.3);g.add(eR);
+    // Neck fin
+    const finGeo=new THREE.BufferGeometry();
+    const fv=new Float32Array([0,0,0,-0.5,1.5,0.5,0.5,1.5,0.5]);
+    finGeo.setAttribute('position',new THREE.BufferAttribute(fv,3));finGeo.computeVertexNormals();
+    const fin=new THREE.Mesh(finGeo,mFin);fin.position.set(nx+(h-1)*0.4,5.5,nz+2.5);g.add(fin);
+  }
+  g.userData={type:'hydra',isHydra:true};
+  return g;
+}
+function makeWyvernMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x334411,flatShading:true});
+  const mW=new THREE.MeshLambertMaterial({color:0x557722,flatShading:true,side:THREE.DoubleSide});
+  const mBe=new THREE.MeshLambertMaterial({color:0x88cc44,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0xff8800,flatShading:true});
+  // Body — only 2 hind legs, wings serve as arms
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,3.0),mB);body.position.y=2.5;g.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.7,1.2,0.7),mB);neck.position.set(0,3.5,1.2);neck.rotation.x=-0.4;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,1.2),mB);head.position.set(0,4.5,2.0);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.7),mBe);snout.position.set(0,4.3,2.65);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.08),mEye);eL.position.set(-0.3,4.6,2.6);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.08),mEye);eR.position.set(0.3,4.6,2.6);g.add(eR);
+  // 2 hind legs only
+  for(let i=0;i<2;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.4,0.5),mB);leg.position.set(i===0?-0.6:0.6,1.2,-0.8);g.add(leg);}
+  // Tail
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,2.2),mB);tail.position.set(0,2.3,-2.5);tail.rotation.x=0.25;g.add(tail);
+  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.4,0.9),mB);tailTip.position.set(0,1.9,-3.8);tailTip.rotation.x=0.4;g.add(tailTip);
+  // Large wings — wingspan bigger than a drake
+  const lWingGeo=new THREE.BufferGeometry();
+  const lv=new Float32Array([0,0,0,-3.5,-0.5,-0.5,-2.5,-0.3,1.2, 0,0,0,-2.5,-0.3,1.2,-0.6,-0.1,1.3]);
+  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lv,3));lWingGeo.computeVertexNormals();
+  const lw=new THREE.Mesh(lWingGeo,mW);lw.position.set(-0.7,2.8,0.2);g.add(lw);
+  const rWingGeo=new THREE.BufferGeometry();
+  const rv=new Float32Array([0,0,0,3.5,-0.5,-0.5,2.5,-0.3,1.2, 0,0,0,2.5,-0.3,1.2,0.6,-0.1,1.3]);
+  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rv,3));rWingGeo.computeVertexNormals();
+  const rw=new THREE.Mesh(rWingGeo,mW);rw.position.set(0.7,2.8,0.2);g.add(rw);
+  // Dorsal spines
+  for(let i=0;i<4;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.12,0.6,4),mBe);sp.position.set(0,3.3+i*0.04,(i-1.5)*0.55);g.add(sp);}
+  g.userData={lwp:lw,rwp:rw,type:'wyvern',isWyvern:true};
+  return g;
+}
+function makeBoarMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x554433,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x776655,flatShading:true});
+  const mTusk=new THREE.MeshLambertMaterial({color:0xeedd99,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0x220000,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.0,1.8),mB);body.position.y=1.0;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.75,0.9),mB);head.position.set(0,1.2,1.1);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.4,0.55),mBe);snout.position.set(0,1.05,1.6);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.06),mEye);eL.position.set(-0.28,1.4,1.52);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.06),mEye);eR.position.set(0.28,1.4,1.52);g.add(eR);
+  // Tusks
+  const tuskL=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.5,4),mTusk);tuskL.position.set(-0.2,1.0,1.85);tuskL.rotation.set(0.4,0.1,0.2);g.add(tuskL);
+  const tuskR=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.5,4),mTusk);tuskR.position.set(0.2,1.0,1.85);tuskR.rotation.set(0.4,-0.1,-0.2);g.add(tuskR);
+  // 4 legs
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.9,0.3),mB);leg.position.set(i<2?-0.4:0.4,0.3,i%2===0?0.5:-0.5);g.add(leg);}
+  // Bristle ridge
+  for(let i=0;i<5;i++){const br=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.35,0.08),mBe);br.position.set(0,1.65,(i-2)*0.3);g.add(br);}
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.4),mB);tail.position.set(0,1.1,-1.1);tail.rotation.x=0.5;g.add(tail);
+  g.userData={type:'boar',isBoar:true};
+  return g;
+}
+function makeSheepMesh(){
+  const g=new THREE.Group();
+  const mW=new THREE.MeshLambertMaterial({color:0xeeeecc,flatShading:true});
+  const mF=new THREE.MeshLambertMaterial({color:0xccccaa,flatShading:true});
+  const mFace=new THREE.MeshLambertMaterial({color:0x887766,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0x111111,flatShading:true});
+  // Fluffy wool body — slightly bumpy sphere
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.75,6,5),mW);body.scale.set(1.2,1.0,1.4);body.position.y=1.2;g.add(body);
+  // Face
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.45,0.55),mFace);head.position.set(0,1.65,0.95);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,0.3),mFace);snout.position.set(0,1.52,1.22);g.add(snout);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.05),mEye);eL.position.set(-0.18,1.72,1.2);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.05),mEye);eR.position.set(0.18,1.72,1.2);g.add(eR);
+  // Ears
+  const earL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.22,0.12),mFace);earL.position.set(-0.3,1.82,0.88);earL.rotation.z=0.3;g.add(earL);
+  const earR=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.22,0.12),mFace);earR.position.set(0.3,1.82,0.88);earR.rotation.z=-0.3;g.add(earR);
+  // Wool tuft on head
+  const tuft=new THREE.Mesh(new THREE.SphereGeometry(0.3,5,4),mW);tuft.position.set(0,1.95,0.78);g.add(tuft);
+  // 4 thin legs
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.75,0.2),mF);leg.position.set(i<2?-0.4:0.4,0.3,i%2===0?0.35:-0.35);g.add(leg);}
+  const tail=new THREE.Mesh(new THREE.SphereGeometry(0.18,4,3),mW);tail.position.set(0,1.2,-1.0);g.add(tail);
+  g.userData={type:'sheep',isSheep:true};
+  return g;
+}
+function makeBuffaloMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x332211,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x443322,flatShading:true});
+  const mHorn=new THREE.MeshLambertMaterial({color:0x554433,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0x220000,flatShading:true});
+  // Massive body with humped shoulders
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.0,2.0,3.5),mB);body.position.y=2.4;g.add(body);
+  const hump=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,1.4),mB);hump.position.set(0,3.8,0.8);g.add(hump);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.4,1.0),mB);neck.position.set(0,4.0,2.0);neck.rotation.x=-0.3;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.2,1.5),mB);head.position.set(0,4.5,3.0);g.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.7,0.8),mBe);snout.position.set(0,4.1,3.7);g.add(snout);
+  const nostrils=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.1),mB);nostrils.position.set(0,4.2,4.1);g.add(nostrils);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.08),mEye);eL.position.set(-0.55,4.72,3.72);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.08),mEye);eR.position.set(0.55,4.72,3.72);g.add(eR);
+  // Wide curved horns
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.2,2.0,5),mHorn);hL.position.set(-0.9,5.1,3.0);hL.rotation.set(0.1,0.3,0.6);g.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.2,2.0,5),mHorn);hR.position.set(0.9,5.1,3.0);hR.rotation.set(0.1,-0.3,-0.6);g.add(hR);
+  // Shaggy front fur patches
+  const furL=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,0.6),mBe);furL.position.set(-0.7,2.8,1.5);furL.rotation.z=0.2;g.add(furL);
+  const furR=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,0.6),mBe);furR.position.set(0.7,2.8,1.5);furR.rotation.z=-0.2;g.add(furR);
+  // 4 thick legs
+  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.6,2.0,0.6),mB);leg.position.set(i<2?-0.75:0.75,0.8,i%2===0?1.0:-1.0);g.add(leg);}
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.25,1.4),mB);tail.position.set(0,2.5,-2.5);tail.rotation.x=0.3;g.add(tail);
+  const tailTuft=new THREE.Mesh(new THREE.SphereGeometry(0.3,4,3),mBe);tailTuft.position.set(0,2.0,-3.3);g.add(tailTuft);
+  g.userData={type:'buffalo',isBuffalo:true};
+  return g;
+}
+function makeSharkMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x446677,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0xddddee,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0x000000,flatShading:true});
+  const mTooth=new THREE.MeshLambertMaterial({color:0xeeeecc,flatShading:true});
+  // Streamlined body
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.3,4.0,6),mB);body.rotation.z=Math.PI/2;body.position.y=0;g.add(body);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.3,1.2,6),mB);nose.rotation.z=-Math.PI/2;nose.position.set(2.5,0,0);g.add(nose);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(0.25,1.5,4),mB);tail.rotation.set(0,0,Math.PI/2);tail.position.set(-2.5,0,0);g.add(tail);
+  // Belly
+  const belly=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.25,3.5,6),mBe);belly.rotation.z=Math.PI/2;belly.position.set(0.2,-0.1,0);g.add(belly);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.1,4,3),mEye);eL.position.set(1.6,0.3,-0.5);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.1,4,3),mEye);eR.position.set(1.6,0.3,0.5);g.add(eR);
+  // Dorsal fin
+  const dFinGeo=new THREE.BufferGeometry();
+  const dfv=new Float32Array([0,0,0,-0.3,1.4,0,0.3,0,0]);
+  dFinGeo.setAttribute('position',new THREE.BufferAttribute(dfv,3));dFinGeo.computeVertexNormals();
+  const dFin=new THREE.Mesh(dFinGeo,mB);dFin.position.set(-0.3,0.6,0);g.add(dFin);
+  // Pectoral fins
+  const pFinGeo=new THREE.BufferGeometry();
+  const pfv=new Float32Array([0,0,0,-0.5,-0.4,1.5,0.5,-0.3,0.5]);
+  pFinGeo.setAttribute('position',new THREE.BufferAttribute(pfv,3));pFinGeo.computeVertexNormals();
+  const pL=new THREE.Mesh(pFinGeo,mB);pL.position.set(0.8,-0.2,-0.5);g.add(pL);
+  const pRGeo=new THREE.BufferGeometry();
+  const prv=new Float32Array([0,0,0,-0.5,-0.4,-1.5,0.5,-0.3,-0.5]);
+  pRGeo.setAttribute('position',new THREE.BufferAttribute(prv,3));pRGeo.computeVertexNormals();
+  const pR=new THREE.Mesh(pRGeo,mB);pR.position.set(0.8,-0.2,0.5);g.add(pR);
+  // Teeth row
+  for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.07,0.2,3),mTooth);t.position.set(2.0+i*0.05,-0.18+Math.abs(i-2.5)*0.04,(i-2.5)*0.14);t.rotation.z=0.3;g.add(t);}
+  g.userData={type:'shark',isShark:true};
+  return g;
+}
+function makeOceanSnakeMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x1a4411,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x336622,flatShading:true});
+  const mEye=new THREE.MeshBasicMaterial({color:0xffee00});
+  // 6 body segments forming S-curve
+  const segOffsets=[0,0.8,1.5,2.2,2.8,3.4];
+  const segX=   [0,0.3,0.6,0.3,0,  -0.3];
+  for(let i=0;i<6;i++){
+    const r=0.55-i*0.07;
+    const seg=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.9,0.95,6),mB);
+    seg.position.set(segX[i],0,segOffsets[i]);
+    seg.rotation.set(0.1,0,segX[i]*0.4);
+    g.add(seg);
+  }
+  // Head
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.6,1.1),mB);head.position.set(-0.3,0.1,4.0);g.add(head);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.25,0.9),mBe);jaw.position.set(-0.3,-0.2,4.3);g.add(jaw);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.1,4,3),mEye);eL.position.set(-0.55,0.2,4.5);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.1,4,3),mEye);eR.position.set(-0.05,0.2,4.5);g.add(eR);
+  // Scales (stripe pattern boxes)
+  for(let i=0;i<5;i++){const sc=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.1,0.3),mBe);sc.position.set(segX[i],0.5,segOffsets[i]);g.add(sc);}
+  g.userData={type:'oceanSnake',isOceanSnake:true};
+  return g;
+}
+function makePufferFishMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0xddaa22,flatShading:true});
+  const mSpike=new THREE.MeshLambertMaterial({color:0xaa7711,flatShading:true});
+  const mEye=new THREE.MeshLambertMaterial({color:0x003311,flatShading:true});
+  // Round body
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.75,7,6),mB);g.add(body);
+  // Spots
+  for(let i=0;i<8;i++){const sp=new THREE.Mesh(new THREE.SphereGeometry(0.08,4,3),mSpike);sp.position.set(Math.sin(i*0.8)*0.7,Math.cos(i*1.1)*0.5,Math.sin(i*0.5)*0.6);g.add(sp);}
+  // Spikes in every direction
+  for(let i=0;i<16;i++){
+    const phi=Math.acos(2*i/16-1);const theta=i*2.4;
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.4,3),mSpike);
+    spike.position.set(Math.sin(phi)*Math.cos(theta)*0.75,Math.cos(phi)*0.75,Math.sin(phi)*Math.sin(theta)*0.75);
+    spike.lookAt(spike.position.clone().multiplyScalar(2));
+    g.add(spike);
+  }
+  // Eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mEye);eL.position.set(-0.4,0.2,0.65);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mEye);eR.position.set(0.4,0.2,0.65);g.add(eR);
+  // Tiny fin
+  const finGeo=new THREE.BufferGeometry();
+  const fv=new Float32Array([0,0.75,0,-0.3,1.5,0,0.3,1.5,0]);
+  finGeo.setAttribute('position',new THREE.BufferAttribute(fv,3));finGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(finGeo,mB));
+  g.userData={type:'pufferFish',isPufferFish:true};
+  return g;
+}
+function makeHugeFishMesh(){
+  const g=new THREE.Group();
+  const mB=new THREE.MeshLambertMaterial({color:0x112233,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0x0a1a22,flatShading:true});
+  const mTooth=new THREE.MeshLambertMaterial({color:0xcceecc,flatShading:true});
+  const mEye=new THREE.MeshBasicMaterial({color:0x00ffcc});
+  const mLure=new THREE.MeshBasicMaterial({color:0xffee00});
+  // Huge wide body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.6,4.0),mB);g.add(body);
+  // Massive jaw
+  const upperJaw=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,2.2),mB);upperJaw.position.set(0,0.4,3.0);g.add(upperJaw);
+  const lowerJaw=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.5,2.0),mBe);lowerJaw.position.set(0,-0.6,3.0);lowerJaw.rotation.x=0.3;g.add(lowerJaw);
+  // Giant teeth — huge and irregular
+  const teethPositions=[[-0.5,0.1,4.0],[0,0.15,4.1],[0.5,0.1,4.0],[-0.3,0.0,3.7],[0.3,0.0,3.7]];
+  for(const [tx,ty,tz] of teethPositions){
+    const h=0.4+Math.random()*0.6;
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.14,h,4),mTooth);t.position.set(tx,ty,tz);t.rotation.x=0.2+Math.random()*0.3;g.add(t);
+  }
+  const teethLow=[[-0.4,-0.6,3.9],[0.1,-0.65,4.1],[0.45,-0.6,3.8],[-0.15,-0.7,3.6]];
+  for(const [tx,ty,tz] of teethLow){
+    const h=0.3+Math.random()*0.5;
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.1,h,4),mTooth);t.position.set(tx,ty,tz);t.rotation.x=-0.2;g.add(t);
+  }
+  // Glowing eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mEye);eL.position.set(-0.75,0.5,2.0);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mEye);eR.position.set(0.75,0.5,2.0);g.add(eR);
+  // Lure dangling from head
+  const lureStem=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.5,4),mBe);lureStem.position.set(0,1.5,1.0);g.add(lureStem);
+  const lureBulb=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mLure);lureBulb.position.set(0.3,2.3,1.0);g.add(lureBulb);
+  // Tail
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.8,0.3),mB);tail.position.set(0,0,-2.5);g.add(tail);
+  // Dorsal fin
+  const dfGeo=new THREE.BufferGeometry();
+  const dfv=new Float32Array([0,0.8,0,-1.0,2.2,0,1.0,2.2,0]);
+  dfGeo.setAttribute('position',new THREE.BufferAttribute(dfv,3));dfGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(dfGeo,mB));
+  g.userData={type:'hugeFish',isHugeFish:true};
+  return g;
+}
+function makeWanderingTraderMesh(){
+  const g=new THREE.Group();
+  const mRobe=new THREE.MeshLambertMaterial({color:0x8822aa,flatShading:true});
+  const mSkin=new THREE.MeshLambertMaterial({color:0xddaa88,flatShading:true});
+  const mHat=new THREE.MeshLambertMaterial({color:0x442255,flatShading:true});
+  const mGold=new THREE.MeshLambertMaterial({color:0xffcc00,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.4,0.6),mRobe);body.position.y=1.6;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),mSkin);head.position.y=2.65;g.add(head);
+  const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,0.6,8),mHat);hat.position.y=3.1;g.add(hat);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.1,8),mHat);brim.position.y=2.82;g.add(brim);
+  const eL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.05),mHat);eL.position.set(-0.15,2.68,0.3);g.add(eL);
+  const eR=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.05),mHat);eR.position.set(0.15,2.68,0.3);g.add(eR);
+  // Pack on back
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.9,0.5),mRobe);pack.position.set(0,1.8,-0.5);g.add(pack);
+  // Gold trim
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.1,0.62),mGold);trim.position.y=2.35;g.add(trim);
+  // Arms
+  const aL=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.9,0.25),mRobe);aL.position.set(-0.6,1.65,0);g.add(aL);
+  const aR=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.9,0.25),mRobe);aR.position.set(0.6,1.65,0);g.add(aR);
+  // Legs
+  const lL=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.9,0.3),mRobe);lL.position.set(-0.25,0.5,0);g.add(lL);
+  const lR=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.9,0.3),mRobe);lR.position.set(0.25,0.5,0);g.add(lR);
+  g.userData={type:'wanderingTrader',isTrader:true};
+  return g;
+}
+function makeShepherdMesh(){
+  const g=new THREE.Group();
+  const mRobe=new THREE.MeshLambertMaterial({color:0x886633,flatShading:true});
+  const mSkin=new THREE.MeshLambertMaterial({color:0xcc9966,flatShading:true});
+  const mHat=new THREE.MeshLambertMaterial({color:0x664422,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.3,0.55),mRobe);body.position.y=1.5;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,0.55),mSkin);head.position.y=2.5;g.add(head);
+  const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,7),mHat);hat.position.y=2.88;g.add(hat);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.08,7),mHat);brim.position.y=2.73;g.add(brim);
+  // Staff
+  const staff=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.5,5),mHat);staff.position.set(0.5,1.2,0);staff.rotation.z=0.1;g.add(staff);
+  const hook=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.04,4,6,Math.PI),mHat);hook.position.set(0.56,2.5,0);hook.rotation.set(0,Math.PI/2,0);g.add(hook);
+  // Arms/legs
+  const aL=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.8,0.22),mRobe);aL.position.set(-0.52,1.5,0);g.add(aL);
+  const aR=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.8,0.22),mRobe);aR.position.set(0.52,1.5,0);g.add(aR);
+  const lL=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.8,0.25),mRobe);lL.position.set(-0.22,0.4,0);g.add(lL);
+  const lR=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.8,0.25),mRobe);lR.position.set(0.22,0.4,0);g.add(lR);
+  g.userData={type:'shepherd',isShepherd:true};
+  return g;
 }
 function makeMountainGoatMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -4183,6 +4683,30 @@ function spawnGreatCity(){
       isCitizen:true,wanderX:cx2,wanderZ:cz2,wanderR:60+Math.random()*90,wanderA:Math.random()*Math.PI*2,
       choices:[{q:'Any news?',a:citizenLines[(i+7)%citizenLines.length]},{q:'What do you do here?',a:'I\'ve lived in the Great City all my life. '+ citizenLines[(i+2)%citizenLines.length]}],
     });
+  }
+
+  // ── Fishing Shop — near the dock ──
+  {
+    const DOCK_X=CITY_X+200,DOCK_Z_START=CITY_Z+80;
+    const shopX=DOCK_X-30,shopZ=DOCK_Z_START-20;
+    // Little shop stall
+    const shopMat=new THREE.MeshLambertMaterial({color:0x885522,flatShading:true});
+    const roofMat=new THREE.MeshLambertMaterial({color:0x2244aa,flatShading:true});
+    const counter=new THREE.Mesh(new THREE.BoxGeometry(6,1,3),shopMat);counter.position.set(shopX,cy+0.5,shopZ);scene.add(counter);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(7.5,0.4,4),roofMat);roof.position.set(shopX,cy+3.5,shopZ);scene.add(roof);
+    for(let p=0;p<2;p++){const post=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.5,6),shopMat);post.position.set(shopX+(p===0?-3:3),cy+1.75,shopZ);scene.add(post);}
+    // Sign board
+    const sign=new THREE.Mesh(new THREE.BoxGeometry(4,0.8,0.1),new THREE.MeshLambertMaterial({color:0xddaa44,flatShading:true}));sign.position.set(shopX,cy+2.9,shopZ-1.5);scene.add(sign);
+    // Shopkeeper NPC
+    const keeper=spawnCityNPC(shopX,shopZ+1.5,'Fisher Maris','Fresh catch every morning. I\'ve been fishing these waters since before the docks were built.','villager',{
+      choices:[
+        {q:'What do you sell?',a:'Rods, bait, traps, nets, smoked fish, raw fish, fish oil. Everything a fisher needs. Also information — I know every current and creature in these waters.'},
+        {q:'What is in the deep water?',a:'Things you don\'t want to meet. Huge fish with teeth like swords. Ocean snakes thick as a tree trunk. And something else... something really big. I call it Old Dark. I\'ve seen its shadow from the dock.'},
+        {q:'Can I fish here?',a:'Of course! Stand at the end of the dock. The sea dragons don\'t bother you if you bring them a fish first. They\'re polite that way. It\'s the sharks you need to watch for.'},
+        {q:'What is the biggest fish caught?',a:'Old Redfin. Six years ago. Fourteen hands long, teeth you could use as daggers. Took four of us. I still have one tooth — want to see?'}
+      ]
+    });
+    if(keeper)keeper.position.set(shopX,cy+0.1,shopZ+1.5);
   }
 
   // ── Hunters — wall patrol + inner city guards ──
@@ -12517,6 +13041,48 @@ function update(ts){
       const nz=obj.position.z+obj.userData.lizDir.z*dt;
       obj.position.x=nx;obj.position.z=nz;
       obj.position.y=groundY(nx,nz)+0.1;
+    }
+    // ── WYVERN WING FLAP ─────────────────────────────────────────────────────
+    for(const obj of friendlyNPCs){
+      if(!obj.userData.isWyvern)continue;
+      obj.userData.flapT=(obj.userData.flapT||0)+dt*2.5;
+      if(obj.userData.lwp)obj.userData.lwp.rotation.z=Math.sin(obj.userData.flapT)*0.4;
+      if(obj.userData.rwp)obj.userData.rwp.rotation.z=-Math.sin(obj.userData.flapT)*0.4;
+    }
+    // ── ANIMAL WANDERING (Boar, Sheep, Buffalo, Trader, Shepherd) ────────────
+    for(const obj of friendlyNPCs){
+      const ud=obj.userData;
+      let wanderKey=null,speed=0,follow=null;
+      if(ud.boarWander){wanderKey='boarWander';speed=2.5;}
+      else if(ud.sheepWander){wanderKey='sheepWander';speed=1.0;follow={x:ud.flockX,z:ud.flockZ};}
+      else if(ud.buffWander){wanderKey='buffWander';speed=1.5;}
+      else if(ud.traderWander){wanderKey='traderWander';speed=2.0;}
+      if(!wanderKey)continue;
+      const w=ud[wanderKey];
+      w.t=(w.t||0)+dt;
+      if(w.t>4+Math.random()*4){
+        w.t=0;
+        w.angle=Math.random()*Math.PI*2;
+        // Sheep drift back toward flock center
+        if(follow){const dx=follow.x-obj.position.x,dz=follow.z-obj.position.z;const d=Math.sqrt(dx*dx+dz*dz);if(d>25)w.angle=Math.atan2(dz,dx);}
+        obj.rotation.y=w.angle+Math.PI;
+      }
+      const nx=obj.position.x+Math.cos(w.angle)*speed*dt;
+      const nz=obj.position.z+Math.sin(w.angle)*speed*dt;
+      if(islandFalloff(nx,nz)>0.05){obj.position.x=nx;obj.position.z=nz;obj.position.y=groundY(nx,nz)+0.1;}
+    }
+    // ── SHEPHERD FOLLOWS FLOCK ────────────────────────────────────────────────
+    for(const obj of friendlyNPCs){
+      if(!obj.userData.isShepherd)continue;
+      const fx=obj.userData.flockX,fz=obj.userData.flockZ;
+      if(fx===undefined)continue;
+      const dx=fx-obj.position.x,dz=fz-obj.position.z;
+      const d=Math.sqrt(dx*dx+dz*dz);
+      if(d>20){
+        obj.position.x+=dx/d*1.5*dt;obj.position.z+=dz/d*1.5*dt;
+        obj.position.y=groundY(obj.position.x,obj.position.z)+0.1;
+        obj.rotation.y=Math.atan2(dx,dz);
+      }
     }
 
     // ── FRIENDLY NPC COMBAT (Blane + Elders fight nearby enemies) ───────────

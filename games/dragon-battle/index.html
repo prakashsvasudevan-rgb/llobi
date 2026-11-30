@@ -1489,24 +1489,68 @@ function makeLightningTerrorMesh(){
   for(let i=0;i<5;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.38+i%2*0.3,0.58),mElec);fin.position.set(0,0.95,1.1-i*0.55);g.add(fin);}
   // Neck
   const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.88,1.2,7),mBody);neck.position.set(0,0.22,2.1);neck.rotation.set(Math.PI/2-0.3,0,0);g.add(neck);
-  // HEAD — ROUND SphereGeometry skull (NOT box) — Skrill has round skull
-  const skull=new THREE.Mesh(new THREE.SphereGeometry(0.72,8,7),mBody);skull.scale.set(0.9,0.88,1.1);skull.position.set(0,0.42,3.4);g.add(skull);
-  // Triangular ConeGeometry snout — Skrill has angular triangular snout
-  const snout=new THREE.Mesh(new THREE.ConeGeometry(0.38,1.1,6),mBody);snout.position.set(0,0.12,4.35);snout.rotation.set(Math.PI/2,0,0);g.add(snout);
+  // HEAD — flat stacked triangular plates like Skrill (top plate + lower jaw plate)
+  // Upper skull plate — wide flat triangle, wide at ~z=3.0, tapers to pointed snout tip at z=5.1
+  const skullGeo=new THREE.BufferGeometry();
+  const skullV=new Float32Array([
+    // top face
+    -1.1,0.55,3.0,  1.1,0.55,3.0,  0,0.55,5.1,
+    // bottom face (flat plate thickness)
+    -1.1,0.1,3.0,   1.1,0.1,3.0,   0,0.1,5.1,
+    // back wall
+    -1.1,0.55,3.0,  -1.1,0.1,3.0,  1.1,0.1,3.0,
+    -1.1,0.55,3.0,   1.1,0.1,3.0,  1.1,0.55,3.0,
+    // left side wall
+    -1.1,0.55,3.0,  0,0.55,5.1,  0,0.1,5.1,
+    -1.1,0.55,3.0,  0,0.1,5.1,  -1.1,0.1,3.0,
+    // right side wall
+    1.1,0.55,3.0,  1.1,0.1,3.0,  0,0.1,5.1,
+    1.1,0.55,3.0,  0,0.1,5.1,   0,0.55,5.1
+  ]);
+  skullGeo.setAttribute('position',new THREE.BufferAttribute(skullV,3));skullGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(skullGeo,mBody));
+  // A second thinner flat plate just below — adds depth/layering to the Skrill look
+  const midGeo=new THREE.BufferGeometry();
+  const midV=new Float32Array([
+    -1.0,0.08,3.05,  1.0,0.08,3.05,  0,0.08,5.0,
+    -1.0,-0.18,3.05, 1.0,-0.18,3.05, 0,-0.18,5.0,
+    -1.0,0.08,3.05,  -1.0,-0.18,3.05, 1.0,-0.18,3.05,
+    -1.0,0.08,3.05,   1.0,-0.18,3.05, 1.0,0.08,3.05,
+    -1.0,0.08,3.05,  0,0.08,5.0,  0,-0.18,5.0,
+    -1.0,0.08,3.05,  0,-0.18,5.0,  -1.0,-0.18,3.05,
+    1.0,0.08,3.05,  1.0,-0.18,3.05,  0,-0.18,5.0,
+    1.0,0.08,3.05,  0,-0.18,5.0,    0,0.08,5.0
+  ]);
+  midGeo.setAttribute('position',new THREE.BufferAttribute(midV,3));midGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(midGeo,mPurple));
+  // Lower jaw plate — wider, extends FURTHER forward (underbite), angled down
+  const jawGeo=new THREE.BufferGeometry();
+  const jawV=new Float32Array([
+    -1.2,-0.2,3.0,  1.2,-0.2,3.0,  0,-0.2,5.5,
+    -1.2,-0.6,3.0,  1.2,-0.6,3.0,  0,-0.6,5.5,
+    -1.2,-0.2,3.0,  -1.2,-0.6,3.0, 1.2,-0.6,3.0,
+    -1.2,-0.2,3.0,   1.2,-0.6,3.0, 1.2,-0.2,3.0,
+    -1.2,-0.2,3.0,  0,-0.2,5.5,  0,-0.6,5.5,
+    -1.2,-0.2,3.0,  0,-0.6,5.5,  -1.2,-0.6,3.0,
+    1.2,-0.2,3.0,  1.2,-0.6,3.0,  0,-0.6,5.5,
+    1.2,-0.2,3.0,  0,-0.6,5.5,    0,-0.2,5.5
+  ]);
+  jawGeo.setAttribute('position',new THREE.BufferAttribute(jawV,3));jawGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(jawGeo,mat(0x0a0a19,{flatShading:true})));
+  // Teeth along lower jaw edge
+  for(let t=0;t<6;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.42,4),mTeeth);tk.position.set((t-2.5)*0.3,-0.18,4.0+t*0.2);tk.rotation.x=Math.PI;g.add(tk);}
+  for(let t=0;t<5;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.42,4),mTeeth);tk.position.set((t-2)*0.3,-0.6,4.1+t*0.2);g.add(tk);}
   // CROWN OF SPINES on top of head — Skrill's signature crown
   for(let i=0;i<8;i++){
     const a=(i/8)*Math.PI*1.5-0.4;
     const sp=new THREE.Mesh(new THREE.ConeGeometry(0.06+i%2*0.03,0.5+Math.sin(i)*0.28,4),mElec);
-    sp.position.set(Math.sin(a-Math.PI/2)*0.52,1.1+Math.cos(a-Math.PI/2)*0.3,3.3+Math.cos(a)*0.28);
+    sp.position.set(Math.sin(a-Math.PI/2)*0.6,0.65+Math.cos(a-Math.PI/2)*0.3,3.4+Math.cos(a)*0.3);
     sp.rotation.set(a-Math.PI/2,0,0);g.add(sp);
   }
-  // Underbite — lower jaw extends further forward than upper
-  const upperJaw=new THREE.Mesh(new THREE.ConeGeometry(0.33,1.2,6),mat(0x0d0d1f,{flatShading:true}));upperJaw.position.set(0,0.06,4.6);upperJaw.rotation.set(Math.PI/2,0,0);g.add(upperJaw);
-  const lowerJaw=new THREE.Mesh(new THREE.ConeGeometry(0.3,1.5,6),mat(0x0a0a19,{flatShading:true}));lowerJaw.position.set(0,-0.26,4.75);lowerJaw.rotation.set(Math.PI/2,0,0);g.add(lowerJaw);
-  for(let t=0;t<5;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.46,4),mTeeth);tk.position.set((t-2)*0.2,0.06,5.15);tk.rotation.x=Math.PI;g.add(tk);}
-  for(let t=0;t<6;t++){const tk=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.52,4),mTeeth);tk.position.set((t-2.5)*0.2,-0.22,5.4);g.add(tk);}
-  // Blue glow eyes
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.19,5,4),mGlow);e.position.set(s*0.5,0.65,3.95);g.add(e);}
+  // Electric spines along the flat top-plate ridge
+  for(let i=0;i<4;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.35,4),mElec);sp.position.set(0,0.6,3.4+i*0.4);g.add(sp);}
+  // Blue glow eyes — set on sides of flat head plate
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.19,5,4),mGlow);e.position.set(s*0.72,0.3,3.8);g.add(e);}
   // 2 front claws + 2 rear legs
   for(const s of[-1,1]){
     const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.24,1.1,6),mBody);arm.position.set(s*0.88,-0.3,1.5);arm.rotation.set(0.3,0,s*0.4);g.add(arm);

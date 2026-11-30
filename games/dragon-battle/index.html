@@ -2226,22 +2226,16 @@ function spawnZone(cx,cz){
       }
     }
 
-    // Wild Dragos variants — Jungle Dragos, Stone Dragos + standard Dragos
+    // Wild Dragos — large tameable forest creature
     if(isForest&&dist2>2&&dist2<18&&Math.random()<0.28){
       const dgx=wx0+Math.random()*ZONE,dgz=wz0+Math.random()*ZONE;
       if(islandFalloff(dgx,dgz)>0.05){
-        const dragosTypes=[
-          {fn:makeDragosMesh,name:'Wild Dragos',text:'A massive wingless Dragos rests in the deep forest. It watches you carefully. [E] FEED FRUIT to tame it.',hp:60},
-          {fn:makeJungleDragosMesh,name:'Jungle Dragos',text:'A dark-green Jungle Dragos blends into the forest shadows. Only its glowing eyes betray it. [E] FEED FRUIT to tame it.',hp:55},
-          {fn:makeStoneDragosMesh,name:'Stone Dragos',text:'A massive Stone Dragos stands motionless like a boulder. Rock plates armor its back. [E] FEED FRUIT to tame it.',hp:80},
-        ];
-        const dt=dragosTypes[~~(Math.random()*dragosTypes.length)];
-        const dg=dt.fn();
+        const dg=makeDragosMesh();
         dg.scale.set(1.0,1.0,1.0);
         dg.position.set(dgx,groundY(dgx,dgz)+3,dgz);
-        dg.userData.hp=dt.hp;dg.userData.maxHp=dt.hp;dg.userData.isWild=true;
+        dg.userData.hp=60;dg.userData.maxHp=60;dg.userData.isWild=true;
         dg.userData.isDragosWild=true;dg.userData.inForest=true;
-        dg.userData.npcName=dt.name;dg.userData.npcText=dt.text;
+        dg.userData.npcName='Wild Dragos';dg.userData.npcText='A massive wingless Dragos rests in the deep forest. It watches you carefully. [E] FEED FRUIT to tame it.';
         scene.add(dg);objects.push(dg);wildDragons.push(dg);friendlyNPCs.push(dg);
       }}
 
@@ -2778,54 +2772,6 @@ function makeShadowDrakeMesh(){
   rwGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rwGeo.computeVertexNormals();
   const rw=new THREE.Mesh(rwGeo,mW);rw.position.set(0.65,1.3,0.1);g.add(rw);
   g.userData={lwp:lw,rwp:rw,type:'drake',isDrake:true,variant:'shadow'};
-  return g;
-}
-function makeJungleDragosMesh(){
-  const g=new THREE.Group();
-  const mD=new THREE.MeshLambertMaterial({color:0x1a4a0a,flatShading:true});
-  const mA=new THREE.MeshLambertMaterial({color:0x0d2a05,flatShading:true});
-  const mSpike=new THREE.MeshLambertMaterial({color:0x336611,flatShading:true});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(5.0,3.0,9.0),mD);body.position.y=3.5;g.add(body);
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.5,2.5),mD);neck.position.set(0,5.5,4.0);neck.rotation.x=-0.3;g.add(neck);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.5,3.5),mD);head.position.set(0,6.5,6.5);g.add(head);
-  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.0,3.0),mA);jaw.position.set(0,5.2,6.8);g.add(jaw);
-  const eyM=new THREE.MeshLambertMaterial({color:0xaaff00,flatShading:true});
-  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyL.position.set(-0.9,7,8.2);g.add(eyL);
-  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyR.position.set(0.9,7,8.2);g.add(eyR);
-  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.0,5),mSpike);hL.position.set(-0.9,8.2,6.0);hL.rotation.set(0.4,0,0.3);g.add(hL);
-  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.0,5),mSpike);hR.position.set(0.9,8.2,6.0);hR.rotation.set(0.4,0,-0.3);g.add(hR);
-  const wStL=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStL.position.set(-2.8,5,1.5);wStL.rotation.z=0.3;g.add(wStL);
-  const wStR=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStR.position.set(2.8,5,1.5);wStR.rotation.z=-0.3;g.add(wStR);
-  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(1.4,3.0,1.4),mD);leg.position.set(i<2?-1.9:1.9,1.5,i%2===0?2.5:-2.0);g.add(leg);}
-  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.4,2.2,4),mSpike);sp.position.set(0,5.5+i*0.1,(i-2.5)*1.2);g.add(sp);}
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,5.0),mD);tail.position.set(0,3.0,-5.5);tail.rotation.x=0.2;g.add(tail);
-  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,3.0),mD);tailTip.position.set(0,2.2,-9.0);tailTip.rotation.x=0.4;g.add(tailTip);
-  g.userData={type:'dragos',isDragos:true,variant:'jungle'};
-  return g;
-}
-function makeStoneDragosMesh(){
-  const g=new THREE.Group();
-  const mD=new THREE.MeshLambertMaterial({color:0x666655,flatShading:true});
-  const mA=new THREE.MeshLambertMaterial({color:0x443333,flatShading:true});
-  const mRock=new THREE.MeshLambertMaterial({color:0x888877,flatShading:true});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(5.5,3.4,9.5),mD);body.position.y=3.5;g.add(body);
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.7,2.5),mD);neck.position.set(0,5.5,4.0);neck.rotation.x=-0.3;g.add(neck);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.7,3.5),mD);head.position.set(0,6.5,6.5);g.add(head);
-  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.0,3.0),mA);jaw.position.set(0,5.2,6.8);g.add(jaw);
-  const eyM=new THREE.MeshLambertMaterial({color:0xff6600,flatShading:true});
-  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyL.position.set(-0.9,7,8.2);g.add(eyL);
-  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyR.position.set(0.9,7,8.2);g.add(eyR);
-  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.5,3.0,6),mRock);hL.position.set(-0.9,8.5,6.0);hL.rotation.set(0.4,0,0.2);g.add(hL);
-  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.5,3.0,6),mRock);hR.position.set(0.9,8.5,6.0);hR.rotation.set(0.4,0,-0.2);g.add(hR);
-  // Rock armor plates on body
-  for(let i=0;i<6;i++){const pl=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.6,1.5),mRock);pl.position.set((i%2===0?-1.0:1.0),4.5+i*0.08,(i-2.5)*1.1);pl.rotation.z=(i%2===0?0.2:-0.2);g.add(pl);}
-  const wStL=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.2,1.4),mA);wStL.position.set(-3.0,5,1.5);wStL.rotation.z=0.3;g.add(wStL);
-  const wStR=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.2,1.4),mA);wStR.position.set(3.0,5,1.5);wStR.rotation.z=-0.3;g.add(wStR);
-  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(1.6,3.2,1.6),mD);leg.position.set(i<2?-2.0:2.0,1.5,i%2===0?2.5:-2.0);g.add(leg);}
-  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.5,2.0,5),mRock);sp.position.set(0,5.5+i*0.1,(i-2.5)*1.2);g.add(sp);}
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(2.0,2.0,5.5),mD);tail.position.set(0,3.0,-5.5);tail.rotation.x=0.2;g.add(tail);
-  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,3.0),mRock);tailTip.position.set(0,2.2,-9.0);tailTip.rotation.x=0.4;g.add(tailTip);
-  g.userData={type:'dragos',isDragos:true,variant:'stone'};
   return g;
 }
 function makeDrakeMesh(){

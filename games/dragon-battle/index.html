@@ -325,6 +325,30 @@ canvas{display:block;width:100%;height:100%;position:relative;z-index:0}
       <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#ffdd00"/></svg> Castle</span>
       <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#8844ff"/></svg> Shadow Dragon</span>
     </div>
+    <div id="worldmap-legend" style="margin-top:3px">
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#1a6020"/></svg> Forest</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#0a7a10"/></svg> Jungle</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#2a4a18"/></svg> Swamp</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#6aaa28"/></svg> Plains</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#7a8c3a"/></svg> Highlands</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#8a2200"/></svg> Volcanic</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#2a0048"/></svg> Shadowvale</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#445566"/></svg> Stormpeaks</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#1a5566"/></svg> Crystal</span>
+      <span><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#c8a86a"/></svg> Coast</span>
+    </div>
+    <div id="worldmap-legend" style="margin-top:3px">
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#ff9955"/></svg> Wolf</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#997744"/></svg> Bear</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#ffcc44"/></svg> Horse</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#cc77ff"/></svg> Griffin</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#ddaa66"/></svg> Deer</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#44cc55"/></svg> Croc</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#aabbaa"/></svg> Elephant</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#cc5544"/></svg> Troll</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#ff44cc"/></svg> Chimera</span>
+      <span><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#66dd66"/></svg> Other</span>
+    </div>
     <div id="worldmap-hint">PRESS [ M ] TO CLOSE · GAME PAUSED</div>
   </div>
 
@@ -15598,7 +15622,14 @@ function drawWorldMap(){
     else dot(e.position.x,e.position.z,'#ff3333',2.5);
   }
   for(const r of roamDragons){dot(r.position.x,r.position.z,'#44ffff',3,'ALLY');}
-  for(const n of friendlyNPCs){dot(n.position.x,n.position.z,'#44ff44',2);}
+  // Creature dots — color by type
+  for(const n of friendlyNPCs){
+    if(n.userData.fishSchool)continue;
+    const t=n.userData.type||'';
+    const col=CREATURE_COL[t]||'#66dd66';
+    const r=t==='troll'||t==='chimera'||t==='griffin'?3.5:2.5;
+    dot(n.position.x,n.position.z,col,r);
+  }
 
   // King Dragon Ruins — draw shadow tower then dot
   for(const cfg of KING_RUINS_CFG){
@@ -15724,29 +15755,52 @@ function drawWorldMap(){
   wmCtx.beginPath();wmCtx.moveTo(crx-12,cry);wmCtx.lineTo(crx+12,cry);wmCtx.stroke();
 }
 
+const BIOME_COL={
+  forest:'#1a6020',jungle:'#0a7a10',swamp:'#2a4a18',
+  plains:'#6aaa28',highlands:'#7a8c3a',volcanic:'#8a2200',
+  shadowvale:'#2a0048',stormpeaks:'#445566',crystalwaste:'#1a5566',ocean:'#002244'
+};
+const CREATURE_COL={wolf:'#ff9955',bear:'#997744',horse:'#ffcc44',griffin:'#cc77ff',
+  crocodile:'#44cc55',eagle:'#aabbff',elephant:'#aabbaa',deer:'#ddaa66',
+  yak:'#bbaa88',troll:'#cc5544',chimera:'#ff44cc',groundSnake:'#88cc44',
+  mountainGoat:'#ddddaa',sheep:'#eeeedd',buffalo:'#886633',bull:'#cc6633',
+  plesiosaur:'#44aacc',shark:'#5577aa',
+};
 function drawIslandOnMap(ctx,W,H,toMx,toMz){
-  // Draw ocean background
-  ctx.fillStyle='#002244';ctx.fillRect(0,0,W,H);
-  // Draw island shape by sampling falloff on a grid
-  const step=Math.max(2,Math.round(ISLAND_R*2/80));
+  // Ocean background
+  ctx.fillStyle='#001c3a';ctx.fillRect(0,0,W,H);
+  const step=Math.max(2,Math.round(ISLAND_R*2/90));
   const ix0=ISLAND_CX-ISLAND_R,iz0=ISLAND_CZ-ISLAND_R;
-  for(let si=0;si<80;si++){for(let sj=0;sj<80;sj++){
+  const pw=Math.ceil(step*(W/(ISLAND_R*2))*48+1.5);
+  const ph=Math.ceil(step*(H/(ISLAND_R*2))*48+1.5);
+  for(let si=0;si<90;si++){for(let sj=0;sj<90;sj++){
     const wx=ix0+si*step,wz=iz0+sj*step;
     const fo=islandFalloff(wx,wz);
     if(fo<=0)continue;
     const mx=toMx(wx),mz=toMz(wz);
-    if(mx<0||mx>W||mz<0||mz>H)continue;
-    // Land gradient: deep green inland, sandy coast at edges
-    const green=Math.round(60+fo*110),r=Math.round(30+fo*20);
-    ctx.fillStyle=`rgba(${r},${green},20,${fo*0.85+0.15})`;
-    ctx.fillRect(mx,mz,Math.ceil(step*0.012*W/150+1),Math.ceil(step*0.012*H/150+1));
+    if(mx<-pw||mx>W+pw||mz<-ph||mz>H+ph)continue;
+    const biome=getBiome(wx,wz);
+    ctx.globalAlpha=Math.min(1,fo*0.92+0.08);
+    ctx.fillStyle=BIOME_COL[biome]||'#334422';
+    ctx.fillRect(mx-1,mz-1,pw+2,ph+2);
   }}
+  ctx.globalAlpha=1;
+  // Coastal sand fringe (narrow bright strip near water)
+  for(let si=0;si<90;si++){for(let sj=0;sj<90;sj++){
+    const wx=ix0+si*step,wz=iz0+sj*step;
+    const fo=islandFalloff(wx,wz);
+    if(fo<=0||fo>0.14)continue;
+    const mx=toMx(wx),mz=toMz(wz);
+    if(mx<-pw||mx>W+pw||mz<-ph||mz>H+ph)continue;
+    ctx.globalAlpha=0.55;ctx.fillStyle='#c8a86a';
+    ctx.fillRect(mx-1,mz-1,pw+2,ph+2);
+  }}
+  ctx.globalAlpha=1;
   // Coastline ring
-  ctx.strokeStyle='rgba(180,160,80,0.5)';ctx.lineWidth=1.5;
-  const imx=toMx(ISLAND_CX),imz=toMz(ISLAND_CZ);
-  const ir=ISLAND_R*((W/2)/Math.max(W,H));
-  // approximate island as ellipse on minimap
-  ctx.beginPath();ctx.ellipse(imx,imz,Math.abs(toMx(ISLAND_CX+ISLAND_R)-imx),Math.abs(toMz(ISLAND_CZ+ISLAND_R)-imz),0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(200,180,100,0.55)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.ellipse(toMx(ISLAND_CX),toMz(ISLAND_CZ),
+    Math.abs(toMx(ISLAND_CX+ISLAND_R)-toMx(ISLAND_CX)),
+    Math.abs(toMz(ISLAND_CZ+ISLAND_R)-toMz(ISLAND_CZ)),0,0,Math.PI*2);ctx.stroke();
 }
 
 // Offscreen canvases for 3D perspective maps
@@ -15803,7 +15857,12 @@ function drawMinimap(){
     else{dc='#ff2222';}
     dot(e.position.x,e.position.z,dc,dr);
   }
-  for(const n of friendlyNPCs){dot(n.position.x,n.position.z,'#44ff44',2);}
+  for(const n of friendlyNPCs){
+    if(n.userData.fishSchool)continue;
+    const t=n.userData.type||'';
+    const col=CREATURE_COL[t]||'#66dd66';
+    dot(n.position.x,n.position.z,col,2);
+  }
   for(const r of roamDragons){dot(r.position.x,r.position.z,'#44ffff',2.5);}
   for(const wd of wildDragons){if(wd.userData.isWild)dot(wd.position.x,wd.position.z,wd.userData.tameable?'#dd88ff':'#aa44ff',wd.userData.tameable?3.5:2.5);}
   for(const b of activeBuildings){dot(b.position.x,b.position.z,b.userData.safe?'#44ff44':b.userData.type==='castle'?'#ffaa00':'#ff8800',3.5);}

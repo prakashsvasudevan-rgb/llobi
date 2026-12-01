@@ -3597,8 +3597,8 @@ function spawnZone(cx,cz){
     const bioShadow=zoneCentBiome==='shadowvale';
     const bioCoastal=islandFalloff(wx0+ZONE/2,wz0+ZONE/2)<0.3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05;
 
-    // Wolves — forests and mountains; more common in forest biome
-    const wolfChance=bioForest?0.42:0.14;
+    // Wolves — forests, jungle, shadowvale
+    const wolfChance=(bioForest||bioJungle||bioShadow)?0.46:0;
     if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<wolfChance){
       const nWolves=1+~~(Math.random()*(bioForest?4:2));
       for(let wi=0;wi<nWolves;wi++){
@@ -3613,8 +3613,8 @@ function spawnZone(cx,cz){
         scene.add(wolf);objects.push(wolf);friendlyNPCs.push(wolf);
       }
     }
-    // Bears — forests and rocky zones, solitary; much rarer in open land
-    const bearChance=bioForest?0.28:0.07;
+    // Bears — forests and highlands only
+    const bearChance=(bioForest||zoneCentBiome==='highlands')?0.32:0;
     if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<bearChance){
       const bex=wx0+Math.random()*ZONE,bez=wz0+Math.random()*ZONE;
       if(islandFalloff(bex,bez)>0.05){
@@ -3674,8 +3674,8 @@ function spawnZone(cx,cz){
       }
     }
 
-    // Sheep — common in open land zones with shepherds nearby
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.3){
+    // Sheep — plains and highlands only
+    if((bioPlains||zoneCentBiome==='highlands')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.38){
       const nSheep=2+~~(Math.random()*5);
       const flockX=wx0+Math.random()*ZONE, flockZ=wz0+Math.random()*ZONE;
       for(let si=0;si<nSheep;si++){
@@ -3704,8 +3704,8 @@ function spawnZone(cx,cz){
       }
     }
 
-    // Buffalo — open grasslands and near mountains
-    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
+    // Buffalo — open plains only
+    if(dist2>3&&bioPlains&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.28){
       const nBuff=1+~~(Math.random()*3);
       for(let bi=0;bi<nBuff;bi++){
         const bx=wx0+Math.random()*ZONE,bz=wz0+Math.random()*ZONE;
@@ -3719,8 +3719,8 @@ function spawnZone(cx,cz){
       }
     }
 
-    // Yak — high ground and cold zones
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.2){
+    // Yak — highlands only
+    if((zoneCentBiome==='highlands'||zoneCentBiome==='stormpeaks')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.4){
       const nYak=1+~~(Math.random()*3);
       for(let yi=0;yi<nYak;yi++){
         const yx=wx0+Math.random()*ZONE,yz=wz0+Math.random()*ZONE;
@@ -3732,8 +3732,8 @@ function spawnZone(cx,cz){
         scene.add(yak);objects.push(yak);friendlyNPCs.push(yak);
       }
     }
-    // Deer — forest and meadow
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.25){
+    // Deer — forest, jungle, highlands
+    if((bioForest||bioJungle||zoneCentBiome==='highlands')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.38){
       const nDeer=1+~~(Math.random()*4);
       for(let di=0;di<nDeer;di++){
         const dx=wx0+Math.random()*ZONE,dz=wz0+Math.random()*ZONE;
@@ -3745,8 +3745,8 @@ function spawnZone(cx,cz){
         scene.add(deer);objects.push(deer);friendlyNPCs.push(deer);
       }
     }
-    // Ground Snake — forests and warm zones
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
+    // Ground Snake — forest, jungle, swamp
+    if((bioForest||bioJungle||bioSwamp)&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.28){
       const sx=wx0+Math.random()*ZONE,sz=wz0+Math.random()*ZONE;
       if(islandFalloff(sx,sz)>0.05){
         const sn=makeGroundSnakeMesh();sn.scale.setScalar(0.8+Math.random()*0.6);
@@ -3756,8 +3756,8 @@ function spawnZone(cx,cz){
         scene.add(sn);objects.push(sn);friendlyNPCs.push(sn);
       }
     }
-    // Eagle — soars over open land
-    if(dist2>1&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.2){
+    // Eagle — plains, highlands, stormpeaks
+    if(dist2>1&&(bioPlains||zoneCentBiome==='highlands'||zoneCentBiome==='stormpeaks')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.35){
       const ex=wx0+Math.random()*ZONE,ez=wz0+Math.random()*ZONE;
       const eagle=makeEagleMesh();eagle.scale.setScalar(1.2+Math.random()*0.6);
       eagle.position.set(ex,groundY(ex,ez)+18+Math.random()*12,ez);
@@ -3766,8 +3766,8 @@ function spawnZone(cx,cz){
       eagle.userData.baseY=eagle.position.y;eagle.userData.baseX=ex;eagle.userData.baseZ=ez;
       scene.add(eagle);objects.push(eagle);friendlyNPCs.push(eagle);
     }
-    // Bull — grasslands
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.15){
+    // Bull — plains/grasslands only
+    if(bioPlains&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.22){
       const bx=wx0+Math.random()*ZONE,bz=wz0+Math.random()*ZONE;
       if(islandFalloff(bx,bz)>0.05){
         const bull=makeBullMesh();bull.scale.setScalar(1.0+Math.random()*0.3);
@@ -3777,8 +3777,8 @@ function spawnZone(cx,cz){
         scene.add(bull);objects.push(bull);friendlyNPCs.push(bull);
       }
     }
-    // Elephant — forest and plains zones, not too common
-    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.12){
+    // Elephant — jungle and deep forest only
+    if(dist2>3&&(bioJungle||zoneCentBiome==='forest')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.22){
       const ex=wx0+Math.random()*ZONE,ez=wz0+Math.random()*ZONE;
       if(islandFalloff(ex,ez)>0.05){
         const el=makeElephantMesh();el.scale.setScalar(0.9+Math.random()*0.4);
@@ -3788,8 +3788,8 @@ function spawnZone(cx,cz){
         scene.add(el);objects.push(el);friendlyNPCs.push(el);
       }
     }
-    // Armadillo Reptile — scrubland and rocky areas
-    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.16){
+    // Armadillo Reptile — volcanic and rocky/swamp areas
+    if((bioVolcanic||bioSwamp||zoneCentBiome==='highlands')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.28){
       const ax=wx0+Math.random()*ZONE,az=wz0+Math.random()*ZONE;
       if(islandFalloff(ax,az)>0.05){
         const arm=makeArmadilloReptileMesh();arm.scale.setScalar(0.7+Math.random()*0.4);
@@ -3799,8 +3799,8 @@ function spawnZone(cx,cz){
         scene.add(arm);objects.push(arm);friendlyNPCs.push(arm);
       }
     }
-    // Giant Snake — rare, any terrain
-    if(dist2>4&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.08){
+    // Giant Snake — jungle, swamp, shadowvale only
+    if(dist2>4&&(bioJungle||bioSwamp||bioShadow)&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.22){
       const gsx=wx0+Math.random()*ZONE,gsz=wz0+Math.random()*ZONE;
       if(islandFalloff(gsx,gsz)>0.05){
         const gs=makeGiantSnakeMesh();gs.scale.setScalar(1.2+Math.random()*0.5);
@@ -3810,8 +3810,8 @@ function spawnZone(cx,cz){
         scene.add(gs);objects.push(gs);friendlyNPCs.push(gs);
       }
     }
-    // Troll — hills and rocky areas
-    if(dist2>3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.1){
+    // Troll — highlands, volcanic, shadowvale
+    if(dist2>3&&(zoneCentBiome==='highlands'||bioVolcanic||bioShadow)&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.22){
       const tx=wx0+Math.random()*ZONE,tz=wz0+Math.random()*ZONE;
       if(islandFalloff(tx,tz)>0.05){
         const troll=makeTrollMesh();troll.scale.setScalar(1.2+Math.random()*0.5);
@@ -3821,8 +3821,8 @@ function spawnZone(cx,cz){
         scene.add(troll);objects.push(troll);friendlyNPCs.push(troll);
       }
     }
-    // Chimera — rare, open lands
-    if(dist2>5&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.07){
+    // Chimera — volcanic, shadowvale, stormpeaks only (rare dangerous biomes)
+    if(dist2>5&&(bioVolcanic||bioShadow||zoneCentBiome==='stormpeaks')&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
       const cx=wx0+Math.random()*ZONE,cz=wz0+Math.random()*ZONE;
       if(islandFalloff(cx,cz)>0.05){
         const ch=makeChimeraMesh();ch.scale.setScalar(1.1+Math.random()*0.4);

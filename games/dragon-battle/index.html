@@ -11693,7 +11693,7 @@ document.addEventListener('keydown',e=>{
     // 0 = Cycle through army dragons and mount/swap
     if(e.code==='Digit0'&&!dialogOpen&&dragonArmy.length>0&&!isHuman){
       // Pick next non-ghost army dragon
-      const rideable=dragonArmy.filter(a=>!a.isGhost&&!a.isGolem&&a.dtDef);
+      const rideable=dragonArmy.filter(a=>!a.isGhost&&!a.isGolem&&a.dtDef&&a.mesh&&a.mesh.userData.alive!==false);
       if(rideable.length>0){
         // Find next slot after current (tracked by armyRideIdx)
         if(typeof window._armyRideIdx==='undefined')window._armyRideIdx=0;
@@ -11721,6 +11721,8 @@ document.addEventListener('keydown',e=>{
         dmaxFuel=newDtDef.fuel;dfuel=dmaxFuel;
         // Put old dragon mesh back as an army follower (match former player dragon's visual)
         const oldMesh=buildMeshForCreature(oldDtDef,oldMeshType);
+        const oldMaxHp=oldDtDef.hp*10;
+        oldMesh.userData.alive=true;oldMesh.userData.hp=oldMaxHp;oldMesh.userData.maxHp=oldMaxHp;
         oldMesh.position.copy(oldPos);
         oldMesh.position.x+=15;scene.add(oldMesh);
         dragonArmy.push({mesh:oldMesh,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:oldDtDef});

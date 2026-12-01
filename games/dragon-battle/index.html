@@ -1033,8 +1033,25 @@ function buildDragonMesh(dt){
 
 // Pick the correct mesh builder based on creature visual type
 function buildMeshForCreature(dt,meshType){
-  if(meshType==='skyeThorn'||(dt&&dt.id==='skyeThorn'))return makeSkyeThornMesh();
-  if(meshType==='dragos')return makeDragosMesh();
+  const SPECIAL={
+    skyeThorn:makeSkyeThornMesh,
+    dragos:makeDragosMesh,
+    drake:makeDrakeMesh,
+    wyvern:makeWyvernMesh,
+    hydra:makeHydraMesh,
+    blazeBite:makeBlazeBiteMesh,
+    chameleonDragon:makeChameleonDragonMesh,
+    lightningTerror:makeLightningTerrorMesh,
+    roamDragon:makeRoamDragonMesh,
+    crystalDragon:makeCrystalDragonMesh,
+    boneDragon:makeBoneDragonMesh,
+    serpentDragon:makeSerpentDragonMesh,
+    stormDragon:makeStormDragonMesh,
+    coralDragon:makeCoralDragonMesh,
+    fungusDragon:makeFungusDragonMesh,
+  };
+  const key=meshType||(dt&&dt.id)||'';
+  if(SPECIAL[key])return SPECIAL[key]();
   return buildDragonMesh(dt);
 }
 // Enemy dragon (flying)

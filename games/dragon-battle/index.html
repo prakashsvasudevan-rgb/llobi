@@ -4867,7 +4867,7 @@ function makeWolfMesh(){
     const l=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.6,0.26),mD);l.position.set(0,-1.1,0.05);lp.add(l);
     const f=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.14,0.5),mD);f.position.set(0,-1.5,0.12);lp.add(f);return lp;}
   const fL=leg(-1,0.8),fR=leg(1,0.8),bL=leg(-1,-0.7),bR=leg(1,-0.7);
-  g.userData={fL,fR,bL,bR,nk,tg};return g;
+  g.userData={fL,fR,bL,bR,nk,tg,type:'wolf'};return g;
 }
 function makeBearMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -4889,7 +4889,7 @@ function makeBearMesh(){
     const l=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.7,0.6),mD);l.position.set(0,-1.3,0.1);lp.add(l);
     const p=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.22,0.8),mD);p.position.set(0,-1.75,0.15);lp.add(p);return lp;}
   const fL=leg(-1,0.9),fR=leg(1,0.9),bL=leg(-1,-0.8),bR=leg(1,-0.8);
-  g.userData={fL,fR,bL,bR,nk};return g;
+  g.userData={fL,fR,bL,bR,nk,type:'bear'};return g;
 }
 function makeHorseMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -4911,7 +4911,7 @@ function makeHorseMesh(){
     const l=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.9,0.24),mD);l.position.set(0,-1.6,0.1);lp.add(l);
     const h=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.2,0.4),mD);h.position.set(0,-2.1,0.12);lp.add(h);return lp;}
   const fL=leg(-1,1.1),fR=leg(1,1.1),bL=leg(-1,-1.0),bR=leg(1,-1.0);
-  g.userData={fL,fR,bL,bR,nk,tg};return g;
+  g.userData={fL,fR,bL,bR,nk,tg,type:'horse'};return g;
 }
 function makeGriffinMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -4941,7 +4941,7 @@ function makeGriffinMesh(){
     const u=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.9,0.45),mLion);u.position.y=0.5;lp.add(u);
     const l=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.8,0.35),new THREE.MeshLambertMaterial({color:0xaa7722,flatShading:true}));l.position.set(0,-0.4,0.1);lp.add(l);return lp;}
   const fL=frontLeg(-1),fR=frontLeg(1),bL=backLeg(-1),bR=backLeg(1);
-  g.userData={fL,fR,bL,bR,nk,tg};return g;
+  g.userData={fL,fR,bL,bR,nk,tg,type:'griffin'};return g;
 }
 function makeCrocMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -4963,7 +4963,7 @@ function makeCrocMesh(){
     const u=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.7),mD);u.position.set(0,-0.1,0.1);u.rotation.z=sx*0.4;lp.add(u);
     const l=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.25,0.6),mD);l.position.set(sx*0.4,0.0,0.6);l.rotation.z=sx*0.3;lp.add(l);return lp;}
   const fL=leg(-1,1.5),fR=leg(1,1.5),bL=leg(-1,-1.0),bR=leg(1,-1.0);
-  g.userData={fL,fR,bL,bR,nk};return g;
+  g.userData={fL,fR,bL,bR,nk,type:'crocodile'};return g;
 }
 function makeCoastalLeviathanMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -15788,7 +15788,7 @@ const CREATURE_COL={wolf:'#ff9955',bear:'#997744',horse:'#ffcc44',griffin:'#cc77
   crocodile:'#44cc55',eagle:'#aabbff',elephant:'#aabbaa',deer:'#ddaa66',
   yak:'#bbaa88',troll:'#cc5544',chimera:'#ff44cc',groundSnake:'#88cc44',
   mountainGoat:'#ddddaa',sheep:'#eeeedd',buffalo:'#886633',bull:'#cc6633',
-  plesiosaur:'#44aacc',shark:'#5577aa',
+  plesiosaur:'#44aacc',shark:'#5577aa',boar:'#996633',
 };
 function drawIslandOnMap(ctx,W,H,toMx,toMz){
   // Ocean background

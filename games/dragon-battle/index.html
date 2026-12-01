@@ -1031,6 +1031,12 @@ function buildDragonMesh(dt){
   return g;
 }
 
+// Pick the correct mesh builder based on creature visual type
+function buildMeshForCreature(dt,meshType){
+  if(meshType==='skyeThorn'||(dt&&dt.id==='skyeThorn'))return makeSkyeThornMesh();
+  if(meshType==='dragos')return makeDragosMesh();
+  return buildDragonMesh(dt);
+}
 // Enemy dragon (flying)
 function makeEnemyDragonMesh(){
   const g=new THREE.Group();
@@ -11685,23 +11691,22 @@ document.addEventListener('keydown',e=>{
         if(tIdx>=0)dragonArmy.splice(tIdx,1);
         // Add old dragon as army member
         const oldDtDef=dtype;
+        const oldMeshType=dragonMesh.userData.type||'';
         scene.remove(dragonMesh);
-        dragonMesh=(newDtDef&&newDtDef.id==='skyeThorn')?makeSkyeThornMesh():buildDragonMesh(newDtDef);
-        dragonMesh.position.copy(target.mesh.position);
+        // Reuse target's existing mesh (already has the right visual model)
+        dragonMesh=target.mesh;
         dragonMesh.position.y=Math.max(dragonMesh.position.y,oldPos.y);
-        scene.add(dragonMesh);
+        // (target.mesh already in scene — no scene.add needed)
         riderMesh=buildRiderOnDragon(newDtDef);
         dragonMesh.add(riderMesh);
         dtype=newDtDef;
         dmaxHp=newDtDef.hp*10;dhp=Math.round(dmaxHp*hpRatio);
         dmaxFuel=newDtDef.fuel;dfuel=dmaxFuel;
-        // Put old dragon mesh back as an army follower
-        const oldMesh=(oldDtDef&&oldDtDef.id==='skyeThorn')?makeSkyeThornMesh():buildDragonMesh(oldDtDef);
+        // Put old dragon mesh back as an army follower (match former player dragon's visual)
+        const oldMesh=buildMeshForCreature(oldDtDef,oldMeshType);
         oldMesh.position.copy(oldPos);
         oldMesh.position.x+=15;scene.add(oldMesh);
         dragonArmy.push({mesh:oldMesh,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:oldDtDef});
-        // Remove the target's old mesh
-        scene.remove(target.mesh);
         abilityCooldown={attack:0,heal:0,ice:0,fire:0,soul:0,earth:0,bite:0,power:0,pBite:0,pTail:0,pRoar:0};
         floatWorld(dragonMesh.position.clone().add(new THREE.Vector3(0,15,0)),'🐉 NOW RIDING: '+newDtDef.name,'#44ffcc');
       }

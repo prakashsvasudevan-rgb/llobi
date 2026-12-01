@@ -254,7 +254,7 @@ canvas{display:block;width:100%;height:100%;position:relative;z-index:0}
     [7] 🐉 Army → You &nbsp;[4] Dragon Mtn &nbsp;[5] 🏙 City<br>
     [F] 🔥 Fire &nbsp;[X] ❄ Ice &nbsp;[P] ☠ Poison<br>
     [H] 💚 Heal &nbsp;[`] Find Blane<br>
-    <span style="color:#88ffcc">[?] Full Help Guide</span> &nbsp;<span style="color:#ddbb44">[B] 📖 Bestiary</span>
+    <span style="color:#88ffcc">[?] Full Help Guide</span> &nbsp;<span style="color:#ddbb44">[B] 📖 Bestiary</span> &nbsp;<span style="color:#44ffcc">[0] Swap Dragon</span>
   </div>
 
   <!-- Bestiary overlay (B key) -->
@@ -11637,6 +11637,45 @@ document.addEventListener('keydown',e=>{
           const bc=document.getElementById('bestiary-content');
           if(bc&&!bc._filled){bc._filled=true;bc.innerHTML=BESTIARY_HTML;}
         }
+      }
+    }
+    // 0 = Cycle through army dragons and mount/swap
+    if(e.code==='Digit0'&&!dialogOpen&&dragonArmy.length>0&&!isHuman){
+      // Pick next non-ghost army dragon
+      const rideable=dragonArmy.filter(a=>!a.isGhost&&!a.isGolem&&a.dtDef);
+      if(rideable.length>0){
+        // Find next slot after current (tracked by armyRideIdx)
+        if(typeof window._armyRideIdx==='undefined')window._armyRideIdx=0;
+        window._armyRideIdx=(window._armyRideIdx+1)%rideable.length;
+        const target=rideable[window._armyRideIdx];
+        const oldPos=dragonMesh.position.clone();
+        const hpRatio=dhp/dmaxHp;
+        // Swap: put current dragon back as a following army member
+        const newDtDef=target.dtDef;
+        // Remove target from army
+        const tIdx=dragonArmy.indexOf(target);
+        if(tIdx>=0)dragonArmy.splice(tIdx,1);
+        // Add old dragon as army member
+        const oldDtDef=dtype;
+        scene.remove(dragonMesh);
+        dragonMesh=buildDragonMesh(newDtDef);
+        dragonMesh.position.copy(target.mesh.position);
+        dragonMesh.position.y=Math.max(dragonMesh.position.y,oldPos.y);
+        scene.add(dragonMesh);
+        riderMesh=buildRiderOnDragon(newDtDef);
+        dragonMesh.add(riderMesh);
+        dtype=newDtDef;
+        dmaxHp=newDtDef.hp*10;dhp=Math.round(dmaxHp*hpRatio);
+        dmaxFuel=newDtDef.fuel;dfuel=dmaxFuel;
+        // Put old dragon mesh back as an army follower
+        const oldMesh=buildDragonMesh(oldDtDef);
+        oldMesh.position.copy(oldPos);
+        oldMesh.position.x+=15;scene.add(oldMesh);
+        dragonArmy.push({mesh:oldMesh,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:oldDtDef});
+        // Remove the target's old mesh
+        scene.remove(target.mesh);
+        abilityCooldown={attack:0,heal:0,ice:0,fire:0,soul:0,earth:0,bite:0,power:0,pBite:0,pTail:0,pRoar:0};
+        floatWorld(dragonMesh.position.clone().add(new THREE.Vector3(0,15,0)),'🐉 NOW RIDING: '+newDtDef.name,'#44ffcc');
       }
     }
     // ? = Help overlay

@@ -1353,86 +1353,113 @@ function makeBlazeBiteMesh(){
   g.userData={type:'blazeBite',roamAngle:Math.random()*Math.PI*2,roamR:60+Math.random()*70,baseX:0,baseZ:0,baseY:4+Math.random()*8};
   return g;
 }
-// ── Skie Thorn ─── Deadly Nadder (Stormfly): blue body, gold wings, front claws, crown spines ──
+// ── Skie Thorn ─── Deadly Nadder (Stormfly): bigger, more detailed, animated wings ──
 function makeSkyeThornMesh(){
   const g=new THREE.Group();
-  const mBody=mat(0x6a2288,{flatShading:true});   // deep purple body — different from Stormfly blue
-  const mSpike=mat(0x44ddff,{flatShading:true});  // electric cyan spines
-  const mWingMat=mat(0x992244,{flatShading:true,transparent:true,opacity:0.9,side:THREE.DoubleSide}); // dark crimson wings
-  const mBelly=mat(0xddbbee,{flatShading:true});  // light lavender belly
-  const mTeeth=mat(0xffffff,{flatShading:true});
-  // Compact body
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.82,1.1,2.6,8),mBody);body.rotation.set(Math.PI/2,0,0);g.add(body);
-  // Light belly
-  const belly=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.75,2.4,8),mBelly);belly.rotation.set(Math.PI/2,0,0);belly.position.set(0,-0.3,0);belly.scale.set(0.6,1,1);g.add(belly);
-  // Back gold spines scattered all over body — Nadder has spines everywhere
-  for(let i=0;i<10;i++){
-    const a=i/10*Math.PI*2;const bz=-1.1+Math.random()*2.2;
-    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.07+i%3*0.02,0.5+Math.sin(i)*0.4,4),mSpike);
-    sp.position.set(Math.cos(a)*0.9,Math.sin(a)*0.85,bz);sp.rotation.set(Math.cos(a)*1.2,0,Math.sin(a)*1.2);g.add(sp);
-  }
-  // Top-of-body ridge spines
-  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.07+i%2*0.03,0.5+i*0.06,4),mSpike);sp.position.set(0,0.88+i*0.03,0.9-i*0.33);g.add(sp);}
-  // LONG graceful neck
-  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.82,2.3,8),mBody);neck.position.set(0,0.9,2.2);neck.rotation.set(Math.PI/2-0.5,0,0);g.add(neck);
-  // Neck spines
-  for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.44+i%2*0.2,4),mSpike);sp.position.set(0,1.65+i*0.17,2.85+i*0.32);g.add(sp);}
-  // HEAD — slightly rounded top, narrow snout
-  const skullBase=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.58,1.4,6),mBody);skullBase.position.set(0,2.0,4.0);skullBase.rotation.set(Math.PI/2,0,0);g.add(skullBase);
-  const headTop=new THREE.Mesh(new THREE.SphereGeometry(0.5,7,6),mBody);headTop.scale.set(0.65,0.75,1.1);headTop.position.set(0,2.3,3.9);g.add(headTop);
-  const snout=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.95,5),mBody);snout.position.set(0,1.9,4.85);snout.rotation.set(Math.PI/2,0,0);g.add(snout);
-  // TRICERATOPS FRILL — large bony fan shield behind the head
+  const mBody=mat(0x6a2288,{flatShading:true});
+  const mSpike=mat(0x44ddff,{flatShading:true});
+  const mWingMat=mat(0xaa2255,{flatShading:true,transparent:true,opacity:0.88,side:THREE.DoubleSide});
+  const mBelly=mat(0xeeccff,{flatShading:true});
   const mFrill=mat(0x551166,{flatShading:true});
-  const frillDisc=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,0.14,14),mFrill);
-  frillDisc.position.set(0,2.5,3.1);frillDisc.rotation.set(0,0,Math.PI/2);g.add(frillDisc);
-  // Frill edge bumps — ring of small knobs around the frill rim
-  for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;const fb=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mFrill);fb.position.set(Math.cos(a)*1.55,2.5+Math.sin(a)*1.55,3.1);g.add(fb);}
-  // Frill spines — taller ones along top arc
-  for(let i=0;i<5;i++){const a=(i/4)*Math.PI-Math.PI*0.1;if(Math.sin(a)>0){const fs=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.5+Math.sin(a)*0.4,4),mSpike);fs.position.set(Math.cos(a)*1.5,2.5+Math.sin(a)*1.5,3.05);fs.rotation.set(0,0,-a+Math.PI/2);g.add(fs);}}
-  // 2 brow horns — Triceratops style, one above each eye
-  for(const s of[-1,1]){const bh=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.7,5),mSpike);bh.position.set(s*0.38,2.68,3.95);bh.rotation.set(-0.4,s*0.2,0);g.add(bh);}
-  // 1 smaller nose horn
-  const nh=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.5,5),mSpike);nh.position.set(0,2.12,4.65);nh.rotation.set(-0.5,0,0);g.add(nh);
-  // GOLD CROWN SPINES — mohawk row on top of head
-  for(let i=0;i<6;i++){const hs=new THREE.Mesh(new THREE.ConeGeometry(0.08+i%2*0.03,0.55+i*0.09,4),mSpike);hs.position.set(0,2.72-i*0.07,4.05-i*0.22);g.add(hs);}
-  // Eyes — wide-set
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.2,5,4),matBasic(0x44ddff));e.position.set(s*0.42,2.28,3.85);g.add(e);}
-  // Wide-open jaw showing teeth all around like Stormfly
-  const upperJ=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.5,0.4,8),mat(0x0d3355,{flatShading:true}));upperJ.position.set(0,2.0,4.9);g.add(upperJ);
-  const lowerJ=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.46,0.4,8),mat(0x0a2840,{flatShading:true}));lowerJ.position.set(0,1.6,4.92);g.add(lowerJ);
-  for(let t=0;t<8;t++){const a=t/8*Math.PI*2;const tk=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.4,4),mTeeth);tk.position.set(Math.cos(a)*0.42,2.0+Math.sin(a)*0.3,5.1);tk.rotation.set(Math.atan2(Math.sin(a),0.5),0,0);g.add(tk);}
-  // Front claws — Stormfly has small front claws reaching forward
+  const mTeeth=mat(0xffffff,{flatShading:true});
+  const mGold=new THREE.MeshBasicMaterial({color:0x44ddff});
+
+  // ── BODY — larger, broader ────────────────────────────────────────────────
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.5,3.6,10),mBody);body.rotation.set(Math.PI/2,0,0);g.add(body);
+  const belly=new THREE.Mesh(new THREE.CylinderGeometry(0.65,1.0,3.3,10),mBelly);belly.rotation.set(Math.PI/2,0,0);belly.position.set(0,-0.45,0);belly.scale.set(0.55,1,1);g.add(belly);
+  // Scattered body spines
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2;const bz=-1.6+i%7*0.5;
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.08+i%3*0.03,0.65+Math.sin(i)*0.5,4),mSpike);
+    sp.position.set(Math.cos(a)*1.15,Math.sin(a)*1.1,bz);sp.rotation.set(Math.cos(a)*1.2,0,Math.sin(a)*1.2);g.add(sp);
+  }
+  // Top ridge spines
+  for(let i=0;i<8;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.08+i%2*0.04,0.6+i*0.07,4),mSpike);sp.position.set(0,1.15+i*0.04,1.3-i*0.44);g.add(sp);}
+  // Shoulder armour plates
+  for(const s of[-1,1]){const sh=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.35,1.5),mat(0x552277,{flatShading:true}));sh.position.set(s*1.2,0.6,0.2);sh.rotation.set(0,0,s*0.3);g.add(sh);}
+
+  // ── NECK — long, articulated ──────────────────────────────────────────────
+  const nkG=new THREE.Group();nkG.position.set(0,1.2,2.6);g.add(nkG);
+  const neck1=new THREE.Mesh(new THREE.CylinderGeometry(0.52,1.1,2.8,9),mBody);neck1.position.set(0,0,0);neck1.rotation.set(Math.PI/2-0.5,0,0);nkG.add(neck1);
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.5+i%2*0.25,4),mSpike);sp.position.set(0,0.9+i*0.22,0.4+i*0.42);sp.rotation.x=-0.3;nkG.add(sp);}
+
+  // ── HEAD ──────────────────────────────────────────────────────────────────
+  const hG=new THREE.Group();hG.position.set(0,0,2.6);nkG.add(hG);
+  const skull=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.75,1.9,7),mBody);skull.rotation.set(Math.PI/2,0,0);skull.position.set(0,0.5,0.4);hG.add(skull);
+  const headTop=new THREE.Mesh(new THREE.SphereGeometry(0.65,8,7),mBody);headTop.scale.set(0.7,0.8,1.2);headTop.position.set(0,0.75,0.3);hG.add(headTop);
+  const snout=new THREE.Mesh(new THREE.ConeGeometry(0.28,1.2,5),mBody);snout.position.set(0,0.4,1.4);snout.rotation.set(Math.PI/2,0,0);hG.add(snout);
+  // Eyes
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.26,6,5),mGold);e.position.set(s*0.56,0.65,0.95);hG.add(e);}
+  // Brow horns
+  for(const s of[-1,1]){const bh=new THREE.Mesh(new THREE.ConeGeometry(0.12,1.0,5),mSpike);bh.position.set(s*0.5,1.1,0.9);bh.rotation.set(-0.5,s*0.22,0);hG.add(bh);}
+  // Nose horn
+  const nh=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.7,5),mSpike);nh.position.set(0,0.5,1.75);nh.rotation.set(-0.5,0,0);hG.add(nh);
+  // Crown mohawk
+  for(let i=0;i<8;i++){const hs=new THREE.Mesh(new THREE.ConeGeometry(0.09+i%2*0.04,0.65+i*0.1,4),mSpike);hs.position.set(0,1.1-i*0.08,0.8-i*0.25);hG.add(hs);}
+  // TRICERATOPS FRILL
+  const frillDisc=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.0,0.17,16),mFrill);frillDisc.position.set(0,0.6,-0.5);frillDisc.rotation.set(0,0,Math.PI/2);hG.add(frillDisc);
+  for(let i=0;i<13;i++){const a=(i/13)*Math.PI*2;const fb=new THREE.Mesh(new THREE.SphereGeometry(0.16,5,4),mFrill);fb.position.set(Math.cos(a)*1.95,0.6+Math.sin(a)*1.95,-0.5);hG.add(fb);}
+  for(let i=0;i<6;i++){const a=(i/5)*Math.PI-Math.PI*0.08;if(Math.sin(a)>0){const fs=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.65+Math.sin(a)*0.5,4),mSpike);fs.position.set(Math.cos(a)*1.9,0.6+Math.sin(a)*1.9,-0.5);fs.rotation.set(0,0,-a+Math.PI/2);hG.add(fs);}}
+  // Jaw
+  const jawG=new THREE.Group();jawG.position.set(0,0.3,1.3);hG.add(jawG);
+  const lowerJ=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.58,0.5,8),mat(0x0a2840,{flatShading:true}));lowerJ.position.set(0,-0.1,0.3);jawG.add(lowerJ);
+  for(let t=0;t<10;t++){const a=t/10*Math.PI*2;const tk=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.45,4),mTeeth);tk.position.set(Math.cos(a)*0.5,-0.1+Math.sin(a)*0.3,0.55);tk.rotation.set(Math.atan2(Math.sin(a),0.5),0,0);jawG.add(tk);}
+
+  // ── FRONT CLAWS ───────────────────────────────────────────────────────────
   for(const s of[-1,1]){
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.22,1.0,6),mBody);arm.position.set(s*0.75,0.1,1.5);arm.rotation.set(0.5,0,s*0.4);g.add(arm);
-    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.4,4),mSpike);cl.position.set(s*(0.75+c*0.1),-0.65+c*0.08,2.1);cl.rotation.set(0.6,0,s*0.3);g.add(cl);}
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.28,1.3,7),mBody);arm.position.set(s*1.0,0.1,2.0);arm.rotation.set(0.6,0,s*0.4);g.add(arm);
+    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.5,4),mSpike);cl.position.set(s*(1.05+c*0.12),-0.85+c*0.1,2.7);cl.rotation.set(0.7,0,s*0.3);g.add(cl);}
   }
-  // 2 hind legs — main stance legs
+
+  // ── HIND LEGS — big pivot groups ─────────────────────────────────────────
+  const legPairs=[];
   for(const s of[-1,1]){
-    const thigh=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.44,1.4,6),mBody);thigh.position.set(s*0.86,-1.0,-0.3);thigh.rotation.set(0,0,s*0.18);g.add(thigh);
-    const shin=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.3,1.2,6),mBody);shin.position.set(s*0.86,-2.4,0.2);g.add(shin);
-    const foot=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.26,0.85),mBody);foot.position.set(s*0.86,-3.1,0.5);g.add(foot);
-    // Leg spines — Nadder has spines on legs too
-    for(let c=0;c<2;c++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.35,4),mSpike);sp.position.set(s*(0.86+(c-0.5)*0.15),-2.0+c*0.3,0.1+c*0.1);g.add(sp);}
-    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.5,4),mSpike);cl.position.set(s*0.86+((c-1)*0.2),-3.4,0.9);cl.rotation.x=0.4;g.add(cl);}
+    const lp=new THREE.Group();lp.position.set(s*1.1,-0.5,-0.5);g.add(lp);
+    const thigh=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.56,1.8,7),mBody);thigh.position.set(0,-1.0,0);thigh.rotation.set(0,0,s*0.18);lp.add(thigh);
+    const shin=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.38,1.6,7),mBody);shin.position.set(0,-2.8,0.3);lp.add(shin);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.32,1.1),mBody);foot.position.set(0,-3.9,0.6);lp.add(foot);
+    for(let c=0;c<2;c++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.44,4),mSpike);sp.position.set(s*0.1,-2.4+c*0.4,0.1+c*0.1);lp.add(sp);}
+    for(let c=0;c<3;c++){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.6,4),mSpike);cl.position.set((c-1)*0.22,-4.3,1.1);cl.rotation.x=0.4;lp.add(cl);}
+    legPairs.push(lp);
   }
-  // GOLDEN AMBER WINGS — Stormfly's wings are amber/gold colored
-  const lWingGeo=new THREE.BufferGeometry();
-  const lwv=new Float32Array([0,0,0,-1.8,0.5,-0.3,-3.8,0.1,1.8, 0,0,0,-3.8,0.1,1.8,-5.2,-0.6,5.2, 0,0,0,-5.2,-0.6,5.2,-2.1,-0.3,-2.3, -1.8,0.5,-0.3,-3.8,0.1,1.8,-5.2,-0.6,5.2]);
-  lWingGeo.setAttribute('position',new THREE.BufferAttribute(lwv,3));lWingGeo.computeVertexNormals();
-  const lw=new THREE.Mesh(lWingGeo,mWingMat);lw.position.set(-1.0,0.65,0.3);g.add(lw);
-  const rWingGeo=new THREE.BufferGeometry();
-  const rwv=new Float32Array([0,0,0,1.8,0.5,-0.3,3.8,0.1,1.8, 0,0,0,3.8,0.1,1.8,5.2,-0.6,5.2, 0,0,0,5.2,-0.6,5.2,2.1,-0.3,-2.3, 1.8,0.5,-0.3,3.8,0.1,1.8,5.2,-0.6,5.2]);
-  rWingGeo.setAttribute('position',new THREE.BufferAttribute(rwv,3));rWingGeo.computeVertexNormals();
-  const rw=new THREE.Mesh(rWingGeo,mWingMat);rw.position.set(1.0,0.65,0.3);g.add(rw);
-  // Jagged gold spines along wing leading edge — Nadder has spined wings
-  for(let i=0;i<5;i++){for(const s of[-1,1]){const ws=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.65,4),mSpike);ws.position.set(s*(1.25+i*0.76),0.76+i*0.07,-0.1+i*0.5);ws.rotation.z=s*0.5;g.add(ws);}}
-  // Long spiked tail
-  for(let i=0;i<9;i++){
-    const ts=new THREE.Mesh(new THREE.CylinderGeometry(0.3-i*0.022,0.4-i*0.018,1.0,7),mBody);ts.position.set(0,-i*0.06,-2.0-i*1.0);ts.rotation.set(Math.PI/2,0,0);g.add(ts);
-    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.58+i%2*0.3,4),mSpike);sp.position.set(0,0.44,-2.0-i*1.0);g.add(sp);
+
+  // ── WINGS — pivot groups for wing-flap animation ──────────────────────────
+  function makeSTWing(flip){
+    const f=flip?-1:1;
+    const wg=new THREE.Group();
+    // 4-panel wing: spar + 3 membranes staggered in z
+    const spar=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,8.5),mat(0x44006a,{flatShading:true}));spar.position.set(f*2.8,0.2,-1.0);spar.rotation.set(0,0,f*0.14);wg.add(spar);
+    // panel 1 — inner
+    const p1v=new Float32Array([0,0,0, f*2.5,0.3,-0.4, f*5.0,-0.1,2.5,  0,0,0, f*5.0,-0.1,2.5, f*1.8,-0.1,-2.0]);
+    const p1g=new THREE.BufferGeometry();p1g.setAttribute('position',new THREE.BufferAttribute(p1v,3));p1g.computeVertexNormals();
+    wg.add(new THREE.Mesh(p1g,mWingMat));
+    // panel 2 — mid
+    const p2v=new Float32Array([f*2.5,0.3,-0.4, f*5.0,-0.1,2.5, f*7.5,-0.5,5.5,  f*2.5,0.3,-0.4, f*7.5,-0.5,5.5, f*4.5,-0.1,-0.2]);
+    const p2g=new THREE.BufferGeometry();p2g.setAttribute('position',new THREE.BufferAttribute(p2v,3));p2g.computeVertexNormals();
+    wg.add(new THREE.Mesh(p2g,mWingMat));
+    // panel 3 — outer
+    const p3v=new Float32Array([f*5.0,-0.1,2.5, f*7.5,-0.5,5.5, f*9.5,-0.9,7.0,  f*5.0,-0.1,2.5, f*9.5,-0.9,7.0, f*6.5,-0.5,1.0]);
+    const p3g=new THREE.BufferGeometry();p3g.setAttribute('position',new THREE.BufferAttribute(p3v,3));p3g.computeVertexNormals();
+    wg.add(new THREE.Mesh(p3g,mWingMat));
+    // leading-edge spines
+    for(let i=0;i<7;i++){
+      const ws=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.75+i%2*0.4,4),mSpike);
+      ws.position.set(f*(1.3+i*1.2),0.5+i*0.04,-0.2+i*0.7);ws.rotation.z=f*0.55;wg.add(ws);
+    }
+    return wg;
   }
-  for(let i=0;i<4;i++){const a=i/4*Math.PI-Math.PI/2;const ts=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.9,4),mSpike);ts.position.set(Math.cos(a)*0.28,Math.sin(a)*0.28,-11.2);ts.rotation.set(a,0,0);g.add(ts);}
-  g.userData={lwp:lw,rwp:rw,type:'skyeThorn',roamAngle:Math.random()*Math.PI*2,roamR:70+Math.random()*80,baseX:0,baseZ:0,baseY:30+Math.random()*25};
+  const lwp=new THREE.Group();lwp.position.set(-1.1,1.0,0.0);g.add(lwp);lwp.add(makeSTWing(false));
+  const rwp=new THREE.Group();rwp.position.set( 1.1,1.0,0.0);g.add(rwp);rwp.add(makeSTWing(true));
+
+  // ── TAIL — long spiked ────────────────────────────────────────────────────
+  for(let i=0;i<11;i++){
+    const ts=new THREE.Mesh(new THREE.CylinderGeometry(0.38-i*0.028,0.52-i*0.022,1.3,8),mBody);ts.position.set(0,-i*0.08,-2.8-i*1.3);ts.rotation.set(Math.PI/2,0,0);g.add(ts);
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.75+i%2*0.4,4),mSpike);sp.position.set(0,0.6,-2.8-i*1.3);g.add(sp);
+    if(i%2===0){const ss=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.5,4),mSpike);ss.position.set(0,-0.5,-2.8-i*1.3);ss.rotation.x=Math.PI;g.add(ss);}
+  }
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const ts=new THREE.Mesh(new THREE.ConeGeometry(0.07,1.1,4),mSpike);ts.position.set(Math.cos(a)*0.38,Math.sin(a)*0.38,-17.0);ts.rotation.set(a,0,0);g.add(ts);}
+
+  g.userData={lwp,rwp,nkG,hG,jawG,fL:legPairs[0],fR:legPairs[1],type:'skyeThorn',roamAngle:Math.random()*Math.PI*2,roamR:80+Math.random()*90,baseX:0,baseZ:0,baseY:35+Math.random()*30};
   return g;
 }
 // ── Chameleon Dragon ─── Changewing: huge wings, tiny body, long spiny whip tail ─
@@ -4437,7 +4464,29 @@ function makeHydraMesh(){
     finGeo.setAttribute('position',new THREE.BufferAttribute(fv,3));finGeo.computeVertexNormals();
     const fin=new THREE.Mesh(finGeo,mFin);fin.position.set(nx+(h-1)*0.4,5.5,nz+2.5);g.add(fin);
   }
-  g.userData={type:'hydra',isHydra:true};
+  // Wings — large leathery pair, swept back
+  const mWing=new THREE.MeshLambertMaterial({color:0x1a5522,flatShading:true,side:THREE.DoubleSide});
+  function hydraWing(flip){
+    const f=flip?-1:1;
+    const wg=new THREE.Group();
+    // main spar
+    const spar=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.3,5.5),mBe);spar.position.set(f*1.6,0.1,-0.5);spar.rotation.set(0,0,f*0.18);wg.add(spar);
+    // membrane panels (3 boxy panels getting shorter toward tip)
+    const panels=[[4.0,0.15,2.4,f*2.6,-0.1,0.3],[3.2,0.12,2.0,f*5.5,-0.3,0.8],[2.2,0.1,1.5,f*8.0,-0.5,1.5]];
+    panels.forEach(([w,h,d,px,py,pz])=>{
+      const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mWing);
+      p.position.set(px,py,pz);p.rotation.set(0,0,f*0.1);wg.add(p);
+    });
+    // finger spars
+    for(let fi=0;fi<3;fi++){
+      const fp=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,3.0+fi*0.3),mBe);
+      fp.position.set(f*(3.5+fi*2.0),-0.3+fi*0.1,fi*0.4);fp.rotation.set(0,0,f*0.08);wg.add(fp);
+    }
+    return wg;
+  }
+  const lwH=hydraWing(false);lwH.position.set(-1.5,4.5,0);g.add(lwH);
+  const rwH=hydraWing(true);rwH.position.set(1.5,4.5,0);g.add(rwH);
+  g.userData={type:'hydra',isHydra:true,lwH,rwH};
   return g;
 }
 function makeWyvernMesh(){
@@ -5059,9 +5108,21 @@ function makeDragosMesh(){
   // Horns
   const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hL.position.set(-0.9,8.2,6.0);hL.rotation.set(0.4,0,0.3);g.add(hL);
   const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hR.position.set(0.9,8.2,6.0);hR.rotation.set(0.4,0,-0.3);g.add(hR);
-  // No wings — just stumps
-  const wStL=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStL.position.set(-2.8,5,1.5);wStL.rotation.z=0.3;g.add(wStL);
-  const wStR=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.2),mA);wStR.position.set(2.8,5,1.5);wStR.rotation.z=-0.3;g.add(wStR);
+  // 2 pairs of small vestigial wings (can't carry this bulk, but try anyway)
+  const mWd=new THREE.MeshLambertMaterial({color:0x2a1100,flatShading:true,side:THREE.DoubleSide});
+  function dragosMiniWing(flip,fwdZ){
+    const f=flip?-1:1;const wg=new THREE.Group();
+    const spar=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,2.8),mA);spar.position.set(f*0.9,0,-0.2);spar.rotation.set(0,0,f*0.22);wg.add(spar);
+    const mem1=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,1.4),mWd);mem1.position.set(f*1.4,0.08,0.1);mem1.rotation.set(0,0,f*0.12);wg.add(mem1);
+    const mem2=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.1,1.1),mWd);mem2.position.set(f*2.8,0,0.5);mem2.rotation.set(0,0,f*0.18);wg.add(mem2);
+    for(let fi=0;fi<2;fi++){const fp=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,1.5),mA);fp.position.set(f*(2.0+fi*1.2),0.1,fi*0.2);wg.add(fp);}
+    wg.position.set(f*2.6,5.2,fwdZ);wg.rotation.set(0,0,f*0.15);return wg;
+  }
+  // Front pair (z=2) and rear pair (z=-1.5)
+  const wf1=dragosMiniWing(false,2.0);g.add(wf1);
+  const wf2=dragosMiniWing(true,2.0);g.add(wf2);
+  const wr1=dragosMiniWing(false,-1.5);g.add(wr1);
+  const wr2=dragosMiniWing(true,-1.5);g.add(wr2);
   // Thick legs
   for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(1.4,3.0,1.4),mD);leg.position.set(i<2?-1.9:1.9,1.5,i%2===0?2.5:-2.0);g.add(leg);}
   // Spikes on back
@@ -14158,7 +14219,7 @@ function update(ts){
         }
         rd.userData.wingAngle+=dt*4;
         const wa2=Math.sin(rd.userData.wingAngle)*.5;
-        rd.userData.lwp.rotation.z=wa2;rd.userData.rwp.rotation.z=-wa2;
+        if(rd.userData.lwp&&rd.userData.rwp){rd.userData.lwp.rotation.z=wa2;rd.userData.rwp.rotation.z=-wa2;}
         continue;
       }
       rd.userData.roamAngle+=dt*0.25;
@@ -14172,7 +14233,14 @@ function update(ts){
       // Wing flap
       rd.userData.wingAngle+=dt*4;
       const wa=Math.sin(rd.userData.wingAngle)*.5;
-      rd.userData.lwp.rotation.z=wa;rd.userData.rwp.rotation.z=-wa;
+      if(rd.userData.lwp&&rd.userData.rwp){
+        rd.userData.lwp.rotation.z=wa;rd.userData.rwp.rotation.z=-wa;
+        // Skie Thorn: also bob neck and sway head for life
+        if(rd.userData.type==='skyeThorn'&&rd.userData.nkG&&rd.userData.hG){
+          rd.userData.nkG.rotation.y=Math.sin(rd.userData.wingAngle*0.4)*0.18;
+          rd.userData.hG.rotation.y=Math.sin(rd.userData.wingAngle*0.35)*0.25;
+        }
+      }
     }
 
     // ── DRAGON ARMY AI ───────────────────────────────────────────────────────
@@ -15020,6 +15088,18 @@ function update(ts){
         obj.position.x+=dx/d*1.5*dt;obj.position.z+=dz/d*1.5*dt;
         obj.position.y=groundY(obj.position.x,obj.position.z)+0.1;
         obj.rotation.y=Math.atan2(dx,dz);
+      }
+    }
+
+    // ── HYDRA WING FLAP + DRAGOS MINI-WING IDLE ──────────────────────────────
+    for(const obj of friendlyNPCs){
+      const ud=obj.userData;
+      if(ud.isHydra&&ud.lwH&&ud.rwH){
+        const wa=Math.sin(frame*0.045)*0.28;
+        ud.lwH.rotation.z= wa-0.15;
+        ud.rwH.rotation.z=-wa+0.15;
+        ud.lwH.rotation.x= Math.sin(frame*0.045+0.5)*0.07;
+        ud.rwH.rotation.x=-Math.sin(frame*0.045+0.5)*0.07;
       }
     }
 

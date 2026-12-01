@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blade Masters</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0a0612;overflow:hidden;font-family:'Segoe UI',sans-serif;user-select:none;}
+#c{display:block;}
+#hud{position:fixed;top:0;left:0;right:0;pointer-events:none;padding:12px 16px;display:none;}
+#hud-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.hbar{height:18px;border-radius:9px;border:2px solid rgba(255,255,255,0.18);overflow:hidden;min-width:120px;}
+#hpbar{background:#1a0a0a;width:200px;}
+#hpfill{height:100%;background:linear-gradient(90deg,#cc2222,#ff4444);transition:width 0.1s;}
+#fuelbar{background:#0a0a1a;width:140px;}
+#fuelfill{height:100%;background:linear-gradient(90deg,#2244cc,#44aaff);transition:width 0.1s;}
+.stat{color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 4px #000;white-space:nowrap;}
+#wave-banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;font-weight:900;color:#ffee44;text-shadow:0 0 30px #ff8800,0 2px 8px #000;pointer-events:none;display:none;z-index:50;}
+#shop-panel{position:fixed;inset:0;background:rgba(5,2,15,0.94);z-index:100;display:none;overflow-y:auto;}
+#shop-inner{max-width:700px;margin:30px auto;padding:20px;}
+#shop-inner h2{color:#ffee44;font-size:28px;text-align:center;margin-bottom:6px;text-shadow:0 0 20px #ff8800;}
+#shop-inner .sub{color:#aaa;text-align:center;font-size:14px;margin-bottom:20px;}
+#shop-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+.shop-item{background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.12);border-radius:10px;padding:14px;cursor:pointer;transition:all .15s;}
+.shop-item:hover:not(.disabled){border-color:#ffee44;background:rgba(255,238,68,0.08);}
+.shop-item.disabled{opacity:0.4;cursor:default;}
+.shop-item .icon{font-size:32px;margin-bottom:6px;}
+.shop-item .name{color:#fff;font-weight:700;font-size:14px;margin-bottom:3px;}
+.shop-item .desc{color:#aaa;font-size:12px;margin-bottom:8px;line-height:1.4;}
+.shop-item .cost{color:#ffdd44;font-size:13px;font-weight:700;}
+.shop-item .owned{color:#44ff88;font-size:12px;}
+#shop-gold{text-align:center;font-size:20px;color:#ffdd44;font-weight:700;margin-bottom:16px;}
+#shop-close{display:block;margin:20px auto 0;padding:12px 40px;background:#ffee44;color:#111;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;}
+#shop-close:hover{background:#fff;}
+#title-screen{position:fixed;inset:0;background:#0a0612;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+#title-screen h1{font-size:72px;font-weight:900;color:#ffee44;text-shadow:0 0 40px #ff8800,0 4px 12px #000;letter-spacing:4px;}
+#title-screen .sub2{color:#cc88ff;font-size:18px;text-shadow:0 0 10px #8800ff;}
+#start-btn{padding:16px 56px;font-size:22px;font-weight:700;background:linear-gradient(135deg,#ff8800,#ffee44);color:#111;border:none;border-radius:12px;cursor:pointer;box-shadow:0 4px 24px #ff880088;transition:transform .1s;}
+#start-btn:hover{transform:scale(1.06);}
+#dead-screen{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#dead-screen h2{font-size:52px;font-weight:900;color:#ff4444;text-shadow:0 0 30px #ff0000;}
+#dead-screen .ds{color:#fff;font-size:18px;}
+#dead-score{color:#ffee44;font-size:24px;font-weight:700;}
+#retry-btn{padding:14px 48px;font-size:18px;font-weight:700;background:linear-gradient(135deg,#ff4444,#ff8800);color:#fff;border:none;border-radius:10px;cursor:pointer;}
+#retry-btn:hover{filter:brightness(1.2);}
+#kills-hud{position:fixed;bottom:12px;right:16px;color:#aaa;font-size:13px;text-align:right;pointer-events:none;}
+#weapon-hud{position:fixed;bottom:12px;left:16px;color:#ffee44;font-size:14px;font-weight:700;pointer-events:none;text-shadow:0 1px 4px #000;}
+#ability-hud{position:fixed;bottom:40px;left:16px;color:#aaa;font-size:12px;pointer-events:none;}
+#dmg-popup{position:fixed;pointer-events:none;font-size:20px;font-weight:900;text-shadow:0 2px 6px #000;z-index:40;display:none;}
+.hint{color:#888;font-size:12px;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- Title -->
+<div id="title-screen">
+  <h1>⚔ BLADE MASTERS</h1>
+  <div class="sub2">Auto-battle your way to legendary glory</div>
+  <div style="color:#888;font-size:14px;">WASD / Arrow Keys to move &nbsp;·&nbsp; SPACE = Dash &nbsp;·&nbsp; E = Shop</div>
+  <button id="start-btn">START ADVENTURE</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hud-top">
+    <div>
+      <div class="stat">❤️ HP</div>
+      <div class="hbar" id="hpbar"><div id="hpfill" style="width:100%"></div></div>
+    </div>
+    <div>
+      <div class="stat">💨 DASH</div>
+      <div class="hbar" id="fuelbar"><div id="fuelfill" style="width:100%"></div></div>
+    </div>
+    <div class="stat" id="gold-stat">🪙 0</div>
+    <div class="stat" id="wave-stat">🌊 Wave 1</div>
+    <div class="stat" id="score-stat">⭐ 0</div>
+  </div>
+</div>
+<div id="weapon-hud"></div>
+<div id="ability-hud"></div>
+<div id="kills-hud"></div>
+<div id="wave-banner"></div>
+
+<!-- Shop -->
+<div id="shop-panel">
+  <div id="shop-inner">
+    <h2>⚔ UPGRADE SHOP</h2>
+    <div class="sub" id="shop-wave-label"></div>
+    <div id="shop-gold">🪙 <span id="sg">0</span> gold</div>
+    <div id="shop-items"></div>
+    <button id="shop-close">▶ CONTINUE TO NEXT WAVE</button>
+  </div>
+</div>
+
+<!-- Dead screen -->
+<div id="dead-screen">
+  <h2>⚔ FALLEN</h2>
+  <div class="ds">You fought bravely, Blade Master.</div>
+  <div id="dead-score">Score: 0</div>
+  <button id="retry-btn">⚔ PLAY AGAIN</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+// ── Three.js setup ──────────────────────────────────────────────────────────
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x08040f);
+scene.fog=new THREE.FogExp2(0x08040f,0.018);
+
+const camera=new THREE.PerspectiveCamera(55,1,0.5,600);
+camera.position.set(0,90,70);camera.lookAt(0,0,0);
+
+function resize(){
+  const W=window.innerWidth,H=window.innerHeight;
+  renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+
+// Lighting
+const amb=new THREE.AmbientLight(0x221133,0.9);scene.add(amb);
+const sun=new THREE.DirectionalLight(0xffffcc,1.4);
+sun.position.set(50,100,40);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.near=1;sun.shadow.camera.far=400;
+sun.shadow.camera.left=-120;sun.shadow.camera.right=120;sun.shadow.camera.top=120;sun.shadow.camera.bottom=-120;
+scene.add(sun);
+const ptl=new THREE.PointLight(0x4444ff,1.5,80);ptl.position.set(0,20,0);scene.add(ptl);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function mat(c,o={}){return new THREE.MeshLambertMaterial({color:c,...o});}
+function matB(c,o={}){return new THREE.MeshBasicMaterial({color:c,...o});}
+function addBox(g,w,h,d,m,x,y,z,rx=0,ry=0,rz=0){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;g.add(mesh);return mesh;
+}
+
+// ── Ground ───────────────────────────────────────────────────────────────────
+const ARENA=180;
+const groundGeo=new THREE.PlaneGeometry(ARENA*2,ARENA*2,32,32);
+const groundMat=mat(0x1a0d2e);
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Ground grid lines
+const gridHelper=new THREE.GridHelper(ARENA*2,36,0x2a1444,0x1e0d38);scene.add(gridHelper);
+// Arena border glow pillars
+for(let i=0;i<16;i++){
+  const a=i/16*Math.PI*2;
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.8,12,6),mat(0x4422aa));
+  p.position.set(Math.cos(a)*ARENA,6,Math.sin(a)*ARENA);p.castShadow=true;scene.add(p);
+  const glow=new THREE.PointLight(0x6633ff,1.2,22);glow.position.set(Math.cos(a)*ARENA,10,Math.sin(a)*ARENA);scene.add(glow);
+}
+
+// ── Game state ────────────────────────────────────────────────────────────────
+let gs='title';
+let wave=1,gold=0,score=0,totalKills=0,frame=0;
+let shopOpen=false;
+
+// Player stats (upgradeable)
+const P={
+  hp:200,maxHp:200,
+  speed:16,
+  dmg:20,
+  range:12,
+  atkRate:1.0,  // attacks per second
+  critChance:0.1,
+  critMult:2.0,
+  dashCd:3,     // seconds
+  dashForce:35,
+  x:0,y:0,z:0,
+  yaw:0,
+  atkT:0,       // time until next attack
+  dashT:0,      // cooldown remaining
+  invT:0,       // invincibility frames
+  isDashing:false,
+  dashDirX:0,dashDirZ:0,dashT2:0,
+};
+
+// Upgrade tracking
+const UPG={
+  sword:0,    // 0-4
+  armor:0,   // 0-4
+  speed:0,   // 0-3
+  critGem:0, // 0-3
+  vampire:0, // 0-2
+  multi:0,   // 0-2 (extra hits per swing)
+  dashCd:0,  // 0-3
+  pet:0,     // 0=none,1=hatching,2=active
+};
+let petHatchWaves=0; // waves remaining to hatch
+let petMesh=null,petTargetEnemy=null;
+let petAtk=0;
+
+// Weapon tiers
+const WEAPON_TIERS=[
+  {name:'Iron Sword',   color:0xaabbcc,range:11,dmg:1.0,atkRate:1.0,arc:1.4,emoji:'🗡'},
+  {name:'Long Sword',   color:0xccddee,range:14,dmg:1.3,atkRate:0.9,arc:1.2,emoji:'⚔'},
+  {name:'Dual Blades',  color:0xffcc44,range:11,dmg:1.1,atkRate:1.6,arc:1.6,emoji:'🗡🗡'},
+  {name:'Battle Axe',   color:0xff6622,range:12,dmg:1.8,atkRate:0.65,arc:2.0,emoji:'🪓'},
+  {name:'War Spear',    color:0x44ddff,range:18,dmg:1.5,atkRate:0.9,arc:0.8,emoji:'🏹'},
+  {name:'Legendary Blade',color:0xffee44,range:16,dmg:2.5,atkRate:1.1,arc:2.2,emoji:'⚡⚔'},
+];
+
+// Enemies
+let enemies=[];let enemiesLeft=0;
+// FX
+let fxList=[];  // {mesh,life,maxLife,vy}
+// Damage popups (DOM)
+let dmgPopups=[];
+
+// ── Player mesh ───────────────────────────────────────────────────────────────
+let playerGroup=null,weaponMesh=null,weaponPivot=null;
+let swingAngle=0,swingDir=1,swingActive=false,swingT=0;
+
+function buildPlayerMesh(){
+  if(playerGroup)scene.remove(playerGroup);
+  const g=new THREE.Group();
+  const wt=WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)];
+  const bodyC=0xaa7744+UPG.armor*0x001100;
+  // Body
+  addBox(g,2.2,2.6,1.4,mat(bodyC),0,1.3,0);
+  // Head
+  addBox(g,1.8,1.8,1.6,mat(0xffcc99),0,3.2,0);
+  // Helmet if armor
+  if(UPG.armor>0){addBox(g,2.0,0.8,1.8,mat(0x556677),0,4.2,0);}
+  if(UPG.armor>2){addBox(g,0.4,0.6,2.0,mat(0x44aaff),0,4.6,0);} // plume
+  // Legs
+  for(const s of[-1,1]){addBox(g,0.9,2.0,1.0,mat(0x552233),s*0.6,-0.5,0);}
+  // Weapon pivot
+  weaponPivot=new THREE.Group();weaponPivot.position.set(0,2.0,0);g.add(weaponPivot);
+  // Weapon visual
+  const wLen=wt.range*0.7;
+  weaponMesh=new THREE.Mesh(new THREE.BoxGeometry(0.4,wLen,0.3),mat(wt.color));
+  weaponMesh.position.set(1.8,wLen/2,0);weaponMesh.castShadow=true;weaponPivot.add(weaponMesh);
+  // Extra visual for dual
+  if(UPG.sword===2){
+    const w2=new THREE.Mesh(new THREE.BoxGeometry(0.4,wLen*0.9,0.3),mat(wt.color));
+    w2.position.set(-1.8,wLen*0.45,0);weaponPivot.add(w2);
+  }
+  g.castShadow=true;
+  playerGroup=g;
+  scene.add(g);
+}
+
+// ── Enemy definitions ─────────────────────────────────────────────────────────
+const ENEMY_DEFS=[
+  {id:'goblin',  name:'Goblin',  color:0x44aa22,size:1.0,hp:30, spd:7,  dmg:8,  pts:5,  gold:[1,3]},
+  {id:'orc',     name:'Orc',     color:0x226611,size:1.5,hp:80, spd:5,  dmg:15, pts:12, gold:[3,7]},
+  {id:'skeleton',name:'Skeleton',color:0xddddcc,size:1.0,hp:45, spd:8,  dmg:10, pts:8,  gold:[2,5]},
+  {id:'mage',    name:'Mage',    color:0x8833cc,size:0.9,hp:35, spd:6,  dmg:18, pts:15, gold:[4,8]},
+  {id:'knight',  name:'Knight',  color:0x445566,size:1.3,hp:150,spd:4,  dmg:20, pts:20, gold:[6,12]},
+  {id:'berserker',name:'Berserker',color:0xcc2200,size:1.4,hp:100,spd:9, dmg:25, pts:18, gold:[5,10]},
+  {id:'wraith',  name:'Wraith',  color:0x6600aa,size:1.0,hp:60, spd:10, dmg:14, pts:14, gold:[3,7],fly:true},
+  {id:'golem',   name:'Golem',   color:0x887766,size:2.0,hp:300,spd:3,  dmg:30, pts:30, gold:[10,20]},
+];
+
+// Boss definitions (wave 5, 10, 15…)
+const BOSS_DEFS=[
+  {id:'troll',    name:'Stone Troll',  color:0x558844,size:3.0,hp:600, spd:4, dmg:40, pts:150,gold:[30,50]},
+  {id:'lich',     name:'Lich King',    color:0x9900ff,size:2.5,hp:800, spd:5, dmg:35, pts:200,gold:[40,60]},
+  {id:'dragon',   name:'Dark Dragon',  color:0x220033,size:3.5,hp:1200,spd:6, dmg:50, pts:300,gold:[60,100]},
+  {id:'titan',    name:'Iron Titan',   color:0x336688,size:4.0,hp:2000,spd:3, dmg:60, pts:500,gold:[100,150]},
+];
+
+function makeEnemyMesh(def,isBoss){
+  const g=new THREE.Group();
+  const s=def.size*(isBoss?1:1);
+  const bodyM=mat(def.color);
+  const darkM=mat(def.color*0.5);
+  const eyeM=matB(0xff2200);
+  addBox(g,2.2*s,2.4*s,1.4*s,bodyM,0,1.2*s,0);
+  addBox(g,1.6*s,1.6*s,1.5*s,bodyM,0,3.0*s,0);
+  for(const side of[-1,1]){
+    const e=new THREE.Mesh(new THREE.SphereGeometry(0.22*s,5,4),eyeM);
+    e.position.set(side*0.45*s,3.1*s,0.65*s);g.add(e);
+  }
+  if(def.id==='mage'||def.id==='lich'){
+    const hat=new THREE.Mesh(new THREE.ConeGeometry(0.9*s,2*s,6),mat(0x220044));
+    hat.position.set(0,4.5*s,0);g.add(hat);
+  }
+  if(def.id==='knight'||def.id==='titan'){
+    addBox(g,2.6*s,0.6*s,1.6*s,mat(0x334455),0,4.5*s,0);
+  }
+  if(def.id==='golem'||def.id==='troll'){
+    for(let i=0;i<4;i++){
+      const rock=new THREE.Mesh(new THREE.BoxGeometry(0.6*s,0.8*s,0.5*s),mat(0x667755));
+      rock.position.set((Math.random()-0.5)*2.5*s,Math.random()*3*s+0.5,(Math.random()-0.5)*2.5*s);
+      g.add(rock);
+    }
+  }
+  if(def.fly){
+    // Wraith: ghostly wings
+    for(const f of[-1,1]){
+      const wing=new THREE.Mesh(new THREE.BoxGeometry(3*s,0.2*s,2*s),mat(def.color,{transparent:true,opacity:0.5}));
+      wing.position.set(f*2*s,2.5*s,0);wing.rotation.set(0,0,f*0.3);g.add(wing);
+    }
+  }
+  // HP bar above head
+  const barBg=new THREE.Mesh(new THREE.BoxGeometry(3*s,0.3,0.1),matB(0x330000));
+  barBg.position.set(0,5*s+1,0);g.add(barBg);
+  const barFg=new THREE.Mesh(new THREE.BoxGeometry(3*s,0.28,0.12),matB(0xff2222));
+  barFg.position.copy(barBg.position);barFg.userData.isHpBar=true;barFg.userData.maxW=3*s;g.add(barFg);
+  g.castShadow=true;
+  return g;
+}
+
+// ── Spawn enemies ─────────────────────────────────────────────────────────────
+function waveEnemyList(w){
+  const list=[];
+  const isBossWave=w%5===0;
+  if(isBossWave){
+    const bd=BOSS_DEFS[Math.min(~~(w/5)-1,BOSS_DEFS.length-1)];
+    list.push({...bd,isBoss:true,maxHp:bd.hp*(1+w*0.08)});
+    // Some minions with boss
+    for(let i=0;i<w*2;i++){const d=ENEMY_DEFS[~~(Math.random()*Math.min(4,~~(w/2)+2))];list.push({...d,maxHp:d.hp*(1+w*0.06)});}
+  } else {
+    const count=8+w*4+Math.floor(w/3)*3;
+    for(let i=0;i<count;i++){
+      const pool=ENEMY_DEFS.slice(0,Math.min(ENEMY_DEFS.length,2+~~(w/2)));
+      const d=pool[~~(Math.random()*pool.length)];
+      list.push({...d,hp:d.hp*(1+w*0.06),maxHp:d.hp*(1+w*0.06)});
+    }
+  }
+  return list;
+}
+
+function spawnWaveEnemies(){
+  const list=waveEnemyList(wave);
+  enemiesLeft=list.length;
+  enemies=[];
+  list.forEach((def,i)=>{
+    const angle=Math.random()*Math.PI*2;
+    const r=ARENA*0.72+Math.random()*30;
+    const mesh=makeEnemyMesh(def,def.isBoss);
+    mesh.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
+    mesh.userData={
+      def,hp:def.maxHp,maxHp:def.maxHp,
+      spd:def.spd*(0.8+Math.random()*0.4),
+      dmg:def.dmg,pts:def.pts,
+      gold:def.gold,
+      isBoss:!!def.isBoss,
+      knockX:0,knockZ:0,knockT:0,
+      attackT:0,
+    };
+    scene.add(mesh);
+    enemies.push(mesh);
+  });
+}
+
+// ── Swing FX ──────────────────────────────────────────────────────────────────
+let swingFXMeshes=[];
+function doSwingFX(px,pz,yaw,arc){
+  // Flash arc
+  for(const m of swingFXMeshes){scene.remove(m);}swingFXMeshes=[];
+  const steps=8;
+  for(let i=0;i<steps;i++){
+    const a=yaw-arc/2+arc*(i/steps);
+    const r=getEffRange()*0.9;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.3,r*0.6),matB(0xffffff,{transparent:true,opacity:0.35-i/steps*0.25}));
+    m.position.set(px+Math.sin(a)*r*0.5,2.5,pz+Math.cos(a)*r*0.5);
+    m.rotation.y=a;scene.add(m);swingFXMeshes.push(m);
+    setTimeout(()=>{scene.remove(m);const idx=swingFXMeshes.indexOf(m);if(idx>=0)swingFXMeshes.splice(idx,1);},120);
+  }
+}
+
+// ── Hit particles ─────────────────────────────────────────────────────────────
+function spawnHitFX(x,y,z,color){
+  for(let i=0;i<6;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.4),matB(color));
+    m.position.set(x+(Math.random()-.5)*2,y+(Math.random()-.5)*1,z+(Math.random()-.5)*2);
+    scene.add(m);
+    fxList.push({mesh:m,life:0.5,maxLife:0.5,vy:4+Math.random()*4,vx:(Math.random()-.5)*5,vz:(Math.random()-.5)*5});
+  }
+}
+
+function spawnDeathFX(x,z,color){
+  for(let i=0;i<12;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),matB(color));
+    m.position.set(x+(Math.random()-.5)*3,2,z+(Math.random()-.5)*3);
+    scene.add(m);
+    fxList.push({mesh:m,life:0.8,maxLife:0.8,vy:5+Math.random()*6,vx:(Math.random()-.5)*8,vz:(Math.random()-.5)*8});
+  }
+}
+
+// ── Damage popup (DOM) ────────────────────────────────────────────────────────
+const popEl=document.getElementById('dmg-popup');
+function showDmgPopup(worldX,worldZ,dmg,isCrit){
+  const v=new THREE.Vector3(worldX,4,worldZ);
+  v.project(camera);
+  const sx=(v.x+1)/2*window.innerWidth;
+  const sy=(-v.y+1)/2*window.innerHeight;
+  if(sx<-100||sx>window.innerWidth+100)return;
+  const el=document.createElement('div');
+  el.style.cssText=`position:fixed;left:${sx}px;top:${sy}px;transform:translateX(-50%);pointer-events:none;z-index:40;font-size:${isCrit?26:18}px;font-weight:900;color:${isCrit?'#ffee00':'#ff4444'};text-shadow:0 2px 6px #000;animation:dmgFloat 0.7s ease forwards;`;
+  el.textContent=(isCrit?'⚡':'')+(isCrit?Math.round(dmg)+'!':Math.round(dmg));
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),700);
+}
+// Add animation style
+const st=document.createElement('style');st.textContent='@keyframes dmgFloat{from{opacity:1;transform:translateX(-50%) translateY(0)}to{opacity:0;transform:translateX(-50%) translateY(-50px)}}';document.head.appendChild(st);
+
+// ── Stats helpers ─────────────────────────────────────────────────────────────
+function getEffDmg(){return P.dmg*WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)].dmg*(1+UPG.sword*0.1);}
+function getEffRange(){return P.range*WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)].range/11;}
+function getEffAtkRate(){return P.atkRate*WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)].atkRate*(1+UPG.armor*0.03);}
+function getEffArc(){return WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)].arc;}
+function getEffSpeed(){return P.speed*(1+UPG.speed*0.18);}
+
+// ── Input ─────────────────────────────────────────────────────────────────────
+const keys={};
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(gs==='playing'&&e.code==='Space'){e.preventDefault();tryDash();}
+  if(gs==='playing'&&e.code==='KeyE'&&shopOpen){closeShop();}
+});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+function tryDash(){
+  if(P.dashT>0)return;
+  P.dashT=P.dashCd*(1-UPG.dashCd*0.2);
+  P.isDashing=true;P.dashT2=0.25;
+  const mx=(keys['KeyA']||keys['ArrowLeft'])?-1:(keys['KeyD']||keys['ArrowRight'])?1:0;
+  const mz=(keys['KeyW']||keys['ArrowUp'])?-1:(keys['KeyS']||keys['ArrowDown'])?1:0;
+  const len=Math.sqrt(mx*mx+mz*mz)||1;
+  P.dashDirX=mx/len;P.dashDirZ=mz/len;
+  if(mx===0&&mz===0){P.dashDirX=Math.sin(P.yaw);P.dashDirZ=Math.cos(P.yaw);}
+}
+
+// ── Shop data ─────────────────────────────────────────────────────────────────
+const SHOP_ITEMS=[
+  {id:'sword',  emoji:'⚔',  name:'Upgrade Weapon',  desc:'Better sword → more damage & range',    baseCost:50,  maxLevel:5, levelProp:'sword'},
+  {id:'armor',  emoji:'🛡',  name:'Upgrade Armor',   desc:'Reduce damage taken & +50 max HP',       baseCost:60,  maxLevel:4, levelProp:'armor'},
+  {id:'speed',  emoji:'💨',  name:'Speed Boots',     desc:'+18% movement speed each level',         baseCost:40,  maxLevel:3, levelProp:'speed'},
+  {id:'crit',   emoji:'💎',  name:'Crit Gem',        desc:'+10% crit chance, 2× damage on crit',   baseCost:70,  maxLevel:3, levelProp:'critGem'},
+  {id:'vamp',   emoji:'🩸',  name:'Vampiric Bite',   desc:'Heal 10% of damage dealt per hit',      baseCost:90,  maxLevel:2, levelProp:'vampire'},
+  {id:'multi',  emoji:'✨',  name:'Multi-Strike',    desc:'Extra hit per swing',                    baseCost:80,  maxLevel:2, levelProp:'multi'},
+  {id:'dashcd', emoji:'⚡',  name:'Dash Crystal',    desc:'Reduce dash cooldown by 20%',           baseCost:55,  maxLevel:3, levelProp:'dashCd'},
+  {id:'hp',     emoji:'❤️',  name:'Life Potion',     desc:'+100 max HP, full heal (once per wave)', baseCost:35,  maxLevel:99,levelProp:'_hp'},
+  {id:'pet',    emoji:'🥚',  name:'Dragon Egg',      desc:'Hatch a pet in 2 waves — it fights!',   baseCost:120, maxLevel:1, levelProp:'pet'},
+];
+
+function shopItemCost(item){
+  const lv=UPG[item.levelProp]||0;
+  if(item.id==='hp')return 35+wave*5;
+  return Math.round(item.baseCost*(1+lv*0.5)*(1+wave*0.08));
+}
+
+function buildShopUI(){
+  document.getElementById('sg').textContent=gold;
+  document.getElementById('shop-wave-label').textContent=`After Wave ${wave} — spend your gold wisely`;
+  const container=document.getElementById('shop-items');
+  container.innerHTML='';
+  SHOP_ITEMS.forEach(item=>{
+    const lv=UPG[item.levelProp]||0;
+    const maxed=item.id!=='hp'&&lv>=item.maxLevel;
+    const cost=shopItemCost(item);
+    const cantAfford=gold<cost;
+    const disabled=maxed||cantAfford;
+    const div=document.createElement('div');
+    div.className='shop-item'+(disabled?' disabled':'');
+    div.innerHTML=`<div class="icon">${item.emoji}</div>
+      <div class="name">${item.name}</div>
+      <div class="desc">${item.desc}</div>
+      ${maxed?'<div class="owned">✅ MAXED</div>':'<div class="cost">🪙 '+cost+'</div>'}
+      ${!maxed&&item.id!=='hp'?'<div class="hint">Lv '+lv+' / '+item.maxLevel+'</div>':''}`;
+    if(!disabled){div.addEventListener('click',()=>buyItem(item));}
+    container.appendChild(div);
+  });
+}
+
+function buyItem(item){
+  const cost=shopItemCost(item);
+  if(gold<cost)return;
+  gold-=cost;
+  if(item.id==='hp'){P.maxHp+=100;P.hp=P.maxHp;UPG._hp=(UPG._hp||0)+1;}
+  else if(item.id==='pet'){UPG.pet=1;petHatchWaves=2;}
+  else if(item.id==='armor'){UPG.armor++;P.maxHp+=50;P.hp=Math.min(P.hp+50,P.maxHp);}
+  else if(item.id==='crit'){UPG.critGem++;P.critChance+=0.10;}
+  else{UPG[item.levelProp]++;}
+  buildShopUI();
+  updateHUD();
+  buildPlayerMesh();
+}
+
+function openShop(){
+  shopOpen=true;
+  gs='shop';
+  buildShopUI();
+  document.getElementById('shop-panel').style.display='block';
+}
+function closeShop(){
+  shopOpen=false;
+  gs='playing';
+  document.getElementById('shop-panel').style.display='none';
+  startNextWave();
+}
+document.getElementById('shop-close').addEventListener('click',closeShop);
+
+// ── Wave flow ─────────────────────────────────────────────────────────────────
+let waveKills=0;
+function startNextWave(){
+  wave++;
+  waveKills=0;
+  // Hatch pet
+  if(UPG.pet===1){petHatchWaves--;if(petHatchWaves<=0){UPG.pet=2;spawnPet();showBanner('🐉 PET HATCHED!');}}
+  showBanner('⚔ WAVE '+wave+(wave%5===0?' — BOSS WAVE!':''));
+  spawnWaveEnemies();
+}
+
+function checkWaveEnd(){
+  if(enemies.length===0&&gs==='playing'){
+    // Wave complete
+    gold+=wave*10+wave*wave;
+    score+=wave*100;
+    updateHUD();
+    showBanner('✅ WAVE '+wave+' COMPLETE!  +🪙'+(wave*10+wave*wave));
+    setTimeout(()=>{
+      if(gs!=='dead')openShop();
+    },1800);
+  }
+}
+
+function showBanner(txt){
+  const b=document.getElementById('wave-banner');
+  b.textContent=txt;b.style.display='block';b.style.opacity='1';
+  let t=0;
+  const fade=setInterval(()=>{
+    t+=0.05;b.style.opacity=String(Math.max(0,1-Math.max(0,t-1.5)*2));
+    if(t>2.5){b.style.display='none';clearInterval(fade);}
+  },50);
+}
+
+// ── Pet ───────────────────────────────────────────────────────────────────────
+function spawnPet(){
+  if(petMesh)scene.remove(petMesh);
+  const g=new THREE.Group();
+  const m=mat(0x44aaff);
+  addBox(g,1.2,1.0,0.8,m,0,0.5,0);
+  addBox(g,0.9,0.9,0.8,mat(0x66ccff),0,1.6,0);
+  for(const f of[-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.15,1.2),mat(0x2288cc,{transparent:true,opacity:0.75}));w.position.set(f*1.5,0.9,0);w.rotation.set(0,0,f*0.3);g.add(w);}
+  const e1=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),matB(0xffff44));e1.position.set(-0.25,1.75,0.4);g.add(e1);
+  const e2=e1.clone();e2.position.x=0.25;g.add(e2);
+  petMesh=g;
+  petMesh.position.set(P.x+5,0,P.z+5);
+  scene.add(petMesh);
+}
+
+// ── HUD ───────────────────────────────────────────────────────────────────────
+function updateHUD(){
+  document.getElementById('hpfill').style.width=(P.hp/P.maxHp*100)+'%';
+  document.getElementById('fuelfill').style.width=(1-P.dashT/P.dashCd)*100+'%';
+  document.getElementById('gold-stat').textContent='🪙 '+gold;
+  document.getElementById('wave-stat').textContent='🌊 Wave '+wave;
+  document.getElementById('score-stat').textContent='⭐ '+score;
+  const wt=WEAPON_TIERS[Math.min(UPG.sword,WEAPON_TIERS.length-1)];
+  document.getElementById('weapon-hud').textContent=wt.emoji+' '+wt.name;
+  document.getElementById('ability-hud').textContent='[SPACE] Dash'+(P.dashT>0?' ('+P.dashT.toFixed(1)+'s)':' READY');
+  document.getElementById('kills-hud').textContent='Kills: '+totalKills+'\nWave kills: '+waveKills;
+}
+
+// ── Armor damage reduction ────────────────────────────────────────────────────
+function armorDR(){return Math.min(0.6,UPG.armor*0.12);}
+
+// ── Main game loop ─────────────────────────────────────────────────────────────
+let lastT=0;
+function gameLoop(t){
+  requestAnimationFrame(gameLoop);
+  const dt=Math.min((t-lastT)/1000,0.05);lastT=t;
+  if(gs!=='playing'){renderer.render(scene,camera);return;}
+  frame++;
+
+  // ── Player movement ──
+  const mx=(keys['KeyA']||keys['ArrowLeft'])?-1:(keys['KeyD']||keys['ArrowRight'])?1:0;
+  const mz=(keys['KeyW']||keys['ArrowUp'])?-1:(keys['KeyS']||keys['ArrowDown'])?1:0;
+  const spd=getEffSpeed();
+  const len=Math.sqrt(mx*mx+mz*mz);
+
+  if(P.isDashing){
+    P.dashT2-=dt;
+    P.x+=P.dashDirX*P.dashForce*dt*8;
+    P.z+=P.dashDirZ*P.dashForce*dt*8;
+    if(P.dashT2<=0)P.isDashing=false;
+    P.invT=0.3;
+  } else if(len>0){
+    P.x+=mx/len*spd*dt;
+    P.z+=mz/len*spd*dt;
+    P.yaw=Math.atan2(mx,mz);
+  }
+
+  // Clamp to arena
+  const maxR=ARENA-6;
+  const pr=Math.sqrt(P.x*P.x+P.z*P.z);
+  if(pr>maxR){P.x=P.x/pr*maxR;P.z=P.z/pr*maxR;}
+
+  if(P.dashT>0)P.dashT=Math.max(0,P.dashT-dt);
+  if(P.invT>0)P.invT=Math.max(0,P.invT-dt);
+
+  // Update player mesh
+  if(playerGroup){
+    playerGroup.position.set(P.x,0,P.z);
+    if(len>0||P.isDashing)playerGroup.rotation.y=P.yaw;
+    // Bob
+    playerGroup.position.y=Math.sin(frame*0.15)*0.12*Math.min(len,1);
+  }
+
+  // ── Auto attack ──
+  P.atkT-=dt;
+  if(P.atkT<=0){
+    const atkInterval=1/getEffAtkRate();
+    P.atkT=atkInterval;
+    doAutoAttack();
+  }
+
+  // ── Swing animation ──
+  if(swingActive&&weaponPivot){
+    swingT+=dt*8;
+    const a=Math.sin(swingT)*1.3;
+    weaponPivot.rotation.z=a*0.7;
+    weaponPivot.rotation.x=a*0.5;
+    if(swingT>Math.PI)swingActive=false;
+  } else if(weaponPivot){
+    weaponPivot.rotation.z*=0.85;
+    weaponPivot.rotation.x*=0.85;
+  }
+
+  // ── Enemies ──
+  for(let i=enemies.length-1;i>=0;i--){
+    const en=enemies[i];
+    const ud=en.userData;
+    if(!ud||ud._dead)continue;
+
+    // Move toward player
+    const dx=P.x-en.position.x;
+    const dz=P.z-en.position.z;
+    const dist=Math.sqrt(dx*dx+dz*dz);
+
+    // Knockback
+    if(ud.knockT>0){
+      en.position.x+=ud.knockX*dt;en.position.z+=ud.knockZ*dt;
+      ud.knockX*=0.8;ud.knockZ*=0.8;ud.knockT-=dt;
+    } else if(dist>2.5){
+      en.position.x+=dx/dist*ud.spd*dt;
+      en.position.z+=dz/dist*ud.spd*dt;
+    }
+    en.rotation.y=Math.atan2(dx,dz);
+    if(ud.def.fly){en.position.y=Math.sin(frame*0.05+i)*0.8+2;}
+
+    // Attack player
+    ud.attackT-=dt;
+    if(dist<4&&ud.attackT<=0){
+      ud.attackT=1.5;
+      if(P.invT<=0){
+        const dmgTaken=Math.round(ud.dmg*(1-armorDR()));
+        P.hp-=dmgTaken;P.invT=0.5;
+        spawnHitFX(P.x,2,P.z,0xff2200);
+        if(P.hp<=0)die();
+      }
+    }
+
+    // Update HP bar
+    for(const child of en.children){
+      if(child.userData.isHpBar){
+        const pct=ud.hp/ud.maxHp;
+        child.scale.x=Math.max(0,pct);
+        child.position.x=(pct-1)*child.userData.maxW/2;
+      }
+    }
+  }
+
+  // ── Pet AI ──
+  if(UPG.pet===2&&petMesh){
+    // Find nearest enemy
+    let nearE=null,nearD=999;
+    for(const en of enemies){const d=petMesh.position.distanceTo(en.position);if(d<nearD){nearD=d;nearE=en;}}
+    if(nearE&&nearD<80){
+      const dx=nearE.position.x-petMesh.position.x;
+      const dz=nearE.position.z-petMesh.position.z;
+      const dl=Math.sqrt(dx*dx+dz*dz);
+      petMesh.position.x+=dx/dl*12*dt;
+      petMesh.position.z+=dz/dl*12*dt;
+      petMesh.rotation.y=Math.atan2(dx,dz);
+      petAtk-=dt;
+      if(petAtk<=0&&nearD<6){
+        petAtk=0.8;
+        nearE.userData.hp-=Math.round(getEffDmg()*0.4);
+        spawnHitFX(nearE.position.x,2,nearE.position.z,0x44aaff);
+        if(nearE.userData.hp<=0)killEnemy(nearE);
+      }
+    } else {
+      // Follow player
+      const tx=P.x+Math.sin(frame*0.02)*12;const tz=P.z+Math.cos(frame*0.02)*12;
+      const dx=tx-petMesh.position.x;const dz=tz-petMesh.position.z;
+      const dl=Math.sqrt(dx*dx+dz*dz);
+      if(dl>5){petMesh.position.x+=dx/dl*10*dt;petMesh.position.z+=dz/dl*10*dt;}
+    }
+    petMesh.position.y=Math.sin(frame*0.08)*0.8+2;
+  }
+
+  // ── FX update ──
+  for(let i=fxList.length-1;i>=0;i--){
+    const fx=fxList[i];
+    fx.life-=dt;
+    fx.mesh.position.y+=fx.vy*dt;fx.vy-=20*dt;
+    fx.mesh.position.x+=fx.vx*dt;fx.mesh.position.z+=fx.vz*dt;
+    fx.mesh.material.opacity=fx.life/fx.maxLife;
+    if(fx.life<=0){scene.remove(fx.mesh);fxList.splice(i,1);}
+  }
+
+  // ── Camera follow ──
+  const cx=camera.position.x+(P.x-camera.position.x+0)*0.08;
+  const cz=camera.position.z+(P.z+70-camera.position.z)*0.08;
+  camera.position.set(cx,90,cz);
+  camera.lookAt(P.x,0,P.z);
+  ptl.position.set(P.x,20,P.z);
+
+  updateHUD();
+  renderer.render(scene,camera);
+}
+
+// ── Auto-attack logic ─────────────────────────────────────────────────────────
+function doAutoAttack(){
+  if(enemies.length===0)return;
+  // Find nearest enemy
+  let nearE=null,nearD=999;
+  for(const en of enemies){
+    const dx=P.x-en.position.x;const dz=P.z-en.position.z;
+    const d=Math.sqrt(dx*dx+dz*dz);
+    if(d<nearD){nearD=d;nearE=en;}
+  }
+  if(!nearE)return;
+  const range=getEffRange();
+  if(nearD>range+2)return;
+
+  // Face the enemy
+  const dx=nearE.position.x-P.x;const dz=nearE.position.z-P.z;
+  P.yaw=Math.atan2(dx,dz);
+  if(playerGroup)playerGroup.rotation.y=P.yaw;
+
+  // Swing FX
+  swingActive=true;swingT=0;
+  doSwingFX(P.x,P.z,P.yaw,getEffArc());
+
+  // Hit all enemies in arc + range
+  const arc=getEffArc();
+  const hits=1+UPG.multi;
+  for(let h=0;h<hits;h++){
+    for(const en of [...enemies]){
+      const ex=en.position.x-P.x;const ez=en.position.z-P.z;
+      const edist=Math.sqrt(ex*ex+ez*ez);
+      if(edist>range+1.5)continue;
+      // Check angle
+      const eAngle=Math.atan2(ex,ez);
+      let angleDiff=eAngle-P.yaw;
+      while(angleDiff>Math.PI)angleDiff-=Math.PI*2;
+      while(angleDiff<-Math.PI)angleDiff+=Math.PI*2;
+      if(Math.abs(angleDiff)>arc/2+0.3)continue;
+
+      const isCrit=Math.random()<P.critChance;
+      let dmg=getEffDmg()*(isCrit?P.critMult:1);
+      dmg=Math.round(dmg*(0.9+Math.random()*0.2));
+      en.userData.hp-=dmg;
+      showDmgPopup(en.position.x,en.position.z,dmg,isCrit);
+      spawnHitFX(en.position.x,2,en.position.z,isCrit?0xffee00:0xff6622);
+
+      // Knockback
+      const klen=Math.sqrt(ex*ex+ez*ez)||1;
+      en.userData.knockX=(ex/klen)*12;en.userData.knockZ=(ez/klen)*12;en.userData.knockT=0.15;
+
+      // Vampiric
+      if(UPG.vampire>0){P.hp=Math.min(P.maxHp,P.hp+Math.round(dmg*0.1*UPG.vampire));}
+
+      if(en.userData.hp<=0){killEnemy(en);break;}
+    }
+  }
+}
+
+function killEnemy(en){
+  if(!en.userData||en.userData._dead)return;
+  en.userData._dead=true;
+  const ud=en.userData;
+  const g=ud.gold;
+  const dropped=Math.round(g[0]+Math.random()*(g[1]-g[0]));
+  gold+=dropped;
+  score+=ud.pts;
+  totalKills++;waveKills++;
+  spawnDeathFX(en.position.x,en.position.z,ud.def.color);
+  scene.remove(en);
+  const idx=enemies.indexOf(en);if(idx>=0)enemies.splice(idx,1);
+  checkWaveEnd();
+}
+
+// ── Death ─────────────────────────────────────────────────────────────────────
+function die(){
+  gs='dead';
+  document.getElementById('hud').style.display='none';
+  const ds=document.getElementById('dead-screen');
+  ds.style.display='flex';
+  document.getElementById('dead-score').textContent='Wave '+wave+' · Score: '+score+' · Kills: '+totalKills;
+}
+
+// ── Start / restart ───────────────────────────────────────────────────────────
+function startGame(){
+  gs='playing';wave=1;gold=50;score=0;totalKills=0;waveKills=0;frame=0;
+  P.hp=200;P.maxHp=200;P.speed=16;P.dmg=20;P.range=12;P.atkRate=1.0;
+  P.critChance=0.1;P.dashT=0;P.invT=0;P.isDashing=false;P.atkT=0;
+  P.x=0;P.z=0;P.yaw=0;
+  Object.keys(UPG).forEach(k=>UPG[k]=0);
+  UPG._hp=0;petMesh&&scene.remove(petMesh);petMesh=null;petHatchWaves=0;petAtk=0;
+  enemies.forEach(e=>scene.remove(e));enemies=[];
+  fxList.forEach(f=>scene.remove(f.mesh));fxList=[];
+  for(const m of swingFXMeshes){scene.remove(m);}swingFXMeshes=[];
+  document.getElementById('title-screen').style.display='none';
+  document.getElementById('dead-screen').style.display='none';
+  document.getElementById('hud').style.display='block';
+  document.getElementById('shop-panel').style.display='none';
+  buildPlayerMesh();
+  spawnWaveEnemies();
+  showBanner('⚔ WAVE 1 — BEGIN!');
+}
+
+document.getElementById('start-btn').addEventListener('click',startGame);
+document.getElementById('retry-btn').addEventListener('click',startGame);
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

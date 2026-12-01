@@ -254,7 +254,22 @@ canvas{display:block;width:100%;height:100%;position:relative;z-index:0}
     [7] 🐉 Army → You &nbsp;[4] Dragon Mtn &nbsp;[5] 🏙 City<br>
     [F] 🔥 Fire &nbsp;[X] ❄ Ice &nbsp;[P] ☠ Poison<br>
     [H] 💚 Heal &nbsp;[`] Find Blane<br>
-    <span style="color:#88ffcc">[?] Full Help Guide</span>
+    <span style="color:#88ffcc">[?] Full Help Guide</span> &nbsp;<span style="color:#ddbb44">[B] 📖 Bestiary</span>
+  </div>
+
+  <!-- Bestiary overlay (B key) -->
+  <div id="bestiary-overlay" style="display:none;position:fixed;inset:0;background:rgba(5,2,0,0.93);z-index:901;overflow-y:auto;padding:20px 28px;font-family:Georgia,serif;color:#e8d8b0">
+    <div style="max-width:860px;margin:0 auto">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;border-bottom:2px solid #7a5a28;padding-bottom:12px">
+        <span style="font-size:2.2rem">📖</span>
+        <div>
+          <div style="font-size:1.5rem;color:#ffd060;font-weight:bold">FIELD GUIDE TO THE ISLE'S CREATURES</div>
+          <div style="font-size:0.8rem;color:#aa8844;font-style:italic">Compiled by Lumen the Rider-Scholar. Distributed to all Dragon Mountain initiates.</div>
+        </div>
+        <div style="margin-left:auto;font-size:0.8rem;color:#886633">[B] or [ESC] to close</div>
+      </div>
+      <div id="bestiary-content" style="columns:2;column-gap:28px;font-size:0.82rem;line-height:1.55"></div>
+    </div>
   </div>
 
   <!-- Help / Q&A overlay (? key) -->
@@ -600,6 +615,34 @@ function islandFalloff(x,z){
   const dx=x-ISLAND_CX,dz=z-ISLAND_CZ;
   const r=Math.sqrt(dx*dx+dz*dz);
   return 1-Math.pow(r/ISLAND_R,2.2);
+}
+// Biome classification — returns a string based on world position
+// Uses layered sin noise to carve distinct regions without a grid
+function getBiome(x,z){
+  const fo=islandFalloff(x,z);
+  if(fo<=0.05)return'ocean';
+  // Noise layers
+  const v1=Math.sin(x/900)*Math.cos(z/700);
+  const v2=Math.sin((x+z)/600)*Math.cos((x-z)/500);
+  const v3=Math.sin(x/300)*Math.sin(z/350);
+  const v=v1*0.5+v2*0.35+v3*0.15; // -1 to 1
+  const dist=Math.sqrt((x-ISLAND_CX)**2+(z-ISLAND_CZ)**2);
+  // Deep zones get volcanic / void / storm biomes
+  if(dist>3800){
+    if(v>0.45)return'volcanic';
+    if(v<-0.45)return'shadowvale';
+    if(v>0.1)return'stormpeaks';
+    return'crystalwaste';
+  }
+  if(dist>2200){
+    if(v>0.4)return'volcanic';
+    if(v<-0.4)return'shadowvale';
+  }
+  if(v>0.35)return'jungle';
+  if(v<-0.35)return'swamp';
+  if(v>0.1)return'plains';
+  if(v<-0.1)return'forest';
+  return'highlands';
 }
 
 // ── Ground ────────────────────────────────────────────────────────────────────
@@ -2173,6 +2216,109 @@ function makeFungusDragonMesh(){
   return g;
 }
 
+// ===== NEW BOSS DRAGON MESHES =====
+function makeMagmaDragonMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mRock=mat(0x1a0a00,FS),mLava=mat(0xff4400,FS),mGlow=new THREE.MeshBasicMaterial({color:0xff6600}),mDk=mat(0x0a0500,FS);
+  addBox(g,5.0,3.5,9.0,mRock,0,2.5,0);addBox(g,4.2,1.5,8.0,mDk,0,0.8,0);
+  for(let i=0;i<8;i++){const cx=(i%2===0?-1:1)*(0.5+i*0.4);addBox(g,0.12,0.4,0.9,mLava,cx,2.3+i*0.1,-3+i*0.9);}
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.3,0.6+i%2*0.5,4),mRock);sp.position.set(0,4.0+i%2*0.3,-2.5+i*1.0);g.add(sp);}
+  addBox(g,5.5,2.5,3.5,mRock,0,4.5,2.5);
+  const nG=new THREE.Group();nG.position.set(0,0,4.5);g.add(nG);
+  addBox(nG,3.5,2.8,3.0,mRock,0,3.5,0.5);
+  const hG=new THREE.Group();hG.position.set(0,0,3.0);nG.add(hG);
+  addBox(hG,4.5,1.5,3.5,mRock,0,3.0,0.8);addBox(hG,5.0,0.8,3.0,mDk,0,2.0,0.5);addBox(hG,2.8,1.0,3.0,mDk,0,2.0,2.5);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.5,8,8),mGlow.clone());eL.position.set(-1.6,3.4,2.2);hG.add(eL);
+  const eR=eL.clone();eR.position.set(1.6,3.4,2.2);hG.add(eR);
+  for(const hx of[-1.4,0,1.4]){const hn=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.4,2.0,5),mRock);hn.position.set(hx,4.5,0.5);hn.rotation.set(-0.3,0,hx*0.1);hG.add(hn);}
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.5);hG.add(jawG);
+  addBox(jawG,4.5,0.7,3.0,mRock,0,0,0);
+  for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.4,3),mLava);t.position.set(-0.9+i*0.36,0.5,1.0+i*0.07);t.rotation.x=Math.PI;jawG.add(t);}
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    addBox(wg,4.0,0.4,6.5,mat(0x1a0500,FS),f*2.5,0.3,-1.0,0,0,f*-0.08);addBox(wg,4.5,0.35,5.5,mLava,f*7.0,0.1,0.5,0,0,f*-0.12);addBox(wg,3.5,0.3,4.5,mRock,f*11.0,-0.2,2.0,0,0,f*-0.16);
+    addBox(wg,0.5,0.9,13.0,mDk,f*4.0,1.0,0.5,0,0,f*-0.1);return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.0,3.5,1.5);g.add(lwF);const rwF=new THREE.Group();rwF.position.set(2.0,3.5,1.5);g.add(rwF);
+  lwF.add(mkWing(false));rwF.add(mkWing(true));
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.0,0.5,bz);g.add(lp);addBox(lp,1.4,2.5,1.4,mRock,0,-1.5,0);addBox(lp,1.1,2.0,1.1,mDk,0,-3.5,0.6);addBox(lp,2.0,0.5,1.8,mRock,0,-4.6,0.7);return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.0),bR=leg(1,-2.0);
+  for(let i=0;i<9;i++){const s=1.4-i*0.12;addBox(g,s*2.4,s*1.5,1.6,i%2===0?mRock:mDk,0,0.5-i*0.1,-4.5-i*1.5);}
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makePrismDragonMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mC=mat(0x44aacc,FS),mD=mat(0x2244aa,FS),mW=mat(0x3388cc,{side:THREE.DoubleSide,flatShading:true,transparent:true,opacity:0.8});
+  const mGold=new THREE.MeshBasicMaterial({color:0xffee00});
+  const body=new THREE.Mesh(new THREE.DodecahedronGeometry(3.0,0),mat(0x4499cc,{flatShading:true,transparent:true,opacity:0.85}));body.position.set(0,2.5,0);g.add(body);
+  for(let i=0;i<10;i++){const ang=i/10*Math.PI*2;const sp=new THREE.Mesh(new THREE.TetrahedronGeometry(0.6,0),mat([0xff4444,0x44ff88,0x4488ff,0xffcc00,0xcc44ff][i%5],{flatShading:true}));sp.position.set(Math.cos(ang)*3.2,2.5+Math.sin(ang*2)*0.5,Math.sin(ang)*3.2);g.add(sp);}
+  for(let i=0;i<6;i++){const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.3+i%2*0.2,0),new THREE.MeshBasicMaterial({color:[0xff4444,0x44ff88,0x4488ff,0xffcc00,0xcc44ff,0xffffff][i]}));cr.position.set(0,5.0+i%2*0.2,-2+i*0.9);g.add(cr);}
+  const nG=new THREE.Group();nG.position.set(0,0,3.5);g.add(nG);addBox(nG,2.5,2.0,2.5,mD,0,3.0,0.5,-0.2);
+  const hG=new THREE.Group();hG.position.set(0,0,2.5);nG.add(hG);
+  addBox(hG,3.5,0.8,2.8,mC,0,2.5,0.5);addBox(hG,2.0,0.6,2.0,mD,0,3.6,0.3);addBox(hG,1.8,0.5,1.8,mD,0,2.2,2.0);
+  const eL=new THREE.Mesh(new THREE.OctahedronGeometry(0.4,0),mGold);eL.position.set(-1.4,3.0,2.0);hG.add(eL);
+  const eR=eL.clone();eR.position.set(1.4,3.0,2.0);hG.add(eR);
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.3);hG.add(jawG);addBox(jawG,3.0,0.5,2.5,mat(0x2266aa,FS),0,0,0);
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    addBox(wg,3.2,0.25,5.5,mW,f*2.0,0.2,-1.0,0,0,f*-0.07);addBox(wg,3.5,0.22,5.0,mW,f*5.8,0.1,0.5,0,0,f*-0.1);addBox(wg,3.0,0.2,4.0,mW,f*9.5,-0.1,2.0,0,0,f*-0.13);
+    addBox(wg,0.3,0.7,12.5,mD,f*3.5,0.7,0.5,0,0,f*-0.09);return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-1.8,3.0,1.0);g.add(lwF);const rwF=new THREE.Group();rwF.position.set(1.8,3.0,1.0);g.add(rwF);
+  lwF.add(mkWing(false));rwF.add(mkWing(true));
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*1.5,0.5,bz);g.add(lp);addBox(lp,0.9,1.8,0.9,mD,0,-1.0,0);addBox(lp,0.75,1.5,0.75,mC,0,-2.8,0.4);addBox(lp,1.4,0.35,1.2,mD,0,-3.6,0.5);return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.0),bR=leg(1,-2.0);
+  for(let i=0;i<8;i++){const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.9-i*0.09,0),mat([0x2266aa,0x3388cc][i%2],{flatShading:true}));cr.position.set(0,0.6-i*0.08,-4.5-i*1.4);g.add(cr);}
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makeVoidDragonMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mV=mat(0x06000f,FS),mP=mat(0x1a003a,FS),mGlow=new THREE.MeshBasicMaterial({color:0xaa00ff}),mRift=new THREE.MeshBasicMaterial({color:0x6600cc});
+  addBox(g,5.5,4.0,10.0,mV,0,2.5,0);addBox(g,6.5,2.5,9.0,mP,0,1.0,0);
+  for(let i=0;i<9;i++){const h=0.6+i%3*0.5;addBox(g,0.35+i%2*0.2,h,0.4,mGlow,0,4.5+h/2,-3.0+i*0.9);}
+  addBox(g,7.0,3.5,3.5,mV,0,5.0,2.5);
+  const nG=new THREE.Group();nG.position.set(0,0,5.0);g.add(nG);addBox(nG,4.0,3.5,3.5,mV,0,4.0,0.5,-0.3);
+  const hG=new THREE.Group();hG.position.set(0,0,3.5);nG.add(hG);
+  addBox(hG,5.5,2.0,4.0,mV,0,3.5,0.8);addBox(hG,6.0,0.9,3.0,mP,0,1.5,0.5);addBox(hG,3.5,1.2,3.5,mP,0,2.0,2.5);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.6,8,8),mGlow.clone());eL.position.set(-2.0,3.8,2.5);hG.add(eL);
+  const eR=eL.clone();eR.position.set(2.0,3.8,2.5);hG.add(eR);
+  const horns=[[-2.0,0,0.5,1.5,-0.3],[0,0,0.5,2.0,-0.1],[2.0,0,-0.3,1.5,0.3]];
+  horns.forEach(([hx,rx,hz,hl,rz])=>{const hn=new THREE.Mesh(new THREE.ConeGeometry(0.2,hl*2.5,5),mP);hn.position.set(hx,5.5+hl,hz);hn.rotation.set(rx-0.2,0,rz);hG.add(hn);});
+  const jawG=new THREE.Group();jawG.position.set(0,1.4,2.8);hG.add(jawG);addBox(jawG,4.5,0.7,3.0,mV,0,0,0);
+  for(let i=0;i<8;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.5+i%2*0.3,4),mRift.clone());t.position.set(-1.4+i*0.4,0.5+i%2*0.2,1.5+i*0.08);jawG.add(t);}
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    addBox(wg,4.5,0.5,8.0,mP,f*3.0,0.3,-2.0,0,0,f*-0.08);addBox(wg,5.0,0.4,7.0,mV,f*8.0,0.1,0.5,0,0,f*-0.12);addBox(wg,4.0,0.35,5.5,mV,f*13.0,-0.2,2.5,0,0,f*-0.16);
+    addBox(wg,0.6,1.1,16.0,mP,f*4.5,1.3,0.5,0,0,f*-0.1);return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.5,4.5,1.5);g.add(lwF);const rwF=new THREE.Group();rwF.position.set(2.5,4.5,1.5);g.add(rwF);
+  lwF.add(mkWing(false));rwF.add(mkWing(true));
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.2,0.5,bz);g.add(lp);addBox(lp,1.6,2.8,1.6,mV,0,-1.6,0);addBox(lp,1.3,2.2,1.3,mP,0,-4.0,0.6);addBox(lp,2.2,0.55,2.0,mV,0,-5.2,0.7);return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.5),bR=leg(1,-2.5);
+  for(let i=0;i<10;i++){const s=1.6-i*0.12;addBox(g,s*2.8,s*1.8,1.8,i%2===0?mV:mP,0,0.5-i*0.12,-5.5-i*1.6);}
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makeStormKingMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mSt=mat(0x1a2a3a,FS),mLt=mat(0x3a4a5a,FS),mBlue=mat(0x2244aa,FS),mGlow=new THREE.MeshBasicMaterial({color:0x44aaff});
+  addBox(g,5.0,4.0,10.5,mSt,0,2.5,0);addBox(g,5.5,2.0,9.5,mat(0x0d1a2a,FS),0,0.8,0);
+  for(let i=0;i<8;i++){const sx=(i%2?-1:1)*(0.5+i*0.4);addBox(g,0.07,0.6,1.2,mGlow,sx,2.5+i%2*0.3,-4+i);}
+  for(let i=0;i<7;i++)addBox(g,1.4-i*0.1,0.5+i%2*0.3,1.4-i*0.1,mat(0x0d1522,FS),0,4.0+i%2*0.2,-3+i);
+  addBox(g,6.0,3.0,3.5,mSt,0,4.5,2.5);
+  const nG=new THREE.Group();nG.position.set(0,0,5.0);g.add(nG);addBox(nG,3.5,3.2,3.5,mLt,0,3.5,0.5,-0.28);
+  const hG=new THREE.Group();hG.position.set(0,0,3.5);nG.add(hG);
+  addBox(hG,5.0,1.8,3.8,mSt,0,3.5,0.8);addBox(hG,5.5,0.8,3.0,mat(0x0d1522,FS),0,1.5,0.5);addBox(hG,3.0,1.1,3.3,mat(0x162030,FS),0,2.0,2.5);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),mGlow.clone());eL.position.set(-2.0,3.5,2.3);hG.add(eL);
+  const eR=eL.clone();eR.position.set(2.0,3.5,2.3);hG.add(eR);
+  const hornData=[[-2.0,0,1.5,-0.3],[0,0,2.0,-0.1],[2.0,0,1.5,0.3]];
+  hornData.forEach(([hx,hz,hl,rz])=>{const hn=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,hl*2.5,5),mBlue);hn.position.set(hx,5.0+hl,hz);hn.rotation.set(-0.1,0,rz);hG.add(hn);const gt=new THREE.Mesh(new THREE.SphereGeometry(0.15,5,4),mGlow.clone());gt.position.set(hx,5.0+hl*2.5,hz);hG.add(gt);});
+  const jawG=new THREE.Group();jawG.position.set(0,1.4,2.8);hG.add(jawG);addBox(jawG,4.5,0.75,3.0,mSt,0,0,0);addBox(jawG,3.5,0.6,2.5,mLt,0,-0.1,2.0);
+  for(let i=0;i<8;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.5+i%2*0.25,4),mGlow.clone());t.position.set(-1.4+i*0.4,0.55+i%2*0.2,1.5+i*0.08);jawG.add(t);}
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    addBox(wg,4.0,0.45,7.5,mat(0x0d1a2a,FS),f*3.0,0.3,-1.5,0,0,f*-0.08);addBox(wg,4.5,0.38,6.5,mat(0x162030,FS),f*7.5,0.1,0.5,0,0,f*-0.12);addBox(wg,3.8,0.32,5.5,mSt,f*12.0,-0.2,2.0,0,0,f*-0.16);
+    addBox(wg,0.55,1.1,15.5,mat(0x0a1020,FS),f*4.0,1.2,0.5,0,0,f*-0.09);return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.2,4.0,1.5);g.add(lwF);const rwF=new THREE.Group();rwF.position.set(2.2,4.0,1.5);g.add(rwF);
+  lwF.add(mkWing(false));rwF.add(mkWing(true));
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.0,0.5,bz);g.add(lp);addBox(lp,1.5,2.6,1.5,mSt,0,-1.5,0);addBox(lp,1.2,2.1,1.2,mat(0x0d1522,FS),0,-3.8,0.6);addBox(lp,2.0,0.5,1.8,mSt,0,-5.0,0.7);return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.5),bR=leg(1,-2.5);
+  for(let i=0;i<9;i++){const s=1.5-i*0.12;addBox(g,s*2.8,s*1.8,1.8,i%2===0?mSt:mLt,0,0.5-i*0.1,-5.0-i*1.6);}
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+
 function makeRoamDragonMesh(){
   const g=new THREE.Group();
   const FS={flatShading:true};
@@ -2649,6 +2795,88 @@ function spawnFire(){
       if(isHoming&&homTarget)p.hom=homTarget;
       fireArr.push(p);
     }
+  } else if(id==='amber'){
+    // Amber: golden resin bombs — 10 bombs rain down in arc, slow on hit
+    const baseDir=getBreathFwd(0.15);
+    for(let k=0;k<10*fc;k++){
+      if(fireArr.length>=FIRE_MAX)break;
+      const fwd=getBreathFwd(isUltra?0.5:0.3);
+      fwd.y+=0.4+Math.random()*0.4; // arc upward
+      const p={p:head.clone(),v:fwd.multiplyScalar(22+Math.random()*12),life:1,decay:.018+Math.random()*.012,isAmber:true,isPoison:false,amberSlow:true};
+      if(isHoming&&homTarget)p.hom=homTarget;
+      fireArr.push(p);
+    }
+  } else if(id==='venom'){
+    // Venom: poison cloud centre + 6 fanged balls spreading
+    const fwdC=getBreathFwd(0.05);
+    fireArr.push({p:head.clone(),v:fwdC.clone().multiplyScalar(18),life:1,decay:.006,isPoison:true,isVenom:true,size:8});
+    for(let k=0;k<6*fc;k++){
+      if(fireArr.length>=FIRE_MAX)break;
+      const fwd=getBreathFwd(isUltra?0.5:0.35);
+      const p={p:head.clone(),v:fwd.multiplyScalar(26+Math.random()*10),life:1,decay:.022+Math.random()*.015,isVenom:true,isPoison:true};
+      if(isHoming&&homTarget)p.hom=homTarget;
+      fireArr.push(p);
+    }
+  } else if(id==='quake'){
+    // Quake: earthen boulder + 200u ground shockwave launch
+    const fwdB=getBreathFwd(0.04);
+    fwdB.y-=0.1;
+    fireArr.push({p:head.clone(),v:fwdB.multiplyScalar(20),life:1,decay:.015,isBoulder:true,isQuake:true,mesh:(()=>{const qm=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),mat(0x775533,{flatShading:true}));scene.add(qm);return qm;})()});
+    // Shockwave ring — hits all within 200u
+    for(const e of activeEnemies){
+      if(!e.userData.alive)continue;
+      const d=dragonMesh.position.distanceTo(e.position);
+      if(d<200){
+        const dmg=upgradedDmg()*1.5*(1-d/300);
+        hitEnemy(e,dmg);
+        // Launch into air
+        if(e.userData.vy!==undefined)e.userData.vy=28+Math.random()*12;
+        else e.position.y+=8;
+        floatWorld(e.position,'💥 QUAKE!','#cc8800');
+      }
+    }
+    floatWorld(dragonMesh.position,'🪨 EARTHQUAKE!','#cc8800');
+  } else if(id==='spike'){
+    // Spike: 24 spines in two staggered 360° rings
+    for(let ring=0;ring<2;ring++){
+      for(let k=0;k<12;k++){
+        if(fireArr.length>=FIRE_MAX)break;
+        const angle=k/12*Math.PI*2+(ring*Math.PI/12);
+        const v=new THREE.Vector3(Math.cos(angle),0.1+ring*-0.15,Math.sin(angle));
+        v.normalize().multiplyScalar(32+Math.random()*8);
+        const p={p:head.clone(),v,life:1,decay:.028+Math.random()*.015,isSpike:true,isShard:true};
+        fireArr.push(p);
+      }
+    }
+  } else if(id==='bomb'){
+    // Bomb: cluster of explosive balls that detonate in area
+    for(let k=0;k<5*fc;k++){
+      if(fireArr.length>=FIRE_MAX)break;
+      const fwd=getBreathFwd(isUltra?0.5:0.3);
+      fwd.y+=0.2+Math.random()*0.3;
+      const p={p:head.clone(),v:fwd.multiplyScalar(24+Math.random()*14),life:1,decay:.02+Math.random()*.015,isBomb:true,isBoulder:true,mesh:(()=>{const bm=new THREE.Mesh(new THREE.SphereGeometry(1.0,6,5),matBasic(0x222222));scene.add(bm);return bm;})()};
+      if(isHoming&&homTarget)p.hom=homTarget;
+      fireArr.push(p);
+    }
+  } else if(id==='jungle'){
+    // Jungle: vine snares — slow drifting balls that lash nearby enemies
+    for(let k=0;k<4*fc;k++){
+      if(fireArr.length>=FIRE_MAX)break;
+      const fwd=getBreathFwd(isUltra?0.45:0.28);
+      fwd.y+=Math.random()*0.15;
+      const p={p:head.clone(),v:fwd.multiplyScalar(16+Math.random()*10),life:1,decay:.01+Math.random()*.008,isJungle:true,isPoison:true,amberSlow:true};
+      if(isHoming&&homTarget)p.hom=homTarget;
+      fireArr.push(p);
+    }
+  } else if(id==='ghost'){
+    // Ghost: spectral homing bolts that phase through terrain + summon minion ghost
+    for(let k=0;k<3*fc;k++){
+      if(fireArr.length>=FIRE_MAX)break;
+      const fwd=getBreathFwd(isUltra?0.3:0.1);
+      const p={p:head.clone(),v:fwd.multiplyScalar(28+Math.random()*12),life:1,decay:.018+Math.random()*.012,isGhost:true,isThunder:false};
+      p.hom=activeEnemies.find(e=>e.userData.alive)||homTarget;
+      fireArr.push(p);
+    }
   } else {
     for(let k=0;k<fc;k++){
       const fwd=getBreathFwd(0.25);
@@ -2686,11 +2914,11 @@ function updateFireParticles(dt){
     }
     f.life-=f.decay;
     // Hit check
-    const hitR=f.isBoulder?6:f.isPoison?5:f.isShard?3.5:4.5;
+    const hitR=f.isBoulder?6:f.isPoison?5:f.isShard?3.5:f.isSpike?3:4.5;
     for(const e of activeEnemies){
       if(!e.userData.alive)continue;
       if(f.p.distanceTo(e.position)<hitR){
-        const dmg=f.isGlass?111:f.isPoison?111:f.isSun?upgradedDmg()*1.4:f.isThunder?upgradedDmg():upgradedDmg();
+        const dmg=f.isGlass?111:f.isSpike?upgradedDmg()*1.1:f.isVenom?upgradedDmg()*0.8:f.isAmber?upgradedDmg()*0.9:f.isGhost?upgradedDmg()*1.2:f.isJungle?upgradedDmg():f.isBomb?upgradedDmg()*1.4:f.isPoison?111:f.isSun?upgradedDmg()*1.4:f.isThunder?upgradedDmg():upgradedDmg();
         hitEnemy(e,dmg);
         // Poison: 10s DoT (nature dragon breath)
         if(f.isPoison){poisonMap.set(e,10);}
@@ -2701,7 +2929,16 @@ function updateFireParticles(dt){
           for(const e2 of activeEnemies){if(!e2.userData.alive)continue;
             if(f.p.distanceTo(e2.position)<100){e2.userData.si=(e2.userData.si||3)*4;e2.userData.stunT=(e2.userData.stunT||0)+3;}}
         }
-        f.life=0;break;
+        // Amber / Jungle: apply 6s slow
+        if(f.amberSlow){e.userData.si=(e.userData.si||3)*3.5;e.userData.slowT=(e.userData.slowT||0)+6;floatWorld(e.position,'🕸️ SLOWED','#ffcc44');}
+        // Venom: DoT 15s
+        if(f.isVenom){poisonMap.set(e,15);floatWorld(e.position,'🐍 VENOM DoT','#99ff00');}
+        // Bomb: explode area 40u
+        if(f.isBomb){for(const e2 of activeEnemies){if(!e2.userData.alive)continue;if(f.p.distanceTo(e2.position)<40){hitEnemy(e2,upgradedDmg()*0.8);}}floatWorld(e.position,'💣 BOOM!','#ff6600');}
+        // Ghost: phase — pierce, don't stop (let it continue)
+        if(!f.isGhost)f.life=0;
+        if(f.isGhost){f.life=Math.max(0,f.life-0.4);} // ghost pierces but weakens
+        if(!f.isGhost)break;
       }
     }
     // Wild dragon hit — weaken to tame (not forest drakes/dragos — those need fruit)
@@ -3050,7 +3287,14 @@ function spawnZone(cx,cz){
         {fn:makeBlazeBiteMesh,name:'Blaze Bite',text:'A Blaze Bite rests by the mountain stream. Its water-scaled body glistens. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
         {fn:makeSkyeThornMesh,name:'Skie Thorn',text:'A Skie Thorn perches on the mountain peak, its spike-covered wings folded. [E] FEED FRUIT to tame it.',hp:38,flag:'isDrakeWild'},
         {fn:makeChameleonDragonMesh,name:'Chameleon Dragon',text:'A Chameleon Dragon blends into the mountain rock face. Its eyes watch you shift. [E] FEED FRUIT to tame it.',hp:25,flag:'isDrakeWild'},
-        {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror circles Dragon Mountain, electricity arcing from its wings. [E] FEED FRUIT to tame it.',hp:32,flag:'isDrakeWild'},
+        {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror hunts the mountain goats on Dragon Mountain\'s peak — electricity crackling from its folded wings. Wild and dangerous in calm weather. During a STORM it bonds with those who stand fearless before it. [E] in a STORM to tame.',hp:32,flag:'isDrakeWild',isLT:true},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='bomb')),name:'Bomb Dragon',text:'A Bomb Dragon smells of sulphur and soot. Its explosive breath can flatten a herd. [E] FEED FRUIT to tame it.',hp:35,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='jungle')),name:'Jungle Dragon',text:'A Jungle Dragon winds through the undergrowth like a vine-draped serpent. Its breath snares and poisons. [E] FEED FRUIT to tame it.',hp:28,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='ghost')),name:'Ghost Dragon',text:'A Ghost Dragon flickers at the edge of vision — almost translucent. Its spectral breath phases through walls. [E] FEED FRUIT to tame it.',hp:22,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='amber')),name:'Amber Dragon',text:'An Amber Dragon drips golden resin from its scales. Its bombs can slow an army. [E] FEED FRUIT to tame it.',hp:30,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='venom')),name:'Venom Dragon',text:'A Venom Dragon reeks of acid and disease. Its bite rots steel. [E] FEED FRUIT to tame it.',hp:26,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='quake')),name:'Quake Dragon',text:'A Quake Dragon shakes the earth with every step. Its roar alone topples rocks. [E] FEED FRUIT to tame it.',hp:50,flag:'isDrakeWild'},
+        {fn:()=>buildDragonMesh(DT.find(d=>d.id==='spike')),name:'Spike Dragon',text:'A Spike Dragon bristles with bone spines. It launches volleys of piercing darts. [E] FEED FRUIT to tame it.',hp:28,flag:'isDrakeWild'},
       ];
       const nDMC=2+~~(Math.random()*4);
       for(let di=0;di<nDMC;di++){
@@ -3063,6 +3307,7 @@ function spawnZone(cx,cz){
         cr.position.set(cx2,groundY(cx2,cz2)+1,cz2);
         cr.userData.hp=ct.hp;cr.userData.maxHp=ct.hp;cr.userData.isWild=true;
         cr.userData[ct.flag]=true;cr.userData.inForest=false;
+        if(ct.isLT)cr.userData.isLightningTerror=true;
         cr.userData.npcName=ct.name;cr.userData.npcText=ct.text;
         scene.add(cr);objects.push(cr);wildDragons.push(cr);friendlyNPCs.push(cr);
       }
@@ -3231,9 +3476,34 @@ function spawnZone(cx,cz){
         goat.position.set(gx,groundY(gx,gz)+140+Math.random()*120,gz);
         goat.rotation.y=Math.random()*Math.PI*2;
         goat.userData.npcName='Mountain Goat';
-        goat.userData.npcText='The massive goat regards you with profound unimpressed-ness.';
-        goat.userData.choices=[{q:'You are very large.',a:'The goat stares at you flatly. It has seen dragons. You are not the most impressive thing on this peak.'}];
+        goat.userData.npcText='The goat eyes you nervously. It keeps glancing at the sky — the Lightning Terror has been hunting these peaks.';
+        goat.userData.choices=[
+          {q:'Is something hunting you?',a:'The goat stamps its hooves. A Lightning Terror has claimed this mountain. It swoops from storm clouds and takes the slowest ones. We\'ve learned to shelter when thunder rolls.'},
+          {q:'You are very large.',a:'The goat stares at you flatly. It has seen a Lightning Terror. You are not the most impressive thing on this peak.'}
+        ];
         scene.add(goat);objects.push(goat);friendlyNPCs.push(goat);
+      }
+    }
+
+    // Boss dragons — biome-locked, very rare, massive (dist2>16 only)
+    if(dist2>16&&Math.random()<0.038&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05){
+      const bdx=wx0+ZONE/2+(Math.random()-.5)*80,bdz=wz0+ZONE/2+(Math.random()-.5)*80;
+      if(islandFalloff(bdx,bdz)>0.05){
+        const zoneBiome=getBiome(bdx,bdz);
+        // Each boss only spawns in its matching biome; fallback allows any deep zone
+        const bossForBiome={
+          volcanic:{fn:makeMagmaDragonMesh,name:'Pyraxis',text:'Pyraxis — a living volcano given wings. Lava seeps through cracks in its rock-armour. The ground itself smokes beneath its feet. [E] FEED FRUIT to tame it.',hp:120,sc:0.9},
+          crystalwaste:{fn:makePrismDragonMesh,name:'Prismara',text:'Prismara drifts through the Crystal Waste, scattering every colour of the sky from her ancient scales. [E] FEED FRUIT to tame it.',hp:95,sc:0.85},
+          shadowvale:{fn:makeVoidDragonMesh,name:'Umbrath',text:'Umbrath coils in the Shadow Vale. Darkness pools around it like water. The air feels wrong here. [E] FEED FRUIT to tame it.',hp:110,sc:0.9},
+          stormpeaks:{fn:makeStormKingMesh,name:'Stormcrown',text:'Stormcrown rules the Storm Peaks, lightning-scarred and storm-wreathed. Its roar sounds like the sky breaking. [E] FEED FRUIT to tame it.',hp:130,sc:1.0},
+        };
+        const bd=bossForBiome[zoneBiome]||Object.values(bossForBiome)[~~(Math.random()*4)];
+        const bm=bd.fn();bm.scale.setScalar(bd.sc);
+        bm.position.set(bdx,groundY(bdx,bdz)+3,bdz);
+        bm.userData.hp=bd.hp;bm.userData.maxHp=bd.hp;bm.userData.isWild=true;bm.userData.isDrakeWild=true;
+        bm.userData.npcName=bd.name;bm.userData.npcText=bd.text;
+        bm.userData.biome=zoneBiome;
+        scene.add(bm);objects.push(bm);wildDragons.push(bm);friendlyNPCs.push(bm);
       }
     }
 
@@ -3277,6 +3547,93 @@ function spawnZone(cx,cz){
         boar.userData.npcName='Wild Boar';boar.userData.npcText='A wild boar roots in the earth. Its tusks look sharp.';
         boar.userData.boarWander={angle:Math.random()*Math.PI*2,t:Math.random()*4};
         scene.add(boar);objects.push(boar);friendlyNPCs.push(boar);
+      }
+    }
+
+    // Compute zone biome once for animal/dragon spawning decisions
+    const zoneCentBiome=getBiome(wx0+ZONE/2,wz0+ZONE/2);
+    const bioForest=zoneCentBiome==='forest'||zoneCentBiome==='jungle'||zoneCentBiome==='highlands';
+    const bioPlains=zoneCentBiome==='plains'||zoneCentBiome==='highlands';
+    const bioSwamp=zoneCentBiome==='swamp';
+    const bioJungle=zoneCentBiome==='jungle';
+    const bioVolcanic=zoneCentBiome==='volcanic';
+    const bioShadow=zoneCentBiome==='shadowvale';
+    const bioCoastal=islandFalloff(wx0+ZONE/2,wz0+ZONE/2)<0.3&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05;
+
+    // Wolves — forests and mountains; more common in forest biome
+    const wolfChance=bioForest?0.42:0.14;
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<wolfChance){
+      const nWolves=1+~~(Math.random()*(bioForest?4:2));
+      for(let wi=0;wi<nWolves;wi++){
+        const wx2=wx0+Math.random()*ZONE,wz2=wz0+Math.random()*ZONE;
+        if(islandFalloff(wx2,wz2)<=0.05)continue;
+        const wolf=makeWolfMesh();wolf.scale.setScalar(0.9+Math.random()*0.4);
+        wolf.position.set(wx2,groundY(wx2,wz2)+0.1,wz2);
+        wolf.userData.npcName='Wolf';
+        wolf.userData.npcText=bioForest?'A pack wolf from the deep forest. It tilts its head, listening for threats beyond yours.':'The wolf watches you with amber eyes. Its tail is low.';
+        wolf.userData.biome=zoneCentBiome;
+        wolf.userData.boarWander={angle:Math.random()*Math.PI*2,t:Math.random()*4};
+        scene.add(wolf);objects.push(wolf);friendlyNPCs.push(wolf);
+      }
+    }
+    // Bears — forests and rocky zones, solitary; much rarer in open land
+    const bearChance=bioForest?0.28:0.07;
+    if(islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<bearChance){
+      const bex=wx0+Math.random()*ZONE,bez=wz0+Math.random()*ZONE;
+      if(islandFalloff(bex,bez)>0.05){
+        const bear=makeBearMesh();bear.scale.setScalar(1.0+Math.random()*0.5);
+        bear.position.set(bex,groundY(bex,bez)+0.1,bez);
+        bear.userData.npcName='Bear';
+        bear.userData.npcText=bioForest?'A forest bear — huge, slow-looking, and not slow at all. It sniffs the air.':'The bear huffs and rises onto its hind legs. It is very large. Very.';
+        bear.userData.biome=zoneCentBiome;
+        bear.userData.boarWander={angle:Math.random()*Math.PI*2,t:Math.random()*6};
+        scene.add(bear);objects.push(bear);friendlyNPCs.push(bear);
+      }
+    }
+    // Horses — open plains only, run in small groups
+    if(bioPlains&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.38){
+      const nHorses=2+~~(Math.random()*5);
+      const hfx=wx0+Math.random()*ZONE,hfz=wz0+Math.random()*ZONE;
+      for(let hi=0;hi<nHorses;hi++){
+        const hx2=hfx+(Math.random()-.5)*40,hz2=hfz+(Math.random()-.5)*40;
+        if(islandFalloff(hx2,hz2)<=0.05)continue;
+        const horse=makeHorseMesh();horse.scale.setScalar(0.9+Math.random()*0.3);
+        horse.position.set(hx2,groundY(hx2,hz2)+0.1,hz2);
+        horse.userData.npcName='Horse';horse.userData.npcText='Wild horses of the open plains — fast, free, and always watching the treeline.';
+        horse.userData.biome=zoneCentBiome;
+        horse.userData.flockX=hfx;horse.userData.flockZ=hfz;
+        horse.userData.boarWander={angle:Math.random()*Math.PI*2,t:Math.random()*3};
+        scene.add(horse);objects.push(horse);friendlyNPCs.push(horse);
+      }
+    }
+    // Griffins — highlands and stormpeaks, majestic and rare
+    const griffinOk=dist2>6&&(zoneCentBiome==='highlands'||zoneCentBiome==='stormpeaks'||zoneCentBiome==='crystalwaste');
+    if(griffinOk&&islandFalloff(wx0+ZONE/2,wz0+ZONE/2)>0.05&&Math.random()<0.18){
+      const gfx=wx0+Math.random()*ZONE,gfz=wz0+Math.random()*ZONE;
+      if(islandFalloff(gfx,gfz)>0.05){
+        const griffin=makeGriffinMesh();griffin.scale.setScalar(1.1+Math.random()*0.4);
+        griffin.position.set(gfx,groundY(gfx,gfz)+3,gfz);
+        griffin.userData.npcName='Griffin';
+        griffin.userData.npcText=zoneCentBiome==='stormpeaks'?'A Storm Griffin — its feathers crackle with static charge. It seems utterly at home in the thunder.':'The griffin\'s eagle eyes fix on you. Its lion tail flicks. It watches — calculating.';
+        griffin.userData.biome=zoneCentBiome;
+        griffin.userData.choices=[
+          {q:'Are you friend or foe?',a:'The griffin stares a long moment. Then it spreads its wings and beats them once — a greeting among sky-kin. Perhaps friend.'},
+          {q:'Beautiful creature.',a:'The griffin tilts its head. Eagles do not understand flattery. But lions do.'}
+        ];
+        scene.add(griffin);objects.push(griffin);friendlyNPCs.push(griffin);
+      }
+    }
+    // Crocodiles — swamp and coastal zones only
+    const crocOk=bioSwamp||bioCoastal||bioJungle;
+    if(crocOk&&Math.random()<0.28){
+      const crx=wx0+Math.random()*ZONE,crz=wz0+Math.random()*ZONE;
+      if(islandFalloff(crx,crz)>0.05){
+        const croc=makeCrocMesh();croc.scale.setScalar(0.9+Math.random()*0.4);
+        croc.position.set(crx,groundY(crx,crz)+0.0,crz);
+        croc.userData.npcName='Crocodile';
+        croc.userData.npcText=bioSwamp?'A swamp crocodile. The still water around it barely ripples. It has been here longer than the trees.':'The crocodile barely moves. Only the golden eye turns to follow you. Slowly.';
+        croc.userData.biome=zoneCentBiome;
+        scene.add(croc);objects.push(croc);friendlyNPCs.push(croc);
       }
     }
 
@@ -3676,7 +4033,14 @@ function spawnZone(cx,cz){
           {fn:makeBlazeBiteMesh,name:'Blaze Bite',text:'A Blaze Bite glides low, its water-scaled body shimmering blue-green. Fins ripple along its spine. [E] FEED FRUIT to tame it.',hp:30,fly:6},
           {fn:makeSkyeThornMesh,name:'Skie Thorn',text:'A Skie Thorn soars overhead on massive wings — spikes cover every inch of its hide. Its underbite jaw snaps. [E] FEED FRUIT to tame it.',hp:38,fly:42},
           {fn:makeChameleonDragonMesh,name:'Chameleon Dragon',text:'A Chameleon Dragon clings to the trees, its turret eyes watching you. It shifts color as it moves. [E] FEED FRUIT to tame it.',hp:25,fly:16},
-          {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror cuts through the sky at blistering speed. Its underbite crackles with electricity. [E] FEED FRUIT to tame it.',hp:32,fly:55},
+          {fn:makeLightningTerrorMesh,name:'Lightning Terror',text:'A Lightning Terror streaks across the sky — born of storms, it hunts mountain goats and strikes anything in calm skies. DANGEROUS without a storm. During a STORM it can be tamed. [E] in a STORM to tame.',hp:32,fly:55,isLT:true},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='bomb')),name:'Bomb Dragon',text:'A Bomb Dragon soars in a lazy spiral, smoke trailing from its scales. Its bark-shattering roar echoes off the hills. [E] FEED FRUIT to tame it.',hp:35,fly:30},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='jungle')),name:'Jungle Dragon',text:'A Jungle Dragon slithers through the canopy, draped in hanging vines. Its eyes glow amber. [E] FEED FRUIT to tame it.',hp:28,fly:20},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='ghost')),name:'Ghost Dragon',text:'A Ghost Dragon drifts overhead, translucent and silent. It leaves no shadow. [E] FEED FRUIT to tame it.',hp:22,fly:45},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='amber')),name:'Amber Dragon',text:'An Amber Dragon glides in wide circles, leaving golden droplets in the air behind it. [E] FEED FRUIT to tame it.',hp:30,fly:28},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='venom')),name:'Venom Dragon',text:'A Venom Dragon banks low, leaving a faint sickly-green mist. [E] FEED FRUIT to tame it.',hp:26,fly:35},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='quake')),name:'Quake Dragon',text:'A Quake Dragon passes overhead — the ground trembles faintly as it flies. [E] FEED FRUIT to tame it.',hp:50,fly:22},
+          {fn:()=>buildDragonMesh(DT.find(d=>d.id==='spike')),name:'Spike Dragon',text:'A Spike Dragon glides with spines fully extended, ready to volley. [E] FEED FRUIT to tame it.',hp:28,fly:38},
         ];
         const rt=roamTypes[~~(Math.random()*roamTypes.length)];
         const rd=rt.fn();
@@ -3685,6 +4049,7 @@ function spawnZone(cx,cz){
         rd.userData.baseY=rd.position.y;
         rd.userData.hp=rt.hp;rd.userData.maxHp=rt.hp;rd.userData.isWild=true;
         rd.userData.isDrakeWild=true;
+        if(rt.isLT)rd.userData.isLightningTerror=true;
         rd.userData.npcName=rt.name;rd.userData.npcText=rt.text;
         scene.add(rd);objects.push(rd);
         roamDragons.push(rd);wildDragons.push(rd);friendlyNPCs.push(rd);
@@ -4371,6 +4736,128 @@ function makeMountainGoatMesh(){
   }
   const beard=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,0.2),mH);beard.position.set(0,2.6,1.6);g.add(beard);
   g.userData.type='mountainGoat';return g;
+}
+function makeWolfMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mG=new THREE.MeshLambertMaterial({color:0x8a8070,flatShading:true});
+  const mD=new THREE.MeshLambertMaterial({color:0x5a5040,flatShading:true});
+  const mW=new THREE.MeshLambertMaterial({color:0xe0d8c8,flatShading:true});
+  const mE=new THREE.MeshBasicMaterial({color:0xffcc00});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.0,2.4),mG);body.position.set(0,1.6,0);g.add(body);
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.5,2.0),mW);chest.position.set(0,0.9,0.1);g.add(chest);
+  const nk=new THREE.Group();nk.position.set(0,1.6,1.4);g.add(nk);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.75,0.9),mG);neck.position.set(0,0.3,0.1);neck.rotation.x=-0.25;nk.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.75,1.0),mD);head.position.set(0,0.9,0.75);nk.add(head);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.4,0.75),mG);snout.position.set(0,0.6,1.3);nk.add(snout);
+  const earL=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.15,0.1),mD);earL.position.set(-0.25,1.4,0.6);nk.add(earL);
+  const earR=earL.clone();earR.position.set(0.25,1.4,0.6);nk.add(earR);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),mE);eL.position.set(-0.3,0.95,1.2);nk.add(eL);
+  const eR=eL.clone();eR.position.set(0.3,0.95,1.2);nk.add(eR);
+  const tg=new THREE.Group();tg.position.set(0,1.8,-1.3);g.add(tg);
+  const tl1=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.22,1.0),mG);tl1.position.set(0,-0.1,-0.4);tl1.rotation.x=-0.5;tg.add(tl1);
+  const tl2=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.18,0.7),mW);tl2.position.set(0,-0.1,-1.1);tl2.rotation.x=-0.3;tg.add(tl2);
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.4,1.1,bz);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.6,0.3),mG);u.position.y=-0.4;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.6,0.26),mD);l.position.set(0,-1.1,0.05);lp.add(l);
+    const f=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.14,0.5),mD);f.position.set(0,-1.5,0.12);lp.add(f);return lp;}
+  const fL=leg(-1,0.8),fR=leg(1,0.8),bL=leg(-1,-0.7),bR=leg(1,-0.7);
+  g.userData={fL,fR,bL,bR,nk,tg};return g;
+}
+function makeBearMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x6b4a2a,flatShading:true});
+  const mD=new THREE.MeshLambertMaterial({color:0x4a3015,flatShading:true});
+  const mE=new THREE.MeshBasicMaterial({color:0x220000});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),mB);body.scale.set(1.0,0.9,1.4);body.position.set(0,1.6,0);g.add(body);
+  const hump=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.6,1.0),mD);hump.position.set(0,2.9,-0.2);g.add(hump);
+  const nk=new THREE.Group();nk.position.set(0,2.2,1.5);g.add(nk);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(0.75,7,6),mB);hd.position.set(0,0.4,0.3);nk.add(hd);
+  const snout=new THREE.Mesh(new THREE.SphereGeometry(0.42,6,5),mD);snout.scale.set(1.0,0.75,1.1);snout.position.set(0,0.15,1.0);nk.add(snout);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),new THREE.MeshBasicMaterial({color:0x000000}));nose.position.set(0,0.26,1.42);nk.add(nose);
+  const earL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mD);earL.position.set(-0.65,1.0,0.1);nk.add(earL);
+  const earR=earL.clone();earR.position.set(0.65,1.0,0.1);nk.add(earR);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),mE);eL.position.set(-0.38,0.5,1.0);nk.add(eL);
+  const eR=eL.clone();eR.position.set(0.38,0.5,1.0);nk.add(eR);
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.75,1.0,bz);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.9,0.5),mB);u.position.y=-0.5;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.7,0.6),mD);l.position.set(0,-1.3,0.1);lp.add(l);
+    const p=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.22,0.8),mD);p.position.set(0,-1.75,0.15);lp.add(p);return lp;}
+  const fL=leg(-1,0.9),fR=leg(1,0.9),bL=leg(-1,-0.8),bR=leg(1,-0.8);
+  g.userData={fL,fR,bL,bR,nk};return g;
+}
+function makeHorseMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x6a3a1a,flatShading:true});
+  const mD=new THREE.MeshLambertMaterial({color:0x3a1a00,flatShading:true});
+  const mM=new THREE.MeshLambertMaterial({color:0x1a1a1a,flatShading:true});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.4,3.2),mB);body.position.set(0,2.5,0);g.add(body);
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,0.9),mB);chest.position.set(0,2.3,1.9);g.add(chest);
+  const nk=new THREE.Group();nk.position.set(0,2.5,2.4);g.add(nk);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.65,1.5,0.7),mB);neck.position.set(0,0.6,-0.1);neck.rotation.x=-0.3;nk.add(neck);
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.8,1.5),mD);hd.position.set(0,1.65,0.2);nk.add(hd);
+  const muz=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.5,0.9),mB);muz.position.set(0,1.3,0.9);nk.add(muz);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),new THREE.MeshBasicMaterial({color:0x553300}));eL.position.set(-0.28,1.75,0.65);nk.add(eL);
+  const eR=eL.clone();eR.position.set(0.28,1.75,0.65);nk.add(eR);
+  const tg=new THREE.Group();tg.position.set(0,2.9,-2.0);g.add(tg);
+  for(let i=0;i<6;i++){const tf=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.5,0.1),mM);tf.position.set(((i%3)-1)*0.12,-i*0.3,-0.1);tf.rotation.x=-0.2-i*0.03;tg.add(tf);}
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.5,1.5,bz);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.0,0.3),mB);u.position.y=-0.6;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.9,0.24),mD);l.position.set(0,-1.6,0.1);lp.add(l);
+    const h=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.2,0.4),mD);h.position.set(0,-2.1,0.12);lp.add(h);return lp;}
+  const fL=leg(-1,1.1),fR=leg(1,1.1),bL=leg(-1,-1.0),bR=leg(1,-1.0);
+  g.userData={fL,fR,bL,bR,nk,tg};return g;
+}
+function makeGriffinMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mLion=new THREE.MeshLambertMaterial({color:0xcc9933,flatShading:true});
+  const mFeat=new THREE.MeshLambertMaterial({color:0xddaa44,flatShading:true});
+  const mBeak=new THREE.MeshLambertMaterial({color:0xffcc00,flatShading:true});
+  const mW=new THREE.MeshLambertMaterial({color:0xddbb55,flatShading:true,side:THREE.DoubleSide});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.4,2.5),mLion);body.position.set(0,2.0,-0.8);g.add(body);
+  const fore=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,2.0),mFeat);fore.position.set(0,2.0,1.2);g.add(fore);
+  const nk=new THREE.Group();nk.position.set(0,2.0,2.5);g.add(nk);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.0,0.9),mFeat);neck.position.set(0,0.4,0);neck.rotation.x=-0.3;nk.add(neck);
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.9,1.1),new THREE.MeshLambertMaterial({color:0xaa6600,flatShading:true}));hd.position.set(0,1.1,0.4);nk.add(hd);
+  const bk=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.7,4),mBeak);bk.position.set(0,0.9,1.1);bk.rotation.x=Math.PI/2;nk.add(bk);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),new THREE.MeshBasicMaterial({color:0xff9900}));eL.position.set(-0.38,1.2,0.9);nk.add(eL);
+  const eR=eL.clone();eR.position.set(0.38,1.2,0.9);nk.add(eR);
+  const tg=new THREE.Group();tg.position.set(0,2.2,-2.0);g.add(tg);
+  const tl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,1.4),mLion);tl.position.set(0,-0.1,-0.5);tl.rotation.x=-0.4;tg.add(tl);
+  const tft=new THREE.Mesh(new THREE.SphereGeometry(0.3,5,4),mFeat);tft.position.set(0,-0.2,-1.4);tg.add(tft);
+  // wings — swept fan panels
+  for(const f of[-1,1]){const wg=new THREE.Group();wg.position.set(f*0.6,2.5,0.8);g.add(wg);
+    for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.1,2.2+i*0.2),mW);p.position.set(f*(0.5+i*0.6),0.1,-0.5+i*0.3);p.rotation.z=f*(0.1+i*0.12);wg.add(p);}
+    const sp=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.6,0.5),mFeat);wg.add(sp);}
+  function frontLeg(sx){const lp=new THREE.Group();lp.position.set(sx*0.5,1.5,1.5);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.7,0.35),mFeat);u.position.y=-0.4;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.65,0.28),new THREE.MeshLambertMaterial({color:0x885500,flatShading:true}));l.position.set(0,-1.1,0.1);lp.add(l);return lp;}
+  function backLeg(sx){const lp=new THREE.Group();lp.position.set(sx*0.6,-0.1,-0.5);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.9,0.45),mLion);u.position.y=0.5;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.8,0.35),new THREE.MeshLambertMaterial({color:0xaa7722,flatShading:true}));l.position.set(0,-0.4,0.1);lp.add(l);return lp;}
+  const fL=frontLeg(-1),fR=frontLeg(1),bL=backLeg(-1),bR=backLeg(1);
+  g.userData={fL,fR,bL,bR,nk,tg};return g;
+}
+function makeCrocMesh(){
+  const g=new THREE.Group();const FS={flatShading:true};
+  const mB=new THREE.MeshLambertMaterial({color:0x3d6b2a,flatShading:true});
+  const mD=new THREE.MeshLambertMaterial({color:0x2a4a1a,flatShading:true});
+  const mBe=new THREE.MeshLambertMaterial({color:0xc8b87a,flatShading:true});
+  const mT=new THREE.MeshLambertMaterial({color:0xeeeedd,flatShading:true});
+  for(let i=0;i<6;i++){const seg=new THREE.Mesh(new THREE.BoxGeometry(1.6-i*0.1,0.65-i*0.03,1.1),i%2===0?mB:mD);seg.position.set(0,0.5,-i*0.95);g.add(seg);}
+  const belly=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.15,5.5),mBe);belly.position.set(0,0.18,0);g.add(belly);
+  for(let i=0;i<8;i++){{const r=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.28+i%2*0.1,0.2),mD);r.position.set(0,1.0+i%2*0.05,-i*0.7);g.add(r);}}
+  for(let i=0;i<8;i++){const tw=0.6-i*0.06;const seg=new THREE.Mesh(new THREE.BoxGeometry(tw,tw*0.6,1.0),i%2===0?mB:mD);seg.position.set(0,0.4+i*0.03,-5.5-i*0.9);g.add(seg);}
+  const nk=new THREE.Group();nk.position.set(0,0.5,3.2);g.add(nk);
+  const jUp=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,2.5),mD);jUp.position.set(0,0.1,0.8);nk.add(jUp);
+  const jLo=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.35,2.2),mBe);jLo.position.set(0,-0.25,0.7);nk.add(jLo);
+  for(let i=0;i<6;i++){const tx=-1.2+i*0.5;const t=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.28,0.1),mT);t.position.set(tx,0.2,1.8+i%3*0.2);nk.add(t);}
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),new THREE.MeshBasicMaterial({color:0xdd8800}));eL.position.set(-0.65,0.45,0.2);nk.add(eL);
+  const eR=eL.clone();eR.position.set(0.65,0.45,0.2);nk.add(eR);
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.7,0.3,bz);g.add(lp);
+    const u=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.7),mD);u.position.set(0,-0.1,0.1);u.rotation.z=sx*0.4;lp.add(u);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.25,0.6),mD);l.position.set(sx*0.4,0.0,0.6);l.rotation.z=sx*0.3;lp.add(l);return lp;}
+  const fL=leg(-1,1.5),fR=leg(1,1.5),bL=leg(-1,-1.0),bR=leg(1,-1.0);
+  g.userData={fL,fR,bL,bR,nk};return g;
 }
 function makeCoastalLeviathanMesh(){
   const g=new THREE.Group();const FS={flatShading:true};
@@ -10402,6 +10889,8 @@ let dtype=DT[1],selectedType=1; // 0=lightning (unlockable), start on fire
 let dragonMesh=null;
 let dYaw=0,dPitch=0,dRoll=0,dYawVel=0,dPitchVel=0;
 let isLanded=false,landedY=0,fireCooldown=0,isSitting=false;
+let ltTamedMesh=null; // tamed Lightning Terror mesh (for B-switch)
+let ridingLT=false;   // true when player is riding LT instead of main dragon
 const camPos=new THREE.Vector3(0,30,-20);
 const camTarget=new THREE.Vector3(0,20,10);
 
@@ -10573,6 +11062,125 @@ function enemyBudget(){return Math.max(1,~~(score/400));}
 // Enemy strength scales with score: 1× at start, up to 6× at high score
 function diffScale(){return 1+Math.min(5,score/8000);}
 
+// ── Bestiary data ─────────────────────────────────────────────────────────────
+const BESTIARY_ENTRIES=[
+  // ── BOSS DRAGONS ──
+  {icon:'🌋',name:'Pyraxis',type:'Boss Dragon',biome:'Volcanic Biome',rarity:'Legendary',
+   desc:'A living volcano given wings. Pyraxis\'s body is armoured in basalt rock, veined with channels of molten lava that never cool. It is believed to be the physical manifestation of the isle\'s deep magma core. Even standing near it feels like standing at a forge.',
+   ability:'Breathes rivers of magma. Ground scorched beneath it smokes for minutes after it passes.',
+   tip:'Find it only in the deep Volcanic Biome, far from the island\'s center. The sky above a Pyraxis sighting is always tinged orange.'},
+  {icon:'💎',name:'Prismara',type:'Boss Dragon',biome:'Crystal Waste',rarity:'Legendary',
+   desc:'Crystal scales that scatter every colour of the visible spectrum. Prismara is older than the ruins at the island\'s heart. Riders who have flown with her report a low, constant hum — she is said to be singing in a frequency the sky can hear.',
+   ability:'Refracts breath attacks into prismatic beams that split and fork on contact with crystal formations.',
+   tip:'Dwells in the Crystal Waste, a region of jagged quartz outcrops in deep island zones. Light behaves strangely there.'},
+  {icon:'🌑',name:'Umbrath',type:'Boss Dragon',biome:'Shadow Vale',rarity:'Legendary',
+   desc:'Darkness given weight and form. Umbrath does not reflect light — it absorbs it. The air within thirty paces feels wrong; sounds arrive a moment too late. Scholars argue whether it is a dragon that became shadow, or a shadow that learned to be a dragon.',
+   ability:'Void breath tears holes in space. Enemies caught in them phase briefly and take double damage from the next hit.',
+   tip:'Only appears deep in the Shadow Vale, where the treeline grows black and no birds call. If the forest goes quiet, it is already close.'},
+  {icon:'⛈️',name:'Stormcrown',type:'Boss Dragon',biome:'Storm Peaks',rarity:'Legendary',
+   desc:'The largest dragon known to the isle, storm-wreathed and lightning-scarred. Every one of its scales tells a story of a storm it flew through and survived. Riders who attempt to tame Stormcrown report it roars before it accepts any rider — a test, perhaps.',
+   ability:'Lightning strike every wingbeat. Enemies within 150 units take chain-lightning arcs when Stormcrown passes overhead.',
+   tip:'Haunts only the Storm Peaks, the violent weather zone in the far reaches. Visible from leagues away by the persistent thunderhead above it.'},
+  // ── SPECIAL DRAGONS ──
+  {icon:'🔥',name:'Crystal Dragon',type:'Special Dragon',biome:'Highlands / Crystal Waste',rarity:'Rare',
+   desc:'A dragon whose scales are literally crystal — each one a tiny lens that bends and amplifies light. In sunlight, standing beside one will blind you. In darkness, it generates its own pale glow.',
+   ability:'Crystal breath shatters on impact into shards that ricochet. Deals reduced damage per hit but strikes multiple enemies.',
+   tip:'Favours high rocky terrain. Calm at dawn, restless at noon when it catches the light.'},
+  {icon:'💀',name:'Bone Dragon',type:'Special Dragon',biome:'Ruins / Highlands',rarity:'Rare',
+   desc:'Ancient bone, somehow still animated. The Bone Dragon\'s ribs form visible arches along its sides, and its eye sockets glow with red ember light. No one has found where new Bone Dragons come from — they simply appear, decades between sightings.',
+   ability:'Bone shards — teeth, splinters, fragments of its own body — spray in wide cones. Regenerates health slowly.',
+   tip:'Found near the ancient ruins at the island\'s heart. If you see old stone structures, check the treeline.'},
+  {icon:'🐍',name:'Hydra',type:'Special Dragon',biome:'Swamp / Lowlands',rarity:'Uncommon',
+   desc:'Three heads, one body, and a stubborn refusal to die quietly. Each head has its own opinion about threats. Getting all three to agree you are not an enemy long enough to feed them fruit is considered a minor feat of patience.',
+   ability:'Tri-breath — three simultaneous breath streams, each aimed by a separate head at the nearest three targets.',
+   tip:'Low wetlands and swamp margins. Often seen near standing water, all three heads facing different directions.'},
+  {icon:'🦅',name:'Wyvern',type:'Special Dragon',biome:'Forest / Highlands',rarity:'Uncommon',
+   desc:'Two legs, two wings — no forelimbs. Wyverns are faster than most four-legged dragons because they sacrifice grip for speed. They land on cliffs and high branches, using their tail spine as a third leg.',
+   ability:'Diving stab — folds wings and plummets on a target, dealing high single-target damage.',
+   tip:'Perches high and surveys wide areas. Approach from below the sightline.'},
+  {icon:'🏰',name:'Dragos',type:'Special Dragon',biome:'Dragon Mountain / Castles',rarity:'Uncommon',
+   desc:'A heavy, wingless siege dragon bred by the hunters to defend castles. Twin ballista towers are bolted to its back armour — it carries the weapons like a war platform. Dragos is not cruel; it has simply never been given a choice.',
+   ability:'Twin ballista — fires heavy bolts from two towers simultaneously. Slow rate of fire, enormous range.',
+   tip:'Always guarded or guarding. Near castles is the most reliable sighting. Tamed Dragos have been known to defect from their former keepers with notable enthusiasm.'},
+  {icon:'🌊',name:'Sea Dragon',type:'Special Dragon',biome:'Coastal / Ocean',rarity:'Uncommon',
+   desc:'Serpentine and vast, the Sea Dragon spends most of its life below the surface. Bioluminescent spots glow along its flanks. Sailors have mistaken a surfacing Sea Dragon for a reef, then for a wave, then for a catastrophe.',
+   ability:'Tidal breath — a pressurised column of seawater that knocks enemies back and douses fire.',
+   tip:'Surfaces at dawn and dusk. Coastal zones with deep water nearby.'},
+  // ── NEW ELEMENT DRAGONS ──
+  {icon:'🟠',name:'Amber Dragon',type:'Element Dragon',biome:'Jungle / Forest',rarity:'Uncommon',
+   desc:'Golden-orange hide the colour of old resin. The Amber Dragon secretes sticky resin from glands near its throat, which it heats and launches as incendiary grenades. Ancient amber formations in the deep forest sometimes contain the bones of creatures caught by its ancestors.',
+   ability:'Resin Trap — 10 amber bombs arc outward and stick to the first surface they touch. Anything walking through them is slowed for 6 seconds.',
+   tip:'Mid-forest zones and jungle edges. The resin smell lingers for hours after it passes.'},
+  {icon:'🐍',name:'Venom Dragon',type:'Element Dragon',biome:'Swamp / Jungle',rarity:'Uncommon',
+   desc:'Sickly yellow-green, with a permanent drip of venom from its lower jaw. The Venom Dragon does not need to bite; it spits. Its saliva is as much a contact poison as a projectile, and it coats everything nearby in a persistent film.',
+   ability:'Venom Burst — a central poison cloud plus six fanged projectiles spreading outward. Enemies hit apply ongoing poison damage.',
+   tip:'Swamp and deep jungle. Avoid any ground with an oily green sheen.'},
+  {icon:'🪨',name:'Quake Dragon',type:'Element Dragon',biome:'Volcanic / Highlands',rarity:'Rare',
+   desc:'Deep ochre and brown, built like a boulder with a neck. The Quake Dragon does not fly often — it prefers to walk, and when it walks, the ground remembers. Its breath is geological: the shockwave travels through stone and soil.',
+   ability:'Earthquake — a 200-unit shockwave on use, launching all nearby enemies into the air. Hardest-hitting ground ability of any dragon.',
+   tip:'Rocky highlands and volcanic margins. Footprints in stone are a reliable trail marker.'},
+  {icon:'🦔',name:'Spike Dragon',type:'Element Dragon',biome:'Forest / Highlands',rarity:'Uncommon',
+   desc:'Dark grey with white spines running in rows from snout to tail-tip. The spines are hollow and pressurised; the Spike Dragon does not so much breathe as detonate them outward in controlled rings.',
+   ability:'Spine Volley — 24 spines in two staggered 360° rings. Each spine deals piercing damage and passes through the first enemy hit.',
+   tip:'Denser forests and rocky hillsides. Listen for the pressurised hiss before it fires.'},
+  {icon:'💣',name:'Bomb Dragon',type:'Element Dragon',biome:'Volcano / Deep Zones',rarity:'Rare',
+   desc:'Covered in bulbous nodules of volatile organic compound. The Bomb Dragon glows faintly orange even at rest, as internal fermentation produces explosive gas. It is visibly uncomfortable until it fires.',
+   ability:'Bomb Scatter — 5 explosive spheres arc outward and detonate on contact, each in a 40-unit blast radius.',
+   tip:'Rare, deep zones and volcanic approaches. The faint orange glow is visible at night from some distance.'},
+  {icon:'🌴',name:'Jungle Dragon',type:'Element Dragon',biome:'Jungle',rarity:'Uncommon',
+   desc:'Green-dappled and long-tailed, nearly invisible in dense canopy. The Jungle Dragon smells of earth and sap. It is never fully still — a constant slow writhing keeps it camouflaged even when perched.',
+   ability:'Vine Cluster — slow projectiles that root on hit and apply persistent poison. Targets are slowed and damaged over time.',
+   tip:'Only the Jungle biome. If vines seem to have moved, check above.'},
+  {icon:'👻',name:'Ghost Dragon',type:'Element Dragon',biome:'Shadow Vale / Ruins',rarity:'Rare',
+   desc:'Pale, translucent, and cold to the air around it. The Ghost Dragon is partly outside normal space — its body intersects walls, trees, and terrain without noticing. It is not undead. It is simply somewhere else, partially.',
+   ability:'Spectral Bolt — homing bolts that pierce through multiple enemies without stopping. Each hit reduces bolt life rather than ending it.',
+   tip:'Shadow Vale and ruins. Most reliably sighted at dusk when contrast between solid and translucent is highest.'},
+  // ── ANIMALS ──
+  {icon:'🐺',name:'Wolf',type:'Animal',biome:'Forest',rarity:'Common',
+   desc:'The most social predator on the isle, running in family units of two to five. A single wolf is a curiosity; three wolves is a coordinated patrol. Forest wolves are larger than their mainland counterparts, possibly adapted to avoid being prey for dragons.',
+   ability:'None — passive unless harassed.',
+   tip:'Dense forest biomes. Active at dawn, dusk and all night. The pack howl carries further than it should.'},
+  {icon:'🐻',name:'Bear',type:'Animal',biome:'Forest / Highlands',rarity:'Common',
+   desc:'Largest solitary land creature on the isle, excluding the dragons and the larger beasts. The bear treats most things with cautious indifference until it does not, at which point it has already made up its mind.',
+   ability:'None — passive.',
+   tip:'Forest and rocky highland margins. Solitary. The same trails appear year after year — it has territories.'},
+  {icon:'🐎',name:'Horse',type:'Animal',biome:'Plains',rarity:'Common',
+   desc:'Wild horses of the open plains, running in herds of two to eight. They are fast, deeply observant, and have an instinctive sense of where the nearest treeline is at all times. Horses were on this island before the hunting roads were built.',
+   ability:'None — passive, flees from threats.',
+   tip:'Plains biome only. Never alone. If a herd is running, something flushed them.'},
+  {icon:'🦁',name:'Griffin',type:'Animal',biome:'Highlands / Storm Peaks',rarity:'Rare',
+   desc:'Eagle head, lion body, and the apparent personality of both simultaneously. Griffins are intelligent enough to hold grudges and calculate odds. They are neither friendly nor hostile by default — they are, above all, honest.',
+   ability:'None — passive, but will not flee from threats.',
+   tip:'Open highlands and the lower Storm Peaks approaches. The nearest tall rock is usually occupied.'},
+  {icon:'🐊',name:'Crocodile',type:'Animal',biome:'Swamp / Coastal',rarity:'Common',
+   desc:'Unchanged since before any dragon on this isle hatched. The crocodile\'s patience is geological. It does not stalk prey — it places itself in the path of prey\'s own movement and waits.',
+   ability:'None — passive.',
+   tip:'Swamp and coastal margins. The eye at the waterline. The shape that is not a log.'},
+  {icon:'🐐',name:'Mountain Goat',type:'Animal',biome:'High Mountain Peaks',rarity:'Uncommon',
+   desc:'Found only on the high peaks, well above the treeline. Mountain goats have adapted to coexist with Lightning Terrors by sheltering during storms and moving only in clear weather. Their horns are used to signal danger between scattered individuals.',
+   ability:'None — passive.',
+   tip:'Only appears at extreme altitude on mountain peaks. Nervous — the Lightning Terror hunts here.'},
+];
+
+function _bEntry(e){
+  const col={
+    'Boss Dragon':'#ff6622','Special Dragon':'#44aaff','Element Dragon':'#44dd88',
+    'Animal':'#ddbb44'
+  }[e.type]||'#aaa';
+  return `<div style="break-inside:avoid;margin-bottom:14px;border:1px solid #4a3010;border-radius:6px;padding:10px 12px;background:rgba(30,18,5,0.6)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <span style="font-size:1.3rem">${e.icon}</span>
+      <span style="font-size:1rem;color:#ffd060;font-weight:bold">${e.name}</span>
+      <span style="margin-left:auto;font-size:0.7rem;padding:1px 6px;border-radius:3px;background:${col}22;color:${col};border:1px solid ${col}55">${e.type}</span>
+    </div>
+    <div style="font-size:0.72rem;color:#aa8844;margin-bottom:5px">📍 ${e.biome} &nbsp;·&nbsp; ✨ ${e.rarity}</div>
+    <div style="color:#d4c090;margin-bottom:5px">${e.desc}</div>
+    <div style="font-size:0.76rem;color:#88dd88"><b>Ability:</b> ${e.ability}</div>
+    <div style="font-size:0.74rem;color:#9999dd;margin-top:3px"><b>Field Note:</b> ${e.tip}</div>
+  </div>`;
+}
+const BESTIARY_HTML=BESTIARY_ENTRIES.map(_bEntry).join('');
+
 // ── Input ─────────────────────────────────────────────────────────────────────
 const keys={};
 const mk={up:false,dn:false,lf:false,rt:false,fire:false,bite:false,tail:false,roar:false,power:false,kw:false,tab:false,sit:false,human:false,elemCloud:false,elemBite:false,heal:false,freeze:false,burn:false,bolt:false,soulShield:false,earthInv:false,map:false,jump:false};
@@ -10593,7 +11201,10 @@ document.addEventListener('keydown',e=>{
   if(gs==='dead'&&(e.code==='Enter'||e.code==='Space'))showSelect();
   if(gs==='playing'){
     if(e.code==='KeyM'&&!dialogOpen){toggleWorldMap();return;}
-    if(e.code==='Escape'){const ho=document.getElementById('help-overlay');if(ho&&ho.style.display!=='none'){ho.style.display='none';return;}}
+    if(e.code==='Escape'){
+      const bo2=document.getElementById('bestiary-overlay');if(bo2&&bo2.style.display!=='none'){bo2.style.display='none';return;}
+      const ho=document.getElementById('help-overlay');if(ho&&ho.style.display!=='none'){ho.style.display='none';return;}
+    }
     if(e.code==='KeyC'&&!isHuman&&isLanded){isSitting=!isSitting;floatWorld(dragonMesh.position,isSitting?'🐉 SIT':'🐉 STAND','#88ff44');}
     if(e.code==='KeyF'&&!dialogOpen){
       // Tame a nearby defeated wild dragon
@@ -10949,6 +11560,18 @@ document.addEventListener('keydown',e=>{
         floatWorld(new THREE.Vector3(CITY_X,60,CITY_Z+700),'🏙 GREAT CITY — DISMOUNT [T] TO ENTER','#ffdd44');
       }
     }
+    // B = Bestiary
+    if(e.code==='KeyB'&&!dialogOpen){
+      const bo=document.getElementById('bestiary-overlay');
+      if(bo){
+        const open=bo.style.display==='none';
+        bo.style.display=open?'block':'none';
+        if(open){
+          const bc=document.getElementById('bestiary-content');
+          if(bc&&!bc._filled){bc._filled=true;bc.innerHTML=BESTIARY_HTML;}
+        }
+      }
+    }
     // ? = Help overlay
     if((e.key==='?'||e.code==='Slash'&&e.shiftKey)){
       const ho=document.getElementById('help-overlay');
@@ -11097,7 +11720,31 @@ document.addEventListener('keydown',e=>{
         }
         // Feed drake or wild dragos to tame
         else if(nearNPC.userData.isDrakeWild||nearNPC.userData.isDragosWild){
-          if(playerFruit>0){
+          // ── Lightning Terror: only tameable during storm, no fruit needed ──
+          if(nearNPC.userData.isLightningTerror){
+            if(stormState!=='storm'){
+              floatWorld(nearNPC.position,'⚡ Lightning Terror is DANGEROUS in calm weather! Wait for a STORM.','#ff4400');
+              // it attacks the player
+              const ref3=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+              const dmg=nearNPC.userData.ltStormDmg||8;
+              if(isHuman&&humanMesh){humanHP=Math.max(0,humanHP-dmg);}else{playerHP=Math.max(0,playerHP-dmg);}
+              floatWorld(ref3,'⚡ -'+dmg+' hp (Lightning Terror strikes!)','#ff2200');
+            } else {
+              // Storm taming — free, no fruit
+              const tamed=nearNPC;
+              tamed.userData.isWild=false;tamed.userData.isDrakeWild=false;tamed.userData.isLightningTerror=false;
+              wildDragons=wildDragons.filter(w=>w!==tamed);
+              friendlyNPCs=friendlyNPCs.filter(n=>n!==tamed);
+              const ref3=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
+              tamed.userData.dtDef=DT.find(d=>d.id==='lightning')||DT[0];
+              tamed.userData.npcName='Lightning Terror';
+              tamed.userData.npcText='*electricity crackles as it lowers its head to you* ⚡';
+              tamed.userData.isLTTamed=true;
+              dragonArmy.push({mesh:tamed,slot:dragonArmy.length,dtDef:tamed.userData.dtDef,isLT:true});
+              ltTamedMesh=tamed;
+              floatWorld(tamed.position,'⚡ LIGHTNING TERROR TAMED! Press [B] to ride it!','#aaffff');
+            }
+          } else if(playerFruit>0){
             playerFruit--;
             const tamed=nearNPC;
             tamed.userData.isWild=false;tamed.userData.isDrakeWild=false;tamed.userData.isDragosWild=false;
@@ -11130,6 +11777,30 @@ document.addEventListener('keydown',e=>{
         }
       }
       else if(!isHuman){/* sky dialog — nearNPC set in sky dialog block above */}
+    }
+    // ── B key: switch between main dragon and tamed Lightning Terror ──
+    if(e.code==='KeyB'&&ltTamedMesh&&!dialogOpen&&!nearDoor){
+      ridingLT=!ridingLT;
+      if(ridingLT){
+        // Switch to Lightning Terror
+        dragonMesh.visible=false;
+        ltTamedMesh.position.copy(dragonMesh.position);
+        ltTamedMesh.rotation.copy(dragonMesh.rotation);
+        ltTamedMesh.visible=true;
+        const prevMesh=dragonMesh;dragonMesh=ltTamedMesh;
+        dragonMesh.userData._prevDragon=prevMesh;
+        floatWorld(dragonMesh.position,'⚡ Riding LIGHTNING TERROR!','#aaffff');
+      } else {
+        // Switch back to main dragon
+        const prevMesh=dragonMesh.userData._prevDragon||dragonMesh;
+        ltTamedMesh.position.copy(dragonMesh.position);
+        ltTamedMesh.visible=false;
+        prevMesh.position.copy(dragonMesh.position);
+        prevMesh.rotation.copy(dragonMesh.rotation);
+        prevMesh.visible=true;
+        dragonMesh=prevMesh;
+        floatWorld(dragonMesh.position,'🐉 Back on main dragon','#88ff88');
+      }
     }
     // Building entry/exit/stairs — B key (also works to close dialog then enter)
     if(e.code==='KeyB'&&nearDoor&&isHuman&&humanMesh&&!dialogOpen){
@@ -13335,6 +14006,22 @@ function update(ts){
         if(d<closestD){closest=npc;closestD=d;}
       }
       nearNPC=closest;
+      // ── Wild Lightning Terror aggression in calm weather ──
+      if(stormState!=='storm'){
+        for(const npc of friendlyNPCs){
+          if(!npc.userData.isLightningTerror)continue;
+          const d=humanMesh.position.distanceTo(npc.position);
+          if(d<30){
+            npc.userData._ltAtkT=(npc.userData._ltAtkT||0)+dt;
+            if(npc.userData._ltAtkT>3.5){
+              npc.userData._ltAtkT=0;
+              const dmg=6+~~(Math.random()*5);
+              humanHP=Math.max(0,humanHP-dmg);
+              floatWorld(humanMesh.position.clone().add(new THREE.Vector3(0,8,0)),'⚡ -'+dmg+' hp (Lightning Terror!)','#ff3300');
+            }
+          }
+        }
+      }
       const hint=document.getElementById('interact-hint');
       // Check for nearby tameable wild dragon
       const ref3=humanMesh.position;
@@ -13359,7 +14046,11 @@ function update(ts){
         hint.textContent='[ E ] Talk to '+nearNPC.userData.npcName+'  ·  '+dh;
         hint.style.display='block';
       } else if(nearNPC){
-        hint.textContent='[ E ] Talk to '+nearNPC.userData.npcName;
+        if(nearNPC.userData.isLightningTerror){
+          hint.textContent=stormState==='storm'?'⚡ [E] TAME Lightning Terror (STORM)!':'⚠️ Lightning Terror — DANGEROUS without storm!';
+        } else {
+          hint.textContent='[ E ] Talk to '+nearNPC.userData.npcName;
+        }
         hint.style.display='block';
       } else if(nearDoor){
         hint.textContent=nearDoor.hintText||(nearDoor.isExit?'[ B ] Leave '+nearDoor.name.replace('EXIT ',''):'[ B ] Open Door — '+nearDoor.name);
@@ -14360,10 +15051,28 @@ function update(ts){
         if(d<skyR&&d<skyNearD){skyNear=n;skyNearD=d;}
       }
       nearNPC=skyNear;
+      // ── Wild LT aggression (dragon mode, calm weather) ──
+      if(stormState!=='storm'){
+        for(const npc of friendlyNPCs){
+          if(!npc.userData.isLightningTerror)continue;
+          const d=dragonMesh.position.distanceTo(npc.position);
+          if(d<50){
+            npc.userData._ltAtkT=(npc.userData._ltAtkT||0)+dt;
+            if(npc.userData._ltAtkT>4){
+              npc.userData._ltAtkT=0;
+              const dmg=4+~~(Math.random()*4);
+              playerHP=Math.max(0,playerHP-dmg);
+              floatWorld(dragonMesh.position.clone().add(new THREE.Vector3(0,8,0)),'⚡ -'+dmg+' hp (Lightning Terror strikes!)','#ff3300');
+            }
+          }
+        }
+      }
       const hint=document.getElementById('interact-hint');
       if(skyNear){
+        const isLTNear=skyNear.userData.isLightningTerror;
+        const ltHint=isLTNear?(stormState==='storm'?' · [E] TAME IN STORM':' · ⚠️ DANGEROUS (need storm)'):'';
         const extra=skyNear.userData.isRecruitable&&!skyNear.userData.recruited&&dragonArmy.length<MAX_ARMY?' · [ R ] RECRUIT':'';
-        hint.textContent='[ E ] Talk · '+skyNear.userData.npcName+extra;
+        hint.textContent='[ E ] Talk · '+skyNear.userData.npcName+(isLTNear?ltHint:extra);
         hint.style.display='block';
       } else if(!isHuman){
         hint.style.display='none';

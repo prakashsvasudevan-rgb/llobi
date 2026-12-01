@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dragon Battle — Creature Preview</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#eee;font-family:monospace;overflow:hidden}
+#ui{position:absolute;top:0;left:0;right:0;padding:8px 12px;display:flex;gap:12px;align-items:center;background:rgba(0,0,0,0.7);z-index:10;flex-wrap:wrap}
+#ui h1{font-size:14px;color:#ffcc44;margin-right:8px}
+.btn{padding:4px 10px;background:#223;border:1px solid #446;color:#adf;cursor:pointer;border-radius:3px;font-size:12px}
+.btn.active{background:#334466;border-color:#88aaff;color:#fff}
+#canvas{display:block}
+#labels{position:absolute;top:0;left:0;pointer-events:none}
+.lbl{position:absolute;background:rgba(0,0,0,0.75);color:#ffd;font-size:10px;padding:2px 5px;border-radius:2px;white-space:nowrap;transform:translateX(-50%)}
+#info{position:absolute;bottom:8px;left:12px;font-size:11px;color:#667;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Dragon Battle — Creature Preview</h1>
+  <div id="filter">
+    <button class="btn active" onclick="showCat(this,'all')">All</button>
+    <button class="btn" onclick="showCat(this,'dragon')">Dragons</button>
+    <button class="btn" onclick="showCat(this,'special')">Special</button>
+    <button class="btn" onclick="showCat(this,'drake')">Drakes</button>
+    <button class="btn" onclick="showCat(this,'hydra')">Hydra/Wyvern</button>
+    <button class="btn" onclick="showCat(this,'animal')">Animals</button>
+    <button class="btn" onclick="showCat(this,'ocean')">Ocean</button>
+  </div>
+</div>
+<canvas id="canvas"></canvas>
+<div id="labels"></div>
+<div id="info">Drag to orbit | Scroll to zoom | Right-drag to pan</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const W=innerWidth,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('canvas'),antialias:true});
+renderer.setSize(W,H);renderer.setClearColor(0x0a0a1a);
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x0a0a1a,100,250);
+const camera=new THREE.PerspectiveCamera(55,W/H,0.1,500);
+camera.position.set(0,25,60);camera.lookAt(0,0,0);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const dL=new THREE.DirectionalLight(0xffeedd,0.9);dL.position.set(10,20,10);scene.add(dL);
+const dL2=new THREE.DirectionalLight(0x8899ff,0.4);dL2.position.set(-10,5,-10);scene.add(dL2);
+scene.add(new THREE.GridHelper(240,48,0x223355,0x112233));
+
+function mat(c,o={}){return new THREE.MeshLambertMaterial({color:c,flatShading:true,...o});}
+function matB(c){return new THREE.MeshBasicMaterial({color:c});}
+function box(g,w,h,d,x,y,z,m,rx=0,ry=0,rz=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);g.add(mesh);return mesh;}
+
+// Real wing geometry from game
+function makeWingGeo(flip,style){
+  const f=flip?-1:1;let v;
+  if(style==='nature'){v=new Float32Array([0,0,0,f*3.5,0.5,-1.2,f*2.5,0.1,2,0,0,0,f*2.5,0.1,2,f*0.8,0,4,f*3.5,0.5,-1.2,f*6.5,0.4,-0.5,f*4.5,0.2,2,f*2.5,0.1,2,f*4.5,0.2,2,f*2.5,0,4.5,f*6.5,0.4,-0.5,f*9,0.3,0.5,f*6.5,0.1,2.5,f*4.5,0.2,2,f*6.5,0.1,2.5,f*4,0,4.5,f*9,0.3,0.5,f*10.5,0.2,1.5,f*8,0,3]);}
+  else if(style==='soul'){v=new Float32Array([0,0,0,f*3,0.4,-2,f*2.2,0,1.5,0,0,0,f*2.2,0,1.5,0,-0.2,3.5,f*3,0.4,-2,f*6.5,0.3,-1.5,f*4.5,0.2,1.2,f*2.2,0,1.5,f*4.5,0.2,1.2,f*2.2,-0.1,3.5,f*6.5,0.3,-1.5,f*10,0.1,-0.5,f*7.5,0.1,1.2,f*4.5,0.2,1.2,f*7.5,0.1,1.2,f*4.5,-0.1,3,f*10,0.1,-0.5,f*11.5,0,1,f*9,0,2,0,-0.2,3.5,f*2.2,-0.1,3.5,f*0.8,-0.5,5.5,f*2.2,-0.1,3.5,f*4,0,4,f*2,-0.4,5.5]);}
+  else{v=new Float32Array([0,0,0,f*3,0.5,-0.8,f*2.2,0.1,1.8,0,0,0,f*2.2,0.1,1.8,0,0,3.2,f*3,0.5,-0.8,f*6,0.4,0,f*4.4,0.2,1.8,f*2.2,0.1,1.8,f*4.4,0.2,1.8,f*2.5,0.1,3.8,f*6,0.4,0,f*9,0.3,0.5,f*7,0.15,1.8,f*4.4,0.2,1.8,f*7,0.15,1.8,f*4.5,0.1,3.5,f*9,0.3,0.5,f*11,0.2,1,f*8.5,0,2.2]);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(v,3));geo.computeVertexNormals();return geo;
+}
+
+// Generic dragon builder — exact match to game's buildDragonMesh
+function buildDragon(dt){
+  const g=new THREE.Group();
+  const FS={flatShading:true};
+  const mB=mat(dt.body,FS),mL=mat(dt.bodyL||dt.body,FS),mD=mat(dt.bodyD||dt.body,FS),mV=mat(dt.belly||dt.body,FS),mH=mat(dt.horn||0x444444,FS);
+  const mW=mat(dt.wingD||dt.body,{side:THREE.DoubleSide,flatShading:true,transparent:true,opacity:.9});
+  const mE=matB(dt.eye||0xffee00);
+  // Body
+  box(g,2.2,1.0,4.5,0,0,0,mB);
+  box(g,1.6,0.08,4.0,0,-0.48,0.1,mV);
+  for(let i=0;i<6;i++)box(g,0.55,0.2,0.5,i%2?0.65:-0.65,0.58,-1.8+i*0.75,mL);
+  // Spine ridge
+  const sh=[0.45,0.6,0.72,0.68,0.55,0.4,0.3];
+  for(let i=0;i<sh.length;i++)box(g,0.26,sh[i],0.26,0,0.5+sh[i]/2,-2.0+i*0.75,mD);
+  // Neck + head group
+  const nG=new THREE.Group();nG.position.set(0,0,2.5);g.add(nG);
+  box(nG,0.85,0.85,1.9,0,0.3,0.5,mL,-.38);
+  box(nG,0.7,0.7,1.1,0,0.78,2.0,mB,-.6);
+  for(let i=0;i<3;i++)box(nG,0.16,0.3,0.16,0,1.1,0.5+i*0.65,mD);
+  box(nG,1.25,1.05,1.9,0,1.1,3.0,mB);
+  // Jaw
+  const jG=new THREE.Group();jG.position.set(0,0.62,2.3);nG.add(jG);
+  box(jG,1.15,0.42,1.7,0,0,0.75,mD);
+  // Snout
+  box(nG,0.95,0.68,1.35,0,0.88,4.45,mL);
+  box(nG,0.62,0.48,0.62,0,0.82,5.45,mD);
+  box(nG,0.13,0.1,0.15,-0.24,0.86,5.8,mD);box(nG,0.13,0.1,0.15,0.24,0.86,5.8,mD);
+  // Brow ridges
+  box(nG,0.32,0.22,0.65,-0.52,1.52,3.0,mD,0,0,-0.18);box(nG,0.32,0.22,0.65,0.52,1.52,3.0,mD,0,0,0.18);
+  // Horns
+  box(nG,0.24,1.05,0.24,-0.44,2.1,2.8,mH,0,0,0.3);box(nG,0.24,1.05,0.24,0.44,2.1,2.8,mH,0,0,-0.3);
+  box(nG,0.16,0.62,0.16,-0.62,2.0,2.5,mH,0,0,0.5);box(nG,0.16,0.62,0.16,0.62,2.0,2.5,mH,0,0,-0.5);
+  // Eyes
+  const eG=new THREE.SphereGeometry(0.19,8,8);
+  const eL=new THREE.Mesh(eG,mE.clone());eL.position.set(-0.52,1.2,3.6);nG.add(eL);
+  const eR=new THREE.Mesh(eG,mE.clone());eR.position.set(0.52,1.2,3.6);nG.add(eR);
+  const pG=new THREE.SphereGeometry(0.1,6,6);const pM=matB(0x000000);
+  const pL=new THREE.Mesh(pG,pM);pL.position.set(-0.52,1.2,3.8);nG.add(pL);
+  const pR=new THREE.Mesh(pG,pM.clone());pR.position.set(0.52,1.2,3.8);nG.add(pR);
+  // Wings
+  const lwp=new THREE.Group();lwp.position.set(-1.1,0.2,0.9);
+  const rwp=new THREE.Group();rwp.position.set(1.1,0.2,0.9);
+  lwp.add(new THREE.Mesh(makeWingGeo(false,dt.ws||dt.id||'standard'),mW.clone()));
+  rwp.add(new THREE.Mesh(makeWingGeo(true,dt.ws||dt.id||'standard'),mW.clone()));
+  g.add(lwp);g.add(rwp);
+  for(let i=0;i<5;i++){box(lwp,0.22,0.22,0.22,-(i+1)*1.6,0.32+i*0.04,-0.6+i*0.4,mD);box(rwp,0.22,0.22,0.22,(i+1)*1.6,0.32+i*0.04,-0.6+i*0.4,mD);}
+  // Nature wing leaf clusters
+  if(dt.id==='nature'){const lM=mat(dt.bodyL||dt.body,FS);for(let i=0;i<6;i++){const wx=-(1.5+i*1.4),wz=-0.5+i*0.6;box(lwp,1.1,0.3,0.7,wx,0.5,wz,lM);box(rwp,1.1,0.3,0.7,-wx,0.5,wz,lM);}}
+  if(dt.id==='ice'){const IM=mat(0xaaddff,FS);for(let i=0;i<5;i++){box(lwp,0.22,0.6,0.22,-(1.2+i*1.5),0.65,-0.3+i*0.35,IM);box(rwp,0.22,0.6,0.22,(1.2+i*1.5),0.65,-0.3+i*0.35,IM);}}
+  if(dt.id==='soul'){const oM=new THREE.MeshBasicMaterial({color:0xff44ff});const oG=new THREE.SphereGeometry(0.3,6,6);for(let i=0;i<3;i++){const o1=new THREE.Mesh(oG,oM.clone());o1.position.set(-(2+i*2.5),0.3,i*0.8);lwp.add(o1);const o2=new THREE.Mesh(oG,oM.clone());o2.position.set((2+i*2.5),0.3,i*0.8);rwp.add(o2);}}
+  // Tail segments
+  for(let i=0;i<4;i++){const s=0.88-i*0.09;box(g,s*1.1,s,1.1,0,-i*0.1,-3.3-i*1.0,i<2?mB:mD,i*0.09);if(i>0)box(g,0.14,0.28-i*0.04,0.14,0,s*0.5+0.14,-3.3-i*1.0,mD);}
+  const tG=new THREE.Group();tG.position.set(0,-0.4,-7.3);g.add(tG);
+  for(let i=4;i<8;i++){const s=0.88-i*0.09;const lz=-3.3-i*1.0+7.3;box(tG,s*1.1,s,1.1,0,-i*0.1+0.4,lz,mD,i*0.09);if(i<5)box(tG,0.14,0.28-i*0.04,0.14,0,s*0.5+0.14,lz,mD);}
+  box(tG,0.3,0.3,0.65,0,-0.72-0.4,-11.6+7.3,mH,0.5);
+  // Legs with claws
+  const cm=mat(dt.horn||0x444444,FS);
+  function makeLeg(sx){const lg=new THREE.Group();lg.position.set(sx*0.9,0,0);box(lg,0.72,1.0,0.72,0,-0.9,1.0,mD);box(lg,0.88,1.1,0.88,0,-0.9,-0.9,mD);box(lg,1.05,0.26,0.82,0,-1.5,1.0,mD);box(lg,1.1,0.26,0.9,0,-1.55,-0.9,mD);for(const bz of[1.0,-0.9]){box(lg,0.2,0.2,0.52,-0.3*sx,-1.74,bz+0.4,cm);box(lg,0.2,0.2,0.52,0,-1.74,bz+0.46,cm);box(lg,0.2,0.2,0.52,0.3*sx,-1.74,bz+0.4,cm);}return lg;}
+  g.add(makeLeg(-1));g.add(makeLeg(1));
+  return {g,nG,jG,lwp,rwp,tG};
+}
+
+// Special dragons
+function makeBlazeBite(){
+  const g=new THREE.Group();const mS=mat(0x1a4a44);const mBe=mat(0x55aaaa);const mF=mat(0x1177aa,{transparent:true,opacity:0.8});const mT=mat(0xeeeedd);
+  const N=14;for(let i=0;i<N;i++){const r=1.4-i/N*0.9;const sx=Math.sin(i*0.42)*2.4;const sz=i*1.55;const seg=new THREE.Mesh(new THREE.CylinderGeometry(r*0.82,r,1.65,8),mS);seg.position.set(sx,0,sz);seg.rotation.set(Math.PI/2,0,0);g.add(seg);box(g,r*1.4,0.28,1.5,sx,-r+0.18,sz,mBe);if(i%2===0&&i<12){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.65,1.0),mF);fin.position.set(sx,r+0.1,sz);g.add(fin);}}
+  const hx=Math.sin(13*0.42)*2.4,hz=N*1.55+1.0;
+  box(g,2.8,0.9,2.2,hx,0.3,hz,mat(0x0d2e28));box(g,0.2,0.2,0.1,hx-0.8,0.65,hz+1.0,matB(0x00eeff));box(g,0.2,0.2,0.1,hx+0.8,0.65,hz+1.0,matB(0x00eeff));
+  for(let i=0;i<5;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.08,0.3,3),mT);t.position.set(hx+(i-2)*0.4,0.0,hz+0.9);g.add(t);}
+  return g;
+}
+function makeSkyeThorn(){
+  const g=new THREE.Group();const mB=mat(0x6a2288);const mSp=mat(0x44ddff);const mW=mat(0x992244,{transparent:true,opacity:0.9,side:THREE.DoubleSide});const mBe=mat(0xddbbee);const mE=matB(0x00ffaa);const mFr=mat(0x551166);
+  box(g,1.8,1.3,3.5,0,1.5,0,mB);box(g,1.2,0.3,3.0,0,0.9,0.1,mBe);box(g,0.9,1.4,0.9,0,2.6,1.4,mB,-0.35);box(g,1.1,0.9,1.3,0,3.5,2.3,mB);box(g,0.6,0.4,1.0,0,3.2,3.0,mBe);
+  box(g,0.2,0.2,0.1,-0.35,3.65,2.85,mE);box(g,0.2,0.2,0.1,0.35,3.65,2.85,mE);
+  const fD=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,0.14,14),mFr);fD.position.set(0,2.5,3.1);fD.rotation.set(0,0,Math.PI/2);g.add(fD);
+  for(let i=0;i<5;i++){const a=(i/4)*Math.PI-Math.PI/2;const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.09,0.5,4),mSp);sp.position.set(Math.cos(a)*1.5,2.5+Math.sin(a)*1.5,3.1);sp.rotation.z=-a;g.add(sp);}
+  box(g,0.7,0.7,2.5,0,1.3,-2.0,mB,0.2);box(g,0.3,0.3,1.5,0,0.9,-4.0,mB,0.4);
+  for(let i=0;i<4;i++)box(g,0.5,1.2,0.5,i<2?-0.8:0.8,0.6,i%2===0?0.9:-0.7,mB);
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.11,0.6+i%2*0.3,4),mSp);sp.position.set(0,2.65,(i-2.5)*0.5);g.add(sp);}
+  const lv=new Float32Array([0,0,0,-3.5,0.5,-0.3,-2.5,0.3,1.4,0,0,0,-2.5,0.3,1.4,-0.6,0.1,1.5]);const lG=new THREE.BufferGeometry();lG.setAttribute('position',new THREE.BufferAttribute(lv,3));lG.computeVertexNormals();const lw=new THREE.Mesh(lG,mW);lw.position.set(-0.8,2.0,0.2);g.add(lw);
+  const rv=new Float32Array([0,0,0,3.5,0.5,-0.3,2.5,0.3,1.4,0,0,0,2.5,0.3,1.4,0.6,0.1,1.5]);const rG=new THREE.BufferGeometry();rG.setAttribute('position',new THREE.BufferAttribute(rv,3));rG.computeVertexNormals();const rw=new THREE.Mesh(rG,mW);rw.position.set(0.8,2.0,0.2);g.add(rw);
+  return g;
+}
+function makeChameleon(){
+  const g=new THREE.Group();const mB=mat(0x1a5522);const mW=mat(0x118833,{transparent:true,opacity:0.85,side:THREE.DoubleSide});const mW2=mat(0xdd7700,{transparent:true,opacity:0.8,side:THREE.DoubleSide});const mSp=mat(0xaaee00);const mE=matB(0xffee00);const mP=matB(0x002200);
+  box(g,1.6,1.1,3.0,0,1.5,0,mB);box(g,0.8,1.2,0.8,0,2.5,1.3,mB,-0.3);box(g,1.6,0.8,1.5,0,3.3,2.2,mB);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.42,7,6),mE);eL.position.set(-0.65,3.5,2.6);g.add(eL);const eR=new THREE.Mesh(new THREE.SphereGeometry(0.42,7,6),mE);eR.position.set(0.65,3.5,2.6);g.add(eR);
+  const pL=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mP);pL.position.set(-0.65,3.5,2.98);g.add(pL);const pR=new THREE.Mesh(new THREE.SphereGeometry(0.18,5,4),mP);pR.position.set(0.65,3.5,2.98);g.add(pR);
+  for(let i=0;i<4;i++)box(g,0.45,1.1,0.45,i<2?-0.75:0.75,0.6,i%2===0?0.8:-0.6,mB);
+  for(let i=0;i<12;i++){const r=0.45-i*0.03;const sx=Math.sin(i*0.35)*1.0;const sz=-i*1.0;const seg=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.9,1.1,6),mB);seg.position.set(sx,1.3,sz);seg.rotation.x=Math.PI/2;g.add(seg);for(const s of[-1,1]){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.07,0.3,3),mSp);sp.position.set(sx+s*(r+0.1),1.3,sz);sp.rotation.z=s*1.1;g.add(sp);}}
+  const lv=new Float32Array([0,0,0,-5.0,-1.0,-0.5,-3.5,-0.5,2.0,0,0,0,-3.5,-0.5,2.0,-0.5,-0.1,2.2,-5.0,-1.0,-0.5,-6.0,-0.5,1.0,-3.5,-0.5,2.0]);const lG=new THREE.BufferGeometry();lG.setAttribute('position',new THREE.BufferAttribute(lv,3));lG.computeVertexNormals();const lw=new THREE.Mesh(lG,mW);lw.position.set(-0.7,2.2,0.3);g.add(lw);
+  const rv=new Float32Array([0,0,0,5.0,-1.0,-0.5,3.5,-0.5,2.0,0,0,0,3.5,-0.5,2.0,0.5,-0.1,2.2,5.0,-1.0,-0.5,6.0,-0.5,1.0,3.5,-0.5,2.0]);const rG=new THREE.BufferGeometry();rG.setAttribute('position',new THREE.BufferAttribute(rv,3));rG.computeVertexNormals();const rw=new THREE.Mesh(rG,mW);rw.position.set(0.7,2.2,0.3);g.add(rw);
+  for(const s of[-1,1]){const hk=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.07,5,8,Math.PI*0.7),mSp);hk.position.set(s*6.6,1.2,0.5);hk.rotation.set(0,s*0.5,s*0.8);g.add(hk);}
+  const lW2v=new Float32Array([0,0,0,-2.5,-0.4,-0.3,-1.8,-0.3,1.0,0,0,0,-1.8,-0.3,1.0,-0.4,-0.1,1.1]);const lW2G=new THREE.BufferGeometry();lW2G.setAttribute('position',new THREE.BufferAttribute(lW2v,3));lW2G.computeVertexNormals();const lw2=new THREE.Mesh(lW2G,mW2);lw2.position.set(-0.6,1.8,-0.5);g.add(lw2);
+  const rW2v=new Float32Array([0,0,0,2.5,-0.4,-0.3,1.8,-0.3,1.0,0,0,0,1.8,-0.3,1.0,0.4,-0.1,1.1]);const rW2G=new THREE.BufferGeometry();rW2G.setAttribute('position',new THREE.BufferAttribute(rW2v,3));rW2G.computeVertexNormals();const rw2=new THREE.Mesh(rW2G,mW2);rw2.position.set(0.6,1.8,-0.5);g.add(rw2);
+  return g;
+}
+let ltParts=null; // exported animation parts
+function makeLightningTerror(){
+  const g=new THREE.Group();
+  // Skrill palette — dark charcoal with electric blue accents
+  const mB=mat(0x2a3550);  // main body — dark charcoal blue
+  const mD=mat(0x151c28);  // darkest
+  const mL=mat(0x38486a);  // mid tone lighter
+  const mA=mat(0x2244aa);  // electric blue accent
+  const mE2=mat(0x5599ee); // electric blue highlight (kept for ltParts)
+  const mT=mat(0xe0eeff);  // teeth/claws pale
+  const mW=mat(0x1a2235);  // wing membrane — dark blue
+  const mWv=mat(0x243050); // wing vein
+
+  // ---- BODY — sleek torpedo, broad shoulders, narrow rear ----
+  box(g,3.0,1.6,6.0,0,1.5,0,mB);           // core body
+  box(g,2.6,0.2,5.5,0,0.72,0,mD);           // flat dark belly
+  box(g,3.6,1.3,2.2,0,1.6,2.2,mB);          // broad shoulder hump
+  box(g,2.0,1.0,2.0,0,1.2,-2.5,mD);         // narrowing rear hip
+  // flank scale rows
+  for(let i=0;i<6;i++){
+    box(g,0.35,0.12,0.5,-1.4,1.9,2.0-i*0.85,mA);
+    box(g,0.35,0.12,0.5, 1.4,1.9,2.0-i*0.85,mA);
+  }
+  // Central spine ridge — lightning-bolt zigzag shape, neck to tail
+  const spH=[0.28,0.42,0.6,0.78,0.88,0.82,0.65,0.45,0.3];
+  for(let i=0;i<spH.length;i++){
+    const h=spH[i];const bz=2.4-i*0.78;const by=2.3;
+    // lightning zigzag: two angled blades per spine
+    box(g,0.07,h*0.55,0.14,-0.05,by+h*0.08,bz,mA,0,0, 0.32);
+    box(g,0.07,h*0.55,0.14, 0.05,by+h*0.42,bz,mA,0,0,-0.32);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.05,5,4),new THREE.MeshBasicMaterial({color:0x2266cc}));
+    tip.position.set(0,by+h*0.9,bz);g.add(tip);
+  }
+  // Saddle
+  const mSaddle=mat(0x4a2e18);const mSaddleD=mat(0x2a1a0c);
+  box(g,2.0,0.3,1.8,0,2.2,1.0,mSaddle);
+  box(g,0.32,0.5,0.32,-0.9,2.5,1.0,mSaddleD);
+  box(g,0.32,0.5,0.32, 0.9,2.5,1.0,mSaddleD);
+  box(g,1.0,0.12,1.1,0,2.2,1.2,mat(0x6a4428));
+  box(g,0.1,0.7,2.0,-0.95,1.9,1.0,mSaddleD);
+  box(g,0.1,0.7,2.0, 0.95,1.9,1.0,mSaddleD);
+
+  // ---- NECK — stays in nG, animated separately from head ----
+  const nG=new THREE.Group();nG.position.set(0,0,3.2);g.add(nG);
+  box(nG,2.4,1.5,2.2,0,1.6,0.5,mL,-0.22);
+  box(nG,2.0,1.3,1.6,0,2.2,2.2,mB,-0.4);
+  for(let i=0;i<3;i++){
+    const h=0.35+i*0.08;
+    box(nG,0.07,h*0.5,0.12,-0.04,2.5+h*0.1+i*0.08,0.6+i*0.55,mA,0,0, 0.3);
+    box(nG,0.07,h*0.5,0.12, 0.04,2.5+h*0.4+i*0.08,0.6+i*0.55,mA,0,0,-0.3);
+  }
+
+  // ---- HEAD TURN GROUP — pivot at neck-head junction for independent look-around ----
+  const headTurnG=new THREE.Group();headTurnG.position.set(0,0,2.5);nG.add(headTurnG);
+
+  // SKRILL HEAD (all z positions are nG-space minus 2.5 offset)
+  box(headTurnG,4.0,0.6,2.6,0,2.5,1.1,mB);    // skull base — very wide
+  box(headTurnG,3.5,0.55,2.4,0,2.95,1.0,mL);   // 2nd plate
+  box(headTurnG,2.8,0.5,2.2,0,3.35,0.9,mD);    // 3rd plate
+  box(headTurnG,2.1,0.42,2.0,0,3.7,0.8,mA);    // 4th crown plate
+  box(headTurnG,1.3,0.35,1.8,0,4.0,0.7,mD);    // 5th top plate (narrow)
+  // Snout — long flat wide-to-narrow
+  box(headTurnG,2.8,0.52,2.0,0,2.4,2.9,mB);
+  box(headTurnG,2.0,0.42,1.6,0,2.35,4.5,mL);
+  box(headTurnG,1.1,0.32,1.0,0,2.28,5.9,mD);
+  // Brow ridges
+  box(headTurnG,0.9,0.35,1.5,-1.8,3.2,1.4,mD,-0.12,0,-0.25);
+  box(headTurnG,0.9,0.35,1.5, 1.8,3.2,1.4,mD,-0.12,0, 0.25);
+  // Cheek flanges
+  box(headTurnG,0.7,0.6,1.8,-2.0,2.6,1.3,mD,0.08,0,-0.3);
+  box(headTurnG,0.7,0.6,1.8, 2.0,2.6,1.3,mD,0.08,0, 0.3);
+  // Crown spines
+  [[0,0.5,0.65],[0,1.0,0.8],[0,1.5,0.6]].forEach(([cz0,czz,ch],i)=>{
+    const horn=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.12,ch,4),mA);
+    horn.position.set(0,4.1+ch/2,czz);horn.rotation.set(-0.3,0,0);headTurnG.add(horn);
+    const ht=new THREE.Mesh(new THREE.SphereGeometry(0.055,5,4),new THREE.MeshBasicMaterial({color:0x1155bb}));
+    ht.position.set(0,4.6+ch*0.4,czz-0.2);headTurnG.add(ht);
+  });
+  // Side horn spurs
+  box(headTurnG,0.6,0.22,0.8,-2.1,3.6,0.5,mD,0, 0.2,-0.3);
+  box(headTurnG,0.6,0.22,0.8, 2.1,3.6,0.5,mD,0,-0.2, 0.3);
+  // Nostrils
+  box(headTurnG,0.18,0.09,0.14,-0.5,2.5,5.7,mD);
+  box(headTurnG,0.18,0.09,0.14, 0.5,2.5,5.7,mD);
+  // Upper teeth with hook-curved tips
+  for(let i=0;i<7;i++){
+    const tx=[-1.0,-0.6,-0.25,0,0.25,0.6,1.0][i];
+    const th=[0.22,0.35,0.44,0.48,0.44,0.35,0.22][i];
+    const t=new THREE.Mesh(new THREE.ConeGeometry(0.09,th,4),mT);
+    t.position.set(tx,2.1,3.0+i*0.04);t.rotation.x=Math.PI;headTurnG.add(t);
+    const hook=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.14,0.14),mT);
+    hook.position.set(tx,2.1-th-0.04,3.1+i*0.04);hook.rotation.set(-0.5,0,0);headTurnG.add(hook);
+  }
+  // Eyes — large cyan, at temples
+  const eyeGlow=new THREE.MeshBasicMaterial({color:0x00ccff});
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),eyeGlow.clone());eL.position.set(-1.75,2.9,1.5);headTurnG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),eyeGlow.clone());eR.position.set( 1.75,2.9,1.5);headTurnG.add(eR);
+  const pupilM=new THREE.MeshBasicMaterial({color:0x00000a});
+  const pL=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.32,0.14),pupilM);pL.position.set(-1.75,2.9,1.84);headTurnG.add(pL);
+  const pR=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.32,0.14),pupilM.clone());pR.position.set(1.75,2.9,1.84);headTurnG.add(pR);
+  // Eye socket ridges
+  box(headTurnG,0.6,0.22,0.6,-1.75,3.42,1.3,mD,0.15,0,-0.18);
+  box(headTurnG,0.6,0.22,0.6, 1.75,3.42,1.3,mD,0.15,0, 0.18);
+
+  // ---- JAW GROUP — child of headTurnG, pivots for bite animation ----
+  const jawG=new THREE.Group();jawG.position.set(0,1.85,2.3);headTurnG.add(jawG);
+  box(jawG,3.6,0.5,2.2,0,0,0,mD);
+  box(jawG,2.6,0.4,1.8,0,-0.04,1.8,mD);
+  box(jawG,1.4,0.3,1.1,0,-0.07,3.2,mD);
+  for(let i=0;i<7;i++){
+    const tx=[-1.0,-0.6,-0.25,0,0.25,0.6,1.0][i];
+    const t=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.32,4),mT);
+    t.position.set(tx,0.24,1.1+i*0.06);jawG.add(t);
+    const hook=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.14,0.14),mT);
+    hook.position.set(tx,0.44,1.2+i*0.06);hook.rotation.set(0.5,0,0);jawG.add(hook);
+  }
+
+  // ---- 2 BACK LEGS only ----
+  function makeLegPivot(sx,bz){
+    const lp=new THREE.Group();lp.position.set(sx*1.6,0.5,bz);g.add(lp);
+    box(lp,1.3,1.9,1.3,0,-1.1,0,mD);          // thick thigh
+    // knee joint knob
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.36,6,6),mL);kn.position.set(0,-2.1,0.2);lp.add(kn);
+    box(lp,1.1,1.6,1.1,0,-3.1,0.6,mD);        // shin
+    box(lp,1.8,0.38,1.4,0,-4.1,0.65,mD);      // foot pad
+    for(const cx of[-0.55,0,0.55])box(lp,0.24,0.24,0.9,cx,-4.28,1.2,mT);
+    return lp;
+  }
+  const legBL=makeLegPivot(-1,-0.3);
+  const legBR=makeLegPivot( 1,-0.3);
+  const legFL=legBL;const legFR=legBR;
+
+  // ---- SKRILL WINGS with fold joints ----
+  function makeSkrillWing(flip){
+    const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,0.8,1.0,0.9,0,0,0,mB);             // shoulder root
+    // membrane panels sweep back and out
+    box(wg,3.5,0.3,4.5,f*2.0,0.0,-1.5,mW,0,0,f*-0.06);
+    box(wg,3.8,0.25,4.0,f*5.6,-0.1, 0.0,mW,0,0,f*-0.1);
+    box(wg,3.2,0.2,3.5,f*9.2,-0.22, 1.5,mW,0,0,f*-0.13);
+    box(wg,2.0,0.15,2.5,f*12.0,-0.35,2.8,mW,0,0,f*-0.16);
+    // leading edge spar
+    box(wg,0.4,0.6,11.0,f*3.0,0.5,-0.5,mB,0,0,f*-0.08);
+    // Wing tip hook/claw (Skrill thumb barb at leading edge front tip)
+    box(wg,0.3,0.7,0.6,f*3.1,1.1,-5.8,mL,0,0,f*0.2);  // hook arm
+    box(wg,0.25,0.5,0.6,f*2.5,0.4,-6.2,mD, 0.5,0,f*0.1); // hook curve
+    const mHG=new THREE.MeshBasicMaterial({color:0x003388});
+    const hg=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),mHG);hg.position.set(f*2.3,0.1,-6.5);wg.add(hg);
+    // 5 finger strut joints
+    [[f*1.5,0.3,-3.5,0,f*0.1],[f*4.0,0.2,-2.0,0,f*0.14],[f*6.5,0.1,-0.5,0,f*0.18],[f*9.0,-0.05,1.0,0,f*0.22],[f*11.5,-0.2,2.5,0,f*0.26]].forEach(([x,y,z,rx,rz],ji)=>{
+      box(wg,0.25,0.3,5.0,x,y,z,mWv,rx,0,rz);
+      // knuckle joint sphere at finger root
+      const kj=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mL);kj.position.set(x,y+0.1,z-2.3);wg.add(kj);
+    });
+    // Jagged trailing edge serrations
+    for(let i=0;i<5;i++){
+      const ex=f*(2.0+i*2.3);const ez=2.8+i*0.8;
+      box(wg,0.2,0.2,0.8,ex,-0.1,ez,mA, 0.3,0,0);
+      box(wg,0.16,0.16,0.65,ex+f*0.4,-0.25,ez+0.6,mA,-0.3,0,0);
+    }
+    // Electric glow on wing edge
+    const mCE=new THREE.MeshBasicMaterial({color:0x0055cc});
+    [f*13.5,f*11.5,f*9.5,f*7.5].forEach((ex,i)=>{
+      const em=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),mCE);em.position.set(ex,-0.3+i*0.05,2.5+i*0.4);wg.add(em);
+    });
+    return wg;
+  }
+  // Shoulder fold pivots — wings start folded, extend when attacking
+  const lwFold1=new THREE.Group();lwFold1.position.set(-1.6,2.2,2.0);g.add(lwFold1);
+  const rwFold1=new THREE.Group();rwFold1.position.set( 1.6,2.2,2.0);g.add(rwFold1);
+  const lwFold2=new THREE.Group();lwFold2.position.set(-1.4,1.5,-0.5);g.add(lwFold2);
+  const rwFold2=new THREE.Group();rwFold2.position.set( 1.4,1.5,-0.5);g.add(rwFold2);
+  const lw1=makeSkrillWing(false);lw1.rotation.set(0.06,0,-0.07);lwFold1.add(lw1);
+  const rw1=makeSkrillWing(true); rw1.rotation.set(0.06,0, 0.07);rwFold1.add(rw1);
+  const lw2=makeSkrillWing(false);lw2.scale.setScalar(0.55);lw2.rotation.set(0.05,0.18,-0.07);lwFold2.add(lw2);
+  const rw2=makeSkrillWing(true); rw2.scale.setScalar(0.55);rw2.rotation.set(0.05,-0.18, 0.07);rwFold2.add(rw2);
+  lwFold1.rotation.z= 1.3; rwFold1.rotation.z=-1.3; // start folded
+  lwFold2.rotation.z= 1.0; rwFold2.rotation.z=-1.0;
+
+  // ---- TAIL — long heavy tapering segments, massive arrowhead fin ----
+  for(let i=0;i<9;i++){const s=1.3-i*0.11;box(g,s*2.8,s*1.1,1.6,0,-i*0.14,-4.0-i*1.5,i<4?mB:mD,i*0.07);}
+  // Massive flat arrowhead tail fin (Skrill signature)
+  box(g,7.5,0.35,3.5,0,-1.4,-18.0,mA,0.42);  // wide flat fin main
+  box(g,5.5,0.28,2.8,0,-1.5,-20.8,mD,0.52);  // fin mid
+  box(g,3.0,0.22,2.0,0,-1.6,-22.8,mA,0.60);  // fin inner tip
+  box(g,1.2,0.18,1.4,0,-1.65,-24.3,mD,0.68); // narrow point
+  // fin edge spines
+  for(const ex of[-3.4,-1.8,0,1.8,3.4]){
+    box(g,0.22,0.5,0.6,ex,-1.1,-18.0,mA,0.3);
+  }
+  const mCT=new THREE.MeshBasicMaterial({color:0x0044aa});
+  [-2.0,-0.8,0,0.8,2.0].forEach(ex=>{
+    const em=new THREE.Mesh(new THREE.SphereGeometry(0.11,5,4),mCT);
+    em.position.set(ex,-1.65,-24.5);g.add(em);
+  });
+
+  // ---- REAL ZIGZAG LIGHTNING BOLT ----
+  const boltG=new THREE.Group();boltG.visible=false;
+  const boltMat=new THREE.MeshBasicMaterial({color:0xffffff});
+  const boltMat2=new THREE.MeshBasicMaterial({color:0xaaeeff});
+  // jagged zigzag: each segment is a thin box rotated to connect points
+  // main bolt — zigzag forward
+  const bPts=[[0,0,0],[0.18,0.1,0.55],[-0.22,-0.08,1.1],[0.25,0.12,1.65],[-0.15,-0.1,2.2],[0.12,0.08,2.75],[0,0,3.3]];
+  for(let i=0;i<bPts.length-1;i++){
+    const a=new THREE.Vector3(...bPts[i]),b=new THREE.Vector3(...bPts[i+1]);
+    const len=a.distanceTo(b);const seg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,len),boltMat);
+    const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);
+    seg.position.copy(mid);seg.lookAt(b);boltG.add(seg);
+    // glow halo — slightly bigger cyan box around each seg
+    const glow=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,len),boltMat2);
+    glow.position.copy(mid);glow.lookAt(b);boltG.add(glow);
+  }
+  // fork branch 1 — splits off mid-bolt
+  const fPts1=[[0.25,0.12,1.65],[0.5,0.3,2.1],[0.3,0.1,2.55]];
+  for(let i=0;i<fPts1.length-1;i++){
+    const a=new THREE.Vector3(...fPts1[i]),b=new THREE.Vector3(...fPts1[i+1]);
+    const len=a.distanceTo(b);const seg=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,len),boltMat);
+    const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);seg.position.copy(mid);seg.lookAt(b);boltG.add(seg);
+  }
+  // fork branch 2
+  const fPts2=[[-0.15,-0.1,2.2],[-0.4,0.1,2.6],[-0.25,-0.05,3.0]];
+  for(let i=0;i<fPts2.length-1;i++){
+    const a=new THREE.Vector3(...fPts2[i]),b=new THREE.Vector3(...fPts2[i+1]);
+    const len=a.distanceTo(b);const seg=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,len),boltMat);
+    const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);seg.position.copy(mid);seg.lookAt(b);boltG.add(seg);
+  }
+  boltG.position.set(0,2.5,7.0);
+  headTurnG.add(boltG);
+
+  // ---- CHARGE GLOW (sphere around mouth) ----
+  const chargeGeo=new THREE.SphereGeometry(0.6,8,8);
+  const chargeMat=new THREE.MeshBasicMaterial({color:0x44aaff,transparent:true,opacity:0});
+  const chargeGlow=new THREE.Mesh(chargeGeo,chargeMat);
+  chargeGlow.position.set(0,2.5,6.0);headTurnG.add(chargeGlow);
+
+  ltParts={g,nG,headTurnG,jawG,legFL,legFR,legBL,legBR,lw1,rw1,lw2,rw2,lwFold1,rwFold1,lwFold2,rwFold2,pL,pR,boltG,chargeGlow,chargeMat,boltMat,mE2};
+  return g;
+}
+function makeCrystalDragon(){
+  const g=new THREE.Group();
+  const mC=mat(0x88ddff,{transparent:true,opacity:0.88});
+  const mD=mat(0x2244aa);const mShimmer=matB(0x44ffdd);const mGold=matB(0xffee44);
+  const mW=mat(0x99eeff,{transparent:true,opacity:0.72,side:THREE.DoubleSide});
+  // body — multi-faceted crystal torso
+  box(g,2.4,1.8,4.5,0,1.8,0,mC);box(g,1.9,1.4,4.0,0,1.5,0,mat(0x44aacc,{transparent:true,opacity:0.8}));
+  // crystal scale plates on sides
+  for(let i=0;i<6;i++){const sc=new THREE.Mesh(new THREE.TetrahedronGeometry(0.4,0),mat([0x88ddff,0x44ffcc,0x88aaff,0xffffff][i%4]));sc.position.set((i%2?-1:1)*1.4,2.0+i%2*0.3,-1.5+i*0.7);g.add(sc);}
+  // spine crystal cluster
+  for(let i=0;i<7;i++){const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.22+i%2*0.14,0),matB([0x88ddff,0x44ffcc,0xffffff,0xaaffee,0x44aaff][i%5]));cr.position.set(0,3.0+i%2*0.2,-1.8+i*0.65);g.add(cr);}
+  // neck group
+  const nG=new THREE.Group();nG.position.set(0,0,2.5);g.add(nG);
+  box(nG,1.4,1.3,1.6,0,2.4,0.5,mC,-0.25);box(nG,1.1,1.1,1.2,0,3.0,2.0,mD,-0.3);
+  // head — angular crystal plates stacked
+  const hG=new THREE.Group();hG.position.set(0,0,2.2);nG.add(hG);
+  box(hG,2.8,0.8,2.5,0,2.8,0.6,mC);box(hG,2.4,0.7,2.2,0,3.4,0.5,mat(0x55bbee,{transparent:true,opacity:0.9}));
+  box(hG,2.0,0.6,1.8,0,3.9,0.4,mD);box(hG,1.4,0.5,1.4,0,4.4,0.3,mC);
+  // snout — prismatic point
+  box(hG,1.6,0.5,1.8,0,2.5,2.0,mD);box(hG,0.9,0.4,1.4,0,2.3,3.2,mat(0x2266aa));
+  // jaw
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.0);hG.add(jawG);
+  box(jawG,2.4,0.5,2.2,0,0,0,mat(0x2255aa));
+  for(let j=0;j<5;j++){const cr=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.35,4),mShimmer.clone());cr.position.set(-0.8+j*0.4,0.3,0.9+j*0.06);jawG.add(cr);}
+  // eyes — glowing faceted
+  const eL=new THREE.Mesh(new THREE.OctahedronGeometry(0.3,0),mGold);eL.position.set(-1.1,3.3,1.7);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.OctahedronGeometry(0.3,0),mGold.clone());eR.position.set(1.1,3.3,1.7);hG.add(eR);
+  // crown crystal spires
+  for(const [hx,hz,cl] of[[-0.9,0,0xff4444],[0,0.4,0x44ff88],[0.9,0,0x4488ff]]){const cr=new THREE.Mesh(new THREE.ConeGeometry(0.14,1.0,5),matB(cl));cr.position.set(hx,4.8,hz);hG.add(cr);}
+  // crystal wings
+  function mkCrysWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,2.5,0.22,4.5,f*1.8,0.2,-0.8,mat(0x2266aa,{transparent:true,opacity:0.8}),0,0,f*-0.07);
+    box(wg,2.8,0.2,4.0,f*5.0,0.1,0.5,mat(0x3388cc,{transparent:true,opacity:0.75}),0,0,f*-0.1);
+    box(wg,2.2,0.18,3.0,f*8.3,-0.1,1.8,mat(0x44aadd,{transparent:true,opacity:0.7}),0,0,f*-0.13);
+    box(wg,1.3,0.15,2.0,f*10.8,-0.2,3.0,mat(0x55bbee,{transparent:true,opacity:0.65}),0,0,f*-0.16);
+    box(wg,0.3,0.6,10.5,f*3.0,0.7,0.5,mat(0x1a4477),0,0,f*-0.09);
+    for(let i=0;i<5;i++){box(wg,0.15,0.22,4.5,f*(1.5+i*2.0),0.3,-2.0+i*0.9,mat(0x2255aa),0,0,f*-0.06*(i+1));}
+    for(let i=0;i<3;i++){const cn=new THREE.Mesh(new THREE.OctahedronGeometry(0.18,0),matB([0xff4444,0x44ff88,0x4488ff][i]));cn.position.set(f*(2+i*3.0),0.5,-1.5+i*1.0);wg.add(cn);}
+    box(wg,0.25,0.65,0.6,f*3.0,1.0,-5.5,mat(0x1a3366),-0.4,0,f*0.2);return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-1.4,2.6,0.8);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(1.4,2.6,0.8);g.add(rwF);
+  const lw=mkCrysWing(false);lw.rotation.set(0.05,0,-0.08);lwF.add(lw);
+  const rw=mkCrysWing(true); rw.rotation.set(0.05,0, 0.08);rwF.add(rw);
+  // 4 crystalline legs with knee pivot
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.9,0.5,bz);g.add(lp);
+    box(lp,0.55,1.2,0.55,0,-0.7,0,mD);const kn=new THREE.Mesh(new THREE.OctahedronGeometry(0.22,0),mGold.clone());kn.position.set(0,-1.3,0.15);lp.add(kn);
+    box(lp,0.45,1.1,0.45,0,-2.0,0.3,mC);box(lp,0.8,0.25,0.9,0,-2.6,0.35,mD);
+    for(const cx of[-0.25,0,0.25]){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.38,4),mShimmer.clone());cl.position.set(cx,-2.85,0.7);lp.add(cl);}return lp;}
+  const fL=leg(-1,1.0),fR=leg(1,1.0),bL=leg(-1,-1.0),bR=leg(1,-1.0);
+  // crystal tail
+  for(let i=0;i<7;i++){const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.7-i*0.07,0),mat([0x88ddff,0x44aacc][i%2]));cr.position.set(0,0.8-i*0.05,-2.5-i*1.1);g.add(cr);}
+  box(g,3.5,0.28,2.2,0,-0.5,-12.5,mat(0x44aadd,{transparent:true,opacity:0.9}),0.38);
+  box(g,1.8,0.22,1.5,0,-0.6,-14.5,mat(0x55bbee,{transparent:true,opacity:0.85}),0.48);
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makeBoneDragon(){
+  const g=new THREE.Group();
+  const mB=mat(0xddd8c0);const mD=mat(0x9a9470);const mDk=mat(0x665f40);const mEye=matB(0xff2200);const mT=mat(0xeeeedd);
+  const mW=mat(0xbcba9a,{side:THREE.DoubleSide,transparent:true,opacity:0.88});
+  // ribcage body — exposed bone ribs
+  box(g,1.8,1.5,3.8,0,1.6,0,mD);// spine+torso
+  for(let i=0;i<6;i++){// rib arches
+    const r=new THREE.Mesh(new THREE.TorusGeometry(0.9+i*0.05,0.08,4,8,Math.PI),mB);
+    r.position.set(0,1.8,-1.5+i*0.65);r.rotation.x=Math.PI/2;r.rotation.z=Math.PI;g.add(r);}
+  // spine dorsal spines — jagged
+  for(let i=0;i<8;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.5+i%3*0.35,3),mB);sp.position.set(0,2.5+i%2*0.2,-1.8+i*0.55);g.add(sp);}
+  // shoulder blades
+  box(g,0.6,0.5,1.0,-1.3,2.5,0.8,mD,0,0,0.3);box(g,0.6,0.5,1.0,1.3,2.5,0.8,mD,0,0,-0.3);
+  // neck vertebrae stack
+  const nG=new THREE.Group();nG.position.set(0,0,2.0);g.add(nG);
+  for(let i=0;i<4;i++){box(nG,0.7-i*0.05,0.6,0.5,0,2.3+i*0.4,0.5+i*0.65,mD,-(0.2+i*0.08));}
+  // skull head — cracked, missing scales
+  const hG=new THREE.Group();hG.position.set(0,0,2.0);nG.add(hG);
+  box(hG,1.8,0.95,2.0,0,2.9,0.6,mD);// skull plate
+  box(hG,1.6,0.8,1.8,0,2.6,0.6,mB);// inner lighter
+  // zygomatic arch / cheekbones
+  box(hG,0.15,0.5,1.5,-0.85,2.9,0.6,mB);box(hG,0.15,0.5,1.5,0.85,2.9,0.6,mB);
+  // nasal bone snout
+  box(hG,1.2,0.6,2.0,0,2.7,2.3,mD);box(hG,0.8,0.5,1.4,0,2.5,3.5,mB);
+  // upper teeth — fang row
+  for(let i=0;i<6;i++){const th=[0.32,0.22,0.3,0.3,0.22,0.32][i];const t=new THREE.Mesh(new THREE.ConeGeometry(0.07,th,3),mT);t.position.set(-0.75+i*0.3,2.65,2.6+i*0.07);t.rotation.x=Math.PI;hG.add(t);}
+  // jaw pivot
+  const jawG=new THREE.Group();jawG.position.set(0,2.3,2.0);hG.add(jawG);
+  box(jawG,1.6,0.42,2.0,0,0,0.5,mDk);box(jawG,1.1,0.35,1.5,0,-0.02,2.0,mD);
+  for(let i=0;i<5;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.065,0.25+i%2*0.1,3),mT);t.position.set(-0.6+i*0.3,0.26,0.8+i*0.07);jawG.add(t);}
+  // empty eye sockets — glowing red ember
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,7,6),mEye);eL.position.set(-0.72,3.1,1.5);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,7,6),mEye.clone());eR.position.set(0.72,3.1,1.5);hG.add(eR);
+  // horn spikes — cracked
+  for(const [hx,rx,rz] of[[-0.75,0.1,0.35],[0.75,0.1,-0.35],[-1.0,0.05,0.5],[1.0,0.05,-0.5]]){const hn=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.14,0.9,4),mDk);hn.position.set(hx,3.9+Math.abs(hx)*0.1,0.4);hn.rotation.set(rx,0,rz);hG.add(hn);}
+  // bone wings — membrane is rotting, showing finger bones
+  function mkBoneWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,0.3,0.6,0.5,0,0,0,mD);// shoulder
+    box(wg,2.5,0.4,4.5,f*1.8,0.1,-0.5,mW,0,0,f*-0.07);// inner mem
+    box(wg,2.8,0.35,4.0,f*5.0,0.0,0.6,mat(0xa8a688,{side:THREE.DoubleSide,transparent:true,opacity:0.8}),0,0,f*-0.1);
+    box(wg,2.2,0.3,3.0,f*8.0,-0.1,1.6,mat(0x888060,{side:THREE.DoubleSide,transparent:true,opacity:0.75}),0,0,f*-0.13);
+    // finger bones on wing
+    box(wg,0.3,0.55,10.5,f*3.5,0.6,0.5,mD,0,0,f*-0.08);// leading spar
+    for(let i=0;i<4;i++)box(wg,0.18,0.3,4.5,f*(1.8+i*2.0),0.3,-1.5+i*0.8,mB,0,0,f*-0.05*(i+1));
+    for(let i=0;i<3;i++){const kn=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mDk);kn.position.set(f*(2+i*2.5),0.4,-1.0+i*0.8);wg.add(kn);}
+    // thumb hook
+    box(wg,0.15,0.75,0.15,f*0.4,0.75,-0.7,mD,0,0,f*-0.5);
+    return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-1.1,2.4,0.5);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(1.1,2.4,0.5);g.add(rwF);
+  const lw=mkBoneWing(false);lw.rotation.set(0.05,0,-0.08);lwF.add(lw);
+  const rw=mkBoneWing(true); rw.rotation.set(0.05,0, 0.08);rwF.add(rw);
+  // 4 exposed-bone legs with knee joints
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.8,0.5,bz);g.add(lp);
+    box(lp,0.5,1.2,0.5,0,-0.65,0,mD);// femur
+    for(let i=0;i<3;i++)box(lp,0.08,0.3,0.08,(i-1)*0.2,-0.5+i*0.05,0.1,mB);// rib detail
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.19,5,4),mDk);kn.position.set(0,-1.3,0.15);lp.add(kn);// kneecap
+    box(lp,0.4,1.1,0.4,0,-2.1,0.3,mB);// tibia
+    box(lp,0.65,0.2,0.75,0,-2.75,0.3,mD);// foot
+    for(const cx of[-0.2,0,0.2]){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.3,3),mT);cl.position.set(cx,-3.0,0.65);lp.add(cl);}return lp;}
+  const fL=leg(-1,1.0),fR=leg(1,1.0),bL=leg(-1,-1.0),bR=leg(1,-1.0);
+  // tail — bone segments
+  for(let i=0;i<6;i++){const s=0.75-i*0.09;box(g,s*1.8,s,1.0,0,0.5-i*0.08,-2.3-i*1.0,i%2===0?mD:mB,i*0.07);}
+  // tail tip — bone blade
+  box(g,2.5,0.25,1.5,0,-0.4,-9.5,mDk,0.4);box(g,1.3,0.2,1.0,0,-0.5,-11.0,mB,0.5);
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+let hydraParts=null;
+function makeHydra(){
+  const g=new THREE.Group();
+  const mB=mat(0x1a4422);const mD=mat(0x0d2211);const mL=mat(0x2a6633);const mBe=mat(0x33aa66);
+  const mE=matB(0xffee00);const mT=mat(0xeeddcc);const mSp=mat(0x44cc77);
+
+  // ---- MASSIVE BODY ----
+  box(g,4.0,3.0,7.5,0,3.0,0,mB);
+  box(g,3.2,0.2,7.0,0,1.55,0.2,mD); // belly
+  for(let i=0;i<8;i++)box(g,1.0,0.3,0.9,i%2?1.8:-1.8,3.6,-2.5+i*0.9,mL); // scales
+  for(let i=0;i<6;i++){const h=0.5+Math.sin(i*0.5)*0.25;const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.28,h,4),mSp);sp.position.set(0,3.0+h/2,-2.0+i*0.9);g.add(sp);}
+
+  // ---- 4 THICK LEGS ----
+  for(const[sx,bz] of[[-1.5,2.0],[1.5,2.0],[-1.5,-2.0],[1.5,-2.0]]){
+    box(g,1.0,2.0,1.0,sx,2.0,bz,mD);
+    box(g,1.3,0.4,1.1,sx,1.0,bz,mB);
+    for(const cz of[-0.4,0,0.4])box(g,0.22,0.22,0.55,sx,0.72,bz+cz,mD);
+  }
+
+  // ---- TAIL ----
+  for(let i=0;i<5;i++){const s=1.1-i*0.14;box(g,s*1.0,s,1.2,0,-i*0.15,-4.5-i*1.1,i<2?mB:mD,i*0.08);}
+
+  // ---- 3 NECK+HEAD GROUPS (animatable) ----
+  const headOffsets=[[-1.4,0.4,0.1],[0,0.6,0],[1.4,0.4,0.1]]; // [x offset from body, spread angle bias, z]
+  const neckGroups=[];
+  for(let h=0;h<3;h++){
+    const nG=new THREE.Group();
+    const nx=headOffsets[h][0], tilt=headOffsets[h][1];
+    nG.position.set(nx,4.5,3.2);
+    nG.rotation.z=tilt*0.4; // outer heads lean out
+    g.add(nG);
+    neckGroups.push(nG);
+
+    // neck — 3 segments
+    box(nG,0.9,0.9,1.8,0,0,0.5,mB,-0.35+h*0.0);
+    box(nG,0.75,0.75,1.5,0,0.4,2.5,mL,-0.5);
+    box(nG,0.6,0.6,1.2,0,0.8,4.0,mB,-0.55);
+    // neck spines
+    for(let i=0;i<4;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.35,4),mSp);sp.position.set(0,0.5+i*0.2,0.6+i*0.6);nG.add(sp);}
+
+    // head skull — wide flat dragon head
+    box(nG,1.5,0.9,1.6,0,1.1,5.2,mB);
+    box(nG,1.3,0.75,1.4,0,0.85,5.2,mL);
+    // snout
+    box(nG,1.1,0.65,1.3,0,1.0,6.5,mL);
+    box(nG,0.7,0.5,0.8,0,0.9,7.5,mD);
+    // brow ridges
+    box(nG,0.4,0.2,0.9,-0.55,1.65,5.3,mD,0,0,-0.2);
+    box(nG,0.4,0.2,0.9, 0.55,1.65,5.3,mD,0,0, 0.2);
+    // horns
+    box(nG,0.18,0.7,0.18,-0.5,2.1,5.0,mD,0,0,0.3);
+    box(nG,0.18,0.7,0.18, 0.5,2.1,5.0,mD,0,0,-0.3);
+    // eyes
+    const eyeL=new THREE.Mesh(new THREE.SphereGeometry(0.16,7,7),mE.clone());eyeL.position.set(-0.55,1.3,5.8);nG.add(eyeL);
+    const eyeR=new THREE.Mesh(new THREE.SphereGeometry(0.16,7,7),mE.clone());eyeR.position.set( 0.55,1.3,5.8);nG.add(eyeR);
+    // jaw pivot
+    const jawG=new THREE.Group();jawG.position.set(0,0.72,5.0);nG.add(jawG);
+    box(jawG,1.3,0.38,1.5,0,0,0.6,mD);
+    box(jawG,0.9,0.3,1.1,0,-0.02,1.8,mD);
+    // teeth upper
+    for(let j=0;j<4;j++){const tx=[-0.4,-0.14,0.14,0.4][j];const tt=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.22,3),mT);tt.position.set(tx,0.75,1.0+j*0.05);tt.rotation.x=Math.PI;nG.add(tt);}
+    // teeth lower (on jaw)
+    for(let j=0;j<3;j++){const tx=[-0.3,0,0.3][j];const tt=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.18,3),mT);tt.position.set(tx,0.19,0.9+j*0.05);jawG.add(tt);}
+    nG.userData.jawG=jawG;
+  }
+
+  hydraParts={g,neckGroups};
+  return g;
+}
+
+let wyvernParts=null;
+function makeWyvern(){
+  const g=new THREE.Group();
+  const mB=mat(0x334411);const mD=mat(0x1a2208);const mL=mat(0x4a6618);const mBe=mat(0x88cc44);
+  const mW=mat(0x3d5510);const mWd=mat(0x556622);const mE=matB(0x88ff44);const mT=mat(0xddeeaa);
+
+  // ---- BODY — upright stance ----
+  box(g,2.2,1.4,3.8,0,2.2,0,mB);
+  box(g,1.6,0.18,3.4,0,1.55,0.1,mD); // belly
+  for(let i=0;i<6;i++)box(g,0.5,0.2,0.55,i%2?1.0:-1.0,2.5,-1.4+i*0.72,mL);
+  // spine ridge
+  const spH=[0.4,0.55,0.65,0.6,0.45,0.32];
+  for(let i=0;i<spH.length;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.14,spH[i],4),mBe);sp.position.set(0,2.2+spH[i]/2,-1.5+i*0.7);g.add(sp);}
+
+  // ---- NECK ----
+  const nG=new THREE.Group();nG.position.set(0,0,2.0);g.add(nG);
+  box(nG,1.0,0.9,1.8,0,2.6,0.5,mL,-0.3);
+  box(nG,0.8,0.8,1.2,0,3.2,2.1,mB,-0.5);
+
+  // ---- HEAD ----
+  box(nG,1.8,1.0,1.8,0,3.6,3.5,mB);
+  box(nG,1.6,0.85,1.6,0,3.3,3.5,mL);
+  // snout
+  box(nG,1.3,0.75,1.4,0,3.4,4.9,mL);
+  box(nG,0.9,0.6,0.9,0,3.3,6.0,mD);
+  box(nG,0.6,0.42,0.6,0,3.2,6.8,mD);
+  // nostrils
+  box(nG,0.14,0.08,0.12,-0.4,3.4,7.1,mD);box(nG,0.14,0.08,0.12,0.4,3.4,7.1,mD);
+  // brow ridges
+  box(nG,0.5,0.22,1.1,-0.78,4.3,3.6,mD,0,0,-0.2);box(nG,0.5,0.22,1.1,0.78,4.3,3.6,mD,0,0,0.2);
+  // horns
+  box(nG,0.18,0.9,0.18,-0.65,4.95,3.3,mD,0,0,0.3);box(nG,0.18,0.9,0.18,0.65,4.95,3.3,mD,0,0,-0.3);
+  box(nG,0.14,0.55,0.14,-0.85,4.8,3.0,mD,0,0,0.5);box(nG,0.14,0.55,0.14,0.85,4.8,3.0,mD,0,0,-0.5);
+  // eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8),mE.clone());eL.position.set(-0.72,3.8,4.2);nG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8),mE.clone());eR.position.set( 0.72,3.8,4.2);nG.add(eR);
+  // jaw pivot
+  const jawG=new THREE.Group();jawG.position.set(0,3.0,3.3);nG.add(jawG);
+  box(jawG,1.6,0.42,1.6,0,0,0.5,mD);
+  box(jawG,1.2,0.35,1.3,0,-0.03,1.8,mD);
+  box(jawG,0.8,0.28,0.9,0,-0.05,2.8,mD);
+  // upper teeth
+  for(let i=0;i<5;i++){const tx=[-0.55,-0.28,0,0.28,0.55][i];const th=[0.22,0.3,0.34,0.3,0.22][i];const t=new THREE.Mesh(new THREE.ConeGeometry(0.06,th,3),mT);t.position.set(tx,3.56,4.5+i*0.05);t.rotation.x=Math.PI;nG.add(t);}
+  // lower teeth
+  for(let i=0;i<4;i++){const tx=[-0.42,-0.14,0.14,0.42][i];const t=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.2,3),mT);t.position.set(tx,0.19,0.8+i*0.06);jawG.add(t);}
+
+  // ---- 2 LEGS (rear) ----
+  for(const sx of[-1,1]){
+    box(g,0.8,1.5,0.8,sx*0.9,1.4,-0.5,mD);
+    box(g,0.9,0.28,0.8,sx*0.9,0.65,-0.5,mD);
+    for(const cz of[-0.3,0.0,0.3])box(g,0.18,0.18,0.5,sx*0.9,0.5,-0.5+cz,mD);
+  }
+
+  // ---- TAIL ----
+  for(let i=0;i<5;i++){const s=0.8-i*0.1;box(g,s,s*0.85,1.0,0,-i*0.1,-2.5-i*0.9,i<2?mB:mD,i*0.08);}
+  box(g,0.25,0.25,0.6,0,-0.5,-7.5,mBe,0.5);
+
+  // ---- THICK 3D WINGS ----
+  function makeWyvernWing(flip){
+    const f=flip?-1:1;const wg=new THREE.Group();
+    // thick root spar
+    box(wg,0.4,0.6,0.5,0,0,0,mB);
+    // 4 thick wing panels
+    box(wg,2.5,0.5,1.8,f*1.4,0.1,-0.4,mW, 0,0,f*-0.1);
+    box(wg,2.3,0.4,1.7,f*3.7,0.0, 0.6,mWd,0,0,f*-0.14);
+    box(wg,1.9,0.3,1.5,f*5.8,-0.1,1.6,mWd,0,0,f*-0.18);
+    box(wg,1.3,0.22,1.2,f*7.4,-0.2,2.6,mD, 0,0,f*-0.22);
+    // leading edge spar
+    box(wg,0.3,0.6,6.0,f*2.2,0.3,-0.6,mD,0,0,f*-0.1);
+    // finger bone knuckles
+    for(let i=0;i<5;i++)box(wg,0.24,0.24,0.24,f*(1.6+i*1.5),0.38,-0.7+i*0.6,mD);
+    // thumb spike
+    box(wg,0.18,0.9,0.18,f*0.5,0.9,-0.8,mD,0,0,f*-0.5);
+    return wg;
+  }
+  const lwp=makeWyvernWing(false);lwp.position.set(-1.1,2.8,0.5);lwp.rotation.set(0.1,0,-0.08);g.add(lwp);
+  const rwp=makeWyvernWing(true); rwp.position.set( 1.1,2.8,0.5);rwp.rotation.set(0.1,0, 0.08);g.add(rwp);
+
+  wyvernParts={g,nG,jawG,lwp,rwp};
+  return g;
+}
+function makeDragos(){
+  const g=new THREE.Group();
+  const mD=mat(0x3a1800);const mL=mat(0x6a3400);const mDk=mat(0x1a0a00);const mV=mat(0xaa5511);
+  const mSp=mat(0x665522);const mE=matB(0xff5500);const mH=mat(0x332211);
+  const mWood=mat(0x5a3a1a);const mMetal=mat(0x446655);const mRope=mat(0x8a7050);
+  // Massive body
+  box(g,5.5,3.0,11.0,0,2.5,0,mD);
+  box(g,4.5,0.25,10.0,0,1.3,0.2,mV);
+  // Scale rows
+  for(let i=0;i<9;i++){box(g,1.0,0.35,0.9,i%2?2.4:-2.4,3.0,-4.0+i*0.95,mL);}
+  // Spine ridge — alternating tall/short
+  for(let i=0;i<9;i++){const h=0.5+i%2*0.5;const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.38,h,4),mSp);sp.position.set(0,3.0+h/2,-3.5+i*0.9);g.add(sp);}
+  // Shoulder muscle mass
+  box(g,6.5,2.0,3.5,0,4.0,2.5,mD);
+  // Neck group
+  const nG=new THREE.Group();nG.position.set(0,0,5.5);g.add(nG);
+  box(nG,3.0,2.5,3.8,0,2.0,1.0,mD,-0.28);
+  box(nG,2.5,2.2,2.8,0,2.8,4.5,mL,-0.45);
+  // Head — wide commanding dragon skull
+  const hG=new THREE.Group();hG.position.set(0,0,3.0);nG.add(hG);
+  box(hG,4.0,3.0,4.5,0,3.0,0.8,mD);
+  box(hG,3.5,2.5,4.0,0,2.5,0.7,mL);
+  // snout
+  box(hG,2.8,2.2,3.0,0,2.6,4.2,mL);box(hG,1.8,1.5,2.0,0,2.3,6.5,mDk);
+  // nostrils
+  box(hG,0.45,0.35,0.45,-0.65,2.6,7.4,mDk);box(hG,0.45,0.35,0.45,0.65,2.6,7.4,mDk);
+  // brow ridges — heavy orbital
+  box(hG,0.9,0.7,1.6,-1.6,4.4,0.8,mDk,0,0,-0.22);box(hG,0.9,0.7,1.6,1.6,4.4,0.8,mDk,0,0,0.22);
+  // massive horns — swept back
+  box(hG,0.7,2.8,0.7,-1.4,6.0,0.3,mH,0.1,0,0.35);box(hG,0.7,2.8,0.7,1.4,6.0,0.3,mH,0.1,0,-0.35);
+  box(hG,0.45,1.8,0.45,-1.9,5.7,-0.2,mH,0.1,0,0.55);box(hG,0.45,1.8,0.45,1.9,5.7,-0.2,mH,0.1,0,-0.55);
+  // eyes
+  const eyeL=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),mE.clone());eyeL.position.set(-1.6,3.9,2.0);hG.add(eyeL);
+  const eyeR=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),mE.clone());eyeR.position.set(1.6,3.9,2.0);hG.add(eyeR);
+  // jaw pivot
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.5);hG.add(jawG);
+  box(jawG,3.5,0.65,3.5,0,0,0.5,mDk);box(jawG,2.5,0.55,2.5,0,-0.05,2.5,mL);box(jawG,1.6,0.45,1.6,0,-0.08,4.0,mDk);
+  // teeth
+  for(let i=0;i<7;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.4+i%2*0.2,3),mat(0xeeddbb));t.position.set(-0.9+i*0.3,0.7+i%2*0.1,1.0+i*0.07);t.rotation.x=Math.PI;hG.add(t);}
+  for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.35,3),mat(0xeeddbb));t.position.set(-0.75+i*0.3,0.3,0.9+i*0.07);jawG.add(t);}
+  // 4 massive pillar legs with knee spheres
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.2,0.5,bz);g.add(lp);
+    box(lp,1.5,2.8,1.5,0,-1.5,0,mDk);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,6),mL);kn.position.set(0,-2.8,0.3);lp.add(kn);
+    box(lp,1.2,2.2,1.2,0,-3.9,0.6,mD);box(lp,2.0,0.5,2.2,0,-5.1,0.7,mDk);
+    for(const cx of[-0.6,0,0.6])box(lp,0.3,0.28,0.9,cx,-5.4,1.1,mH);return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.5),bR=leg(1,-2.5);
+  // Wing stumps
+  box(g,2.0,1.2,1.4,-3.5,4.0,1.5,mDk,0,0,0.3);box(g,2.0,1.2,1.4,3.5,4.0,1.5,mDk,0,0,-0.3);
+  // === TWIN BALLISTA TOWERS — full detail ===
+  for(const ox of[-1.8,1.8]){
+    // tower base platform
+    box(g,2.2,0.5,2.5,ox,5.5,-0.5,mWood);
+    // side walls
+    box(g,0.25,1.2,2.5,ox-1.0,6.2,-0.5,mWood);box(g,0.25,1.2,2.5,ox+1.0,6.2,-0.5,mWood);
+    box(g,2.0,0.25,0.3,ox,6.9,-0.4,mWood);box(g,2.0,0.25,0.3,ox,6.9,-1.6,mWood);
+    // battlements (merlons)
+    for(let m=0;m<3;m++){box(g,0.4,0.5,0.25,ox-0.6+m*0.6,7.2,-0.4,mWood);box(g,0.4,0.5,0.25,ox-0.6+m*0.6,7.2,-1.6,mWood);}
+    // ballista frame — a-frame cradle
+    box(g,0.18,1.2,0.18,ox-0.5,6.5,0.1,mMetal,0.4);box(g,0.18,1.2,0.18,ox+0.5,6.5,0.1,mMetal,-0.4);
+    box(g,0.18,1.2,0.18,ox-0.5,6.5,-1.1,mMetal,-0.4);box(g,0.18,1.2,0.18,ox+0.5,6.5,-1.1,mMetal,0.4);
+    // crossbar axle
+    box(g,2.1,0.2,0.2,ox,6.9,-0.5,mMetal);
+    // main barrel — thick log bolt launcher
+    box(g,0.4,0.4,2.8,ox,7.3,0.5,mWood,-0.3);
+    // bolt/arrow nocked
+    box(g,0.1,0.1,3.5,ox,7.4,0.3,mat(0x885522),-0.3);
+    // arrowhead
+    const ah=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.35,4),mMetal);ah.position.set(ox,7.4+Math.sin(-0.3)*0.1,2.1+Math.cos(-0.3)*0.1);ah.rotation.x=-0.3+Math.PI/2;g.add(ah);
+    // drawstring — two ropes
+    box(g,0.05,0.05,1.1,ox-0.45,7.3,0.3,mRope,0,0,0.5);box(g,0.05,0.05,1.1,ox+0.45,7.3,0.3,mRope,0,0,-0.5);
+    // winch handle
+    box(g,0.08,0.08,0.7,ox+0.9,6.6,-0.5,mMetal,0,0,Math.PI/2);
+  }
+  // tail
+  box(g,3.5,2.2,6.5,0,2.0,-6.5,mD,0.1);box(g,2.0,1.4,4.5,0,1.6,-12.5,mL,0.3);box(g,0.9,0.9,2.5,0,1.1,-16.5,mH,0.5);
+  // tail tip spike
+  const ts=new THREE.Mesh(new THREE.ConeGeometry(0.5,2.0,5),mDk);ts.position.set(0,0.9,-19.0);ts.rotation.x=-Math.PI/2;g.add(ts);
+  g.userData={nG,hG,jawG,fL,fR,bL,bR};return g;
+}
+function makeSeaDragon(){
+  const g=new THREE.Group();
+  const mB=mat(0x005566);const mBd=mat(0x003344);const mL=mat(0x007799);
+  const mF=mat(0x00bbcc,{side:THREE.DoubleSide,transparent:true,opacity:0.85});
+  const mE=matB(0x00ffee);const mScale=mat(0x006677);const mBio=matB(0x44ffdd);
+  // Serpentine body — wide, undulating segments
+  for(let i=0;i<8;i++){const w=2.5-i*0.1,h=1.8-i*0.08;box(g,w,h,1.4,0,1.5+i%2*0.08,-i*1.0,i%2===0?mB:mL);}
+  // belly — lighter iridescent
+  box(g,1.8,0.2,7.5,0,0.8,0,mat(0x00aaaa));
+  // scale rows — raised hexagonal pattern
+  for(let i=0;i<7;i++){for(const sx of[-1,1])box(g,0.7,0.25,0.7,sx*1.4,2.0+i%2*0.1,-0.5+i,mScale);}
+  // dorsal fin — tall, ribbed
+  for(let i=0;i<8;i++){const h=1.5-Math.abs(i-3.5)*0.25;const fp=new THREE.Mesh(new THREE.BoxGeometry(0.08,h,0.9),mF);fp.position.set(0,2.5+h/2,-0.3+i*0.9);g.add(fp);}
+  // bioluminescent spots along flank
+  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),mBio.clone());sp.position.set((i%2?-1:1)*1.5,1.9,0.5+i*1.0);g.add(sp);}
+  // pectoral fins — large swept
+  for(const sx of[-1,1]){
+    const fg=new THREE.Group();fg.position.set(sx*1.5,1.2,2.5);g.add(fg);
+    box(fg,2.5,0.18,2.0,sx*1.4,0.1,0,mF,0,0,sx*-0.2);
+    box(fg,1.8,0.14,1.6,sx*3.5,0,0.6,mF,0,0,sx*-0.3);
+    box(fg,0.3,0.4,2.5,sx*0.5,0.3,0,mBd,0,0,sx*-0.1);// spar
+    for(let j=0;j<4;j++)box(fg,0.1,0.25,1.6,sx*(0.5+j*0.9),0.2,0.2+j*0.3,mBd,0,0,sx*-0.05*(j+1));
+  }
+  // neck — rearing up
+  const nG=new THREE.Group();nG.position.set(0,0,7.5);g.add(nG);
+  box(nG,1.8,1.6,1.8,0,1.5,0.3,mL,-0.3);box(nG,1.5,1.4,1.5,0,2.3,2.2,mB,-0.5);
+  // neck frill — dramatic fan
+  for(let i=0;i<6;i++){const fp=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.0+i%2*0.5,0.7),mF);fp.position.set((i<3?-1:1)*0.1*(i%3+1),2.5+i%2*0.3,0.5+i*0.2);fp.rotation.z=(i<3?-1:1)*0.3*(i%3+1);nG.add(fp);}
+  // head — angular sea-serpent
+  const hG=new THREE.Group();hG.position.set(0,0,2.5);nG.add(hG);
+  box(hG,2.5,1.0,2.8,0,2.5,0.5,mBd);box(hG,2.2,0.9,2.5,0,3.1,0.4,mL);
+  // brow plates — angular like a crocodile
+  box(hG,2.8,0.4,2.5,0,3.8,0.3,mB);
+  // snout — long flat
+  box(hG,2.0,0.6,2.5,0,2.3,2.4,mL);box(hG,1.4,0.5,1.8,0,2.1,4.3,mBd);
+  // nostrils — slits on top
+  box(hG,0.15,0.1,0.35,-0.5,2.75,3.2,mBd);box(hG,0.15,0.1,0.35,0.5,2.75,3.2,mBd);
+  // chin barbels
+  for(const bx of[-0.4,0,0.4]){const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.03,0.6,4),mL);bar.position.set(bx,1.95,3.5);bar.rotation.x=0.3;hG.add(bar);}
+  // eyes — big bioluminescent
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,8),mE);eL.position.set(-1.0,3.4,1.8);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,8),mE.clone());eR.position.set(1.0,3.4,1.8);hG.add(eR);
+  // pupil slits
+  const pL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.4,0.1),matB(0x001100));pL.position.set(-1.0,3.4,2.1);hG.add(pL);
+  const pR=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.4,0.1),matB(0x001100));pR.position.set(1.0,3.4,2.1);hG.add(pR);
+  // head crest spines
+  for(const [hx,hz] of[[-0.6,0],[0,0.3],[0.6,0],[-0.3,0.5],[0.3,0.5]]){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.6,4),mBio.clone());sp.position.set(hx,4.4,hz);hG.add(sp);}
+  // jaw pivot
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.0);hG.add(jawG);
+  box(jawG,2.2,0.5,2.5,0,0,0.4,mBd);box(jawG,1.6,0.42,2.0,0,-0.03,2.3,mL);
+  // fangs
+  for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.3+i%2*0.15,3),mat(0xeeffff));t.position.set(-0.75+i*0.3,0.3,0.8+i*0.07);jawG.add(t);}
+  // tail — serpentine taper
+  for(let i=0;i<9;i++){const s=1.0-i*0.09;box(g,s*2.2,s*1.5,1.1,0,0.8-i*0.04,-8.0-i*1.1,i%2===0?mB:mBd,i*0.05);}
+  // tail fin — broad whale-like fluke
+  box(g,5.5,0.3,2.0,0,0.5,-19.5,mF,0.3);box(g,3.5,0.25,1.5,0,0.4,-21.5,mF,0.4);
+  // small ventral fins mid-body
+  for(const sx of[-1,1]){const vf=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.14,1.0),mF);vf.position.set(sx*1.9,0.9,-3.0);vf.rotation.z=sx*0.4;g.add(vf);}
+  g.userData={nG,hG,jawG};return g;
+}
+function addWings(g,mW,sx,sy,sz,style){
+  style=style||'standard';
+  const lwp=new THREE.Group();lwp.position.set(-sx,sy,sz);
+  const rwp=new THREE.Group();rwp.position.set(sx,sy,sz);
+  lwp.add(new THREE.Mesh(makeWingGeo(false,style),mW.clone()));
+  rwp.add(new THREE.Mesh(makeWingGeo(true,style),mW.clone()));
+  g.add(lwp);g.add(rwp);
+}
+function makeDrakeWings(g,mW){addWings(g,mW,0.65,1.3,0.1,'standard');}
+function makeFireDrake(){
+  const g=new THREE.Group();const mB=mat(0xcc3300);const mW=mat(0xff6600,{side:THREE.DoubleSide});const mBe=mat(0xffaa44);
+  box(g,1.4,1.0,2.4,0,1.0,0,mB);box(g,0.7,0.9,0.7,0,1.6,0.9,mB,-0.3);box(g,0.9,0.8,1.0,0,2.1,1.5,mB);box(g,0.5,0.4,0.6,0,1.9,2.0,mBe);box(g,0.18,0.18,0.1,-0.3,2.2,1.98,mat(0xffee00));box(g,0.18,0.18,0.1,0.3,2.2,1.98,mat(0xffee00));
+  box(g,0.5,0.5,1.8,0,0.9,-1.6,mB,0.2);for(let i=0;i<4;i++)box(g,0.45,1.0,0.45,i<2?-0.65:0.65,0.5,i%2===0?0.6:-0.5,mB);
+  for(let i=0;i<4;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.14,0.75,4),mBe);sp.position.set(0,1.65,(i-1.5)*0.45);g.add(sp);}
+  makeDrakeWings(g,mW);return g;
+}
+function makeIceDrake(){
+  const g=new THREE.Group();const mB=mat(0x2255aa);const mW=mat(0x88ddff,{side:THREE.DoubleSide});const mBe=mat(0xddeeff);
+  box(g,1.4,1.0,2.4,0,1.0,0,mB);box(g,0.7,0.9,0.7,0,1.6,0.9,mB,-0.3);box(g,0.9,0.8,1.0,0,2.1,1.5,mB);box(g,0.5,0.4,0.6,0,1.9,2.0,mBe);box(g,0.18,0.18,0.1,-0.3,2.2,1.98,matB(0x00ffee));box(g,0.18,0.18,0.1,0.3,2.2,1.98,matB(0x00ffee));
+  box(g,0.5,0.5,1.8,0,0.9,-1.6,mB,0.2);for(let i=0;i<4;i++)box(g,0.45,1.0,0.45,i<2?-0.65:0.65,0.5,i%2===0?0.6:-0.5,mB);
+  makeDrakeWings(g,mW);return g;
+}
+function makeShadowDrake(){
+  const g=new THREE.Group();const mB=mat(0x220033);const mW=mat(0x551166,{side:THREE.DoubleSide});const mBe=mat(0x993399);
+  box(g,1.4,1.0,2.4,0,1.0,0,mB);box(g,0.7,0.9,0.7,0,1.6,0.9,mB,-0.3);box(g,0.9,0.8,1.0,0,2.1,1.5,mB);box(g,0.5,0.4,0.6,0,1.9,2.0,mBe);box(g,0.18,0.18,0.1,-0.3,2.2,1.98,matB(0xff00ff));box(g,0.18,0.18,0.1,0.3,2.2,1.98,matB(0xff00ff));
+  box(g,0.5,0.5,1.8,0,0.9,-1.6,mB,0.2);for(let i=0;i<4;i++)box(g,0.45,1.0,0.45,i<2?-0.65:0.65,0.5,i%2===0?0.6:-0.5,mB);
+  for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.9,3),mBe);sp.position.set(0,1.65,(i-2)*0.42);g.add(sp);}
+  makeDrakeWings(g,mW);return g;
+}
+function makeGreenDrake(){
+  const g=new THREE.Group();const mB=mat(0x228833);const mW=mat(0x44cc55,{side:THREE.DoubleSide});const mBe=mat(0xaaddaa);
+  box(g,1.4,1.0,2.4,0,1.0,0,mB);box(g,0.7,0.9,0.7,0,1.6,0.9,mB,-0.3);box(g,0.9,0.8,1.0,0,2.1,1.5,mB);box(g,0.5,0.4,0.6,0,1.9,2.0,mBe);box(g,0.18,0.18,0.1,-0.3,2.2,1.98,matB(0x88ff44));box(g,0.18,0.18,0.1,0.3,2.2,1.98,matB(0x88ff44));
+  box(g,0.5,0.5,1.8,0,0.9,-1.6,mB,0.2);for(let i=0;i<4;i++)box(g,0.45,1.0,0.45,i<2?-0.65:0.65,0.5,i%2===0?0.6:-0.5,mB);
+  for(let i=0;i<4;i++){const lf=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.1,0.8),mBe);lf.position.set(0,2.0,(i-1.5)*0.5);g.add(lf);}
+  makeDrakeWings(g,mW);return g;
+}
+// Animals
+function makeYak(){const g=new THREE.Group();const mB=mat(0x443322);const mH=mat(0xccaa66);box(g,2.0,1.5,3.0,0,2.0,0,mB);box(g,1.0,1.0,1.1,0,3.5,2.8,mB);box(g,0.6,0.5,0.6,0,3.3,3.4,mat(0x332211));for(let i=0;i<4;i++)box(g,0.6,1.5,0.6,i<2?-0.8:0.8,0.6,i%2===0?1.0:-0.8,mB);const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.15,1.5,5),mH);hL.position.set(-0.5,4.2,2.6);hL.rotation.set(0.2,0.3,0.4);g.add(hL);const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.15,1.5,5),mH);hR.position.set(0.5,4.2,2.6);hR.rotation.set(0.2,-0.3,-0.4);g.add(hR);return g;}
+function makeDeer(){const g=new THREE.Group();const mB=mat(0x9b6a2f);const mH=mat(0xaa8855);box(g,0.9,1.0,1.8,0,1.5,0,mB);box(g,0.7,0.6,0.8,0,3.0,1.6,mB);for(let i=0;i<4;i++)box(g,0.3,1.3,0.3,i<2?-0.35:0.35,0.5,i%2===0?0.5:-0.5,mB);const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,1.0,4),mH);hL.position.set(-0.3,3.5,1.4);hL.rotation.set(0.1,0.2,0.3);g.add(hL);const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,1.0,4),mH);hR.position.set(0.3,3.5,1.4);hR.rotation.set(0.1,-0.2,-0.3);g.add(hR);return g;}
+function makeBull(){const g=new THREE.Group();const mB=mat(0x553322);const mH=mat(0xddcc88);box(g,2.0,1.6,3.5,0,2.2,0,mB);box(g,1.4,1.2,1.4,0,3.5,3.0,mB);for(let i=0;i<4;i++)box(g,0.7,1.8,0.7,i<2?-0.9:0.9,0.7,i%2===0?1.0:-0.9,mB);const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.18,1.8,5),mH);hL.position.set(-0.8,4.4,2.8);hL.rotation.set(0.1,0.2,0.5);g.add(hL);const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.18,1.8,5),mH);hR.position.set(0.8,4.4,2.8);hR.rotation.set(0.1,-0.2,-0.5);g.add(hR);return g;}
+function makeElephant(){const g=new THREE.Group();const mB=mat(0x777766);const mT=mat(0xeeddbb);box(g,3.5,3.0,4.5,0,3.5,0,mB);box(g,2.8,2.5,2.5,0,6.0,4.0,mB);box(g,0.6,2.5,0.6,0,4.5,5.5,mB,0.4);for(let i=0;i<4;i++)box(g,1.0,2.5,1.0,i<2?-1.5:1.5,1.1,i%2===0?1.5:-1.0,mB);const tL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.2,2.5,5),mT);tL.position.set(-0.9,5.5,5.5);tL.rotation.set(0.3,0.1,0.1);g.add(tL);const tR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.2,2.5,5),mT);tR.position.set(0.9,5.5,5.5);tR.rotation.set(0.3,-0.1,-0.1);g.add(tR);return g;}
+function makeBoar(){const g=new THREE.Group();const mB=mat(0x554433);const mBe=mat(0x776655);const mT=mat(0xeedd99);box(g,1.1,1.0,1.8,0,1.0,0,mB);box(g,0.8,0.75,0.9,0,1.2,1.1,mB);box(g,0.45,0.4,0.55,0,1.05,1.6,mBe);for(let i=0;i<4;i++)box(g,0.3,0.9,0.3,i<2?-0.4:0.4,0.3,i%2===0?0.5:-0.5,mB);const tL=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.5,4),mT);tL.position.set(-0.2,1.0,1.85);tL.rotation.set(0.4,0.1,0.2);g.add(tL);const tR=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.08,0.5,4),mT);tR.position.set(0.2,1.0,1.85);tR.rotation.set(0.4,-0.1,-0.2);g.add(tR);return g;}
+function makeSheep(){const g=new THREE.Group();const mW=mat(0xeeeecc);const mF=mat(0xccccaa);const mFace=mat(0x887766);const body=new THREE.Mesh(new THREE.SphereGeometry(0.75,6,5),mW);body.scale.set(1.2,1.0,1.4);body.position.y=1.2;g.add(body);box(g,0.5,0.45,0.55,0,1.65,0.95,mFace);for(let i=0;i<4;i++)box(g,0.2,0.75,0.2,i<2?-0.4:0.4,0.3,i%2===0?0.35:-0.35,mF);return g;}
+function makeBuffalo(){const g=new THREE.Group();const mB=mat(0x332211);const mBe=mat(0x443322);const mH=mat(0x554433);box(g,2.0,2.0,3.5,0,2.4,0,mB);box(g,1.4,1.2,1.5,0,4.5,3.0,mB);for(let i=0;i<4;i++)box(g,0.6,2.0,0.6,i<2?-0.75:0.75,0.8,i%2===0?1.0:-1.0,mB);const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.2,2.0,5),mH);hL.position.set(-0.9,5.1,3.0);hL.rotation.set(0.1,0.3,0.6);g.add(hL);const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.2,2.0,5),mH);hR.position.set(0.9,5.1,3.0);hR.rotation.set(0.1,-0.3,-0.6);g.add(hR);return g;}
+function makeTroll(){const g=new THREE.Group();const mB=mat(0x446633);const mBe=mat(0x558844);const mE=mat(0xff4400);box(g,2.0,2.5,1.5,0,3.5,0,mB);box(g,2.4,1.5,1.4,0,2.0,0,mBe);box(g,1.6,1.4,1.4,0,5.5,0.3,mB,-0.1);box(g,1.2,0.8,1.2,0,6.6,0.5,mBe);box(g,0.2,0.2,0.1,-0.35,6.8,1.1,mE);box(g,0.2,0.2,0.1,0.35,6.8,1.1,mE);for(let i=0;i<2;i++)box(g,0.9,2.0,0.9,i===0?-0.6:0.6,0.8,0,mB);const aL=new THREE.Mesh(new THREE.BoxGeometry(0.6,2.0,0.6),mB);aL.position.set(-1.6,4.5,0);aL.rotation.z=0.3;g.add(aL);const aR=new THREE.Mesh(new THREE.BoxGeometry(0.6,2.0,0.6),mB);aR.position.set(1.6,4.5,0);aR.rotation.z=-0.3;g.add(aR);return g;}
+function makeGiantSnake(){const g=new THREE.Group();const mB=mat(0x226633);const mBe=mat(0x448855);for(let i=0;i<10;i++){const r=1.0-i*0.07;const sx=Math.sin(i*0.5)*2.0;const sz=i*1.4;const seg=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.9,1.5,7),mB);seg.position.set(sx,r,sz);seg.rotation.x=Math.PI/2;g.add(seg);}box(g,1.6,1.2,2.0,Math.sin(9*0.5)*2.0,1.0,9*1.4+1.0,mat(0x1a4422));return g;}
+function makeEagle(){const g=new THREE.Group();const mB=mat(0x553311);const mW=mat(0x775533,{side:THREE.DoubleSide});const mBk=mat(0xffdd44);const body=new THREE.Mesh(new THREE.SphereGeometry(0.5,5,4),mB);body.scale.set(1.0,0.8,1.5);body.position.y=0.6;g.add(body);box(g,0.4,0.35,0.4,0,1.35,0.9,mB);const lWv=new Float32Array([0,0,0,-2.0,0.3,0.1,-1.4,0,0.7]);const lWG=new THREE.BufferGeometry();lWG.setAttribute('position',new THREE.BufferAttribute(lWv,3));lWG.computeVertexNormals();const lw=new THREE.Mesh(lWG,mW);lw.position.set(-0.4,0.8,0.1);g.add(lw);const rWv=new Float32Array([0,0,0,2.0,0.3,0.1,1.4,0,0.7]);const rWG=new THREE.BufferGeometry();rWG.setAttribute('position',new THREE.BufferAttribute(rWv,3));rWG.computeVertexNormals();const rw=new THREE.Mesh(rWG,mW);rw.position.set(0.4,0.8,0.1);g.add(rw);return g;}
+function makePlesiosaur(){const g=new THREE.Group();const mB=mat(0x226644);const mBe=mat(0x33aa66);const mE=matB(0xffcc00);box(g,2.5,1.5,5.0,0,1.5,0,mB);for(let i=0;i<6;i++)box(g,0.7,0.7,1.0,0,1.5,-2.5-i*0.9,mB);for(let i=0;i<2;i++)box(g,0.6,1.5,0.6,0,4.5+i,2.3+i*0.6,mB,-0.3-i*0.1);box(g,1.0,0.8,1.5,0,6.5,4.0,mB);box(g,0.6,0.5,1.0,0,6.3,5.0,mBe);box(g,0.2,0.2,0.1,-0.3,6.6,5.4,mE);box(g,0.2,0.2,0.1,0.3,6.6,5.4,mE);for(let i=0;i<2;i++){const fp=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.5,1.5),mBe);fp.position.set(i===0?-2.5:2.5,1.5,0.5);fp.rotation.z=i===0?0.3:-0.3;g.add(fp);}return g;}
+function makeChimera(){const g=new THREE.Group();const mB=mat(0x885522);const mW=mat(0xdd8833,{side:THREE.DoubleSide});const mH=mat(0xddcc88);box(g,1.8,1.5,3.0,0,2.2,0,mB);box(g,0.9,1.2,0.9,0,3.2,1.5,mB,-0.3);box(g,1.0,0.9,1.0,0,4.0,2.4,mB);box(g,0.9,0.8,1.1,-1.0,3.5,-2.5,mat(0x445522));for(let i=0;i<4;i++)box(g,0.55,1.4,0.55,i<2?-0.9:0.9,0.7,i%2===0?0.9:-0.7,mB);const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.14,1.0,4),mH);hL.position.set(-0.35,4.6,2.2);hL.rotation.set(0.1,0.1,0.2);g.add(hL);const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.14,1.0,4),mH);hR.position.set(0.35,4.6,2.2);hR.rotation.set(0.1,-0.1,-0.2);g.add(hR);const lv=new Float32Array([0,0,0,-2.5,0.4,0.2,-1.8,0.2,1.3]);const lG=new THREE.BufferGeometry();lG.setAttribute('position',new THREE.BufferAttribute(lv,3));lG.computeVertexNormals();const lw=new THREE.Mesh(lG,mW);lw.position.set(-0.9,3.0,0.3);g.add(lw);const rv=new Float32Array([0,0,0,2.5,0.4,0.2,1.8,0.2,1.3]);const rG=new THREE.BufferGeometry();rG.setAttribute('position',new THREE.BufferAttribute(rv,3));rG.computeVertexNormals();const rw=new THREE.Mesh(rG,mW);rw.position.set(0.9,3.0,0.3);g.add(rw);return g;}
+function makeShark(){const g=new THREE.Group();const mB=mat(0x446677);const body=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.3,4.0,6),mB);body.rotation.z=Math.PI/2;g.add(body);const nose=new THREE.Mesh(new THREE.ConeGeometry(0.3,1.2,6),mB);nose.rotation.z=-Math.PI/2;nose.position.set(2.5,0,0);g.add(nose);const dFv=new Float32Array([0,0,0,-0.3,1.4,0,0.3,0,0]);const dFG=new THREE.BufferGeometry();dFG.setAttribute('position',new THREE.BufferAttribute(dFv,3));dFG.computeVertexNormals();const dFin=new THREE.Mesh(dFG,mB);dFin.position.set(-0.3,0.6,0);g.add(dFin);return g;}
+function makePuffer(){const g=new THREE.Group();const mB=mat(0xddaa22);const mSp=mat(0xaa7711);const body=new THREE.Mesh(new THREE.SphereGeometry(0.75,7,6),mB);g.add(body);for(let i=0;i<16;i++){const phi=Math.acos(2*i/16-1);const theta=i*2.4;const spike=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.4,3),mSp);spike.position.set(Math.sin(phi)*Math.cos(theta)*0.75,Math.cos(phi)*0.75,Math.sin(phi)*Math.sin(theta)*0.75);spike.lookAt(spike.position.clone().multiplyScalar(2));g.add(spike);}return g;}
+function makeHugeFish(){const g=new THREE.Group();const mB=mat(0x112233);const mBe=mat(0x0a1a22);box(g,2.0,1.6,4.0,0,0,0,mB);box(g,1.6,0.6,2.2,0,0.4,3.0,mB);box(g,1.4,0.5,2.0,0,-0.6,3.0,mBe);const eL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),matB(0x00ffcc));eL.position.set(-0.75,0.5,2.0);g.add(eL);const eR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),matB(0x00ffcc));eR.position.set(0.75,0.5,2.0);g.add(eR);const lure=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),matB(0xffee00));lure.position.set(0.3,2.3,1.0);g.add(lure);box(g,1.5,1.8,0.3,0,0,-2.5,mB);return g;}
+
+// ---- Creature registry ----
+const allCreatures=[];
+function place(name,mesh,x,z,sc,cat){
+  const yLift=(cat==='dragon')?2.1:0;
+  mesh.position.set(x,yLift,z);if(sc!==1)mesh.scale.setScalar(sc);
+  scene.add(mesh);allCreatures.push({name,mesh,x,z,cat});
+}
+
+// Dragon type data
+const DT=[
+  {id:'Fire',body:0xcc3300,belly:0xff6622,horn:0x885522,eye:0xffee00,wingD:0xaa2200},
+  {id:'Ice',body:0x2255aa,belly:0x88ddff,horn:0xddeeff,eye:0x00ffee,wingD:0x4488cc},
+  {id:'Earth',body:0x557733,belly:0xaacc66,horn:0x886644,eye:0x88cc22,wingD:0x446622},
+  {id:'Air',body:0x88aacc,belly:0xddeeff,horn:0x8899aa,eye:0x00ccff,wingD:0xaabbcc,ws:'soul'},
+  {id:'Nature',body:0x228833,belly:0x66cc44,horn:0x114422,eye:0x44ff00,wingD:0x336622,ws:'nature'},
+  {id:'Soul',body:0x9922cc,belly:0xcc88ff,horn:0x661188,eye:0xff44ff,wingD:0x771199,ws:'soul'},
+  {id:'Lava',body:0x882200,belly:0xff8800,horn:0x993300,eye:0xff4400,wingD:0x661100},
+  {id:'Water',body:0x1166aa,belly:0x44aadd,horn:0x004477,eye:0x00ddff,wingD:0x0055aa,ws:'soul'},
+  {id:'Smoke',body:0x445566,belly:0x778899,horn:0x334455,eye:0xaabbcc,wingD:0x556677},
+  {id:'Thunder',body:0x334488,belly:0x6688dd,horn:0x2233aa,eye:0xffff00,wingD:0x2255bb},
+  {id:'Void',body:0x110022,belly:0x442266,horn:0x220044,eye:0xcc00ff,wingD:0x221133},
+  {id:'Acid',body:0x557700,belly:0xaaee00,horn:0x446600,eye:0x88ff00,wingD:0x446600},
+];
+
+const animators=[];
+function reg(mesh,fn){animators.push({mesh,fn});}
+
+// Row 0: Redesigned specials (z=-62)
+{const m=makeBlazeBite();place('Blaze Bite',m,-36,-62,0.65,'special');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.8))*0.2;m.rotation.y=Math.sin(t*1.2)*0.14;});}
+{const m=makeSkyeThorn();place('Skie Thorn',m,-18,-62,0.9,'special');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.0+0.5))*0.25;m.rotation.y=Math.sin(t*0.5)*0.08;const lw=m.children[m.children.length-2],rw=m.children[m.children.length-1];if(lw&&rw){lw.rotation.z=Math.sin(t*2.2)*0.12;rw.rotation.z=-Math.sin(t*2.2)*0.12;}});}
+{const m=makeChameleon();place('Chameleon Dragon',m,2,-62,0.85,'special');const base=m.position.y;
+// children: [legs 0-3][tail segs 4-15][lWing ~16][rWing ~17][hookL ~18][hookR ~19][lW2 ~20][rW2 ~21]
+const lW=m.children[m.children.length-6]||m.children[m.children.length-2];
+const rW=m.children[m.children.length-5]||m.children[m.children.length-1];
+const lW2=m.children[m.children.length-2],rW2=m.children[m.children.length-1];
+// body color morph — chameleon shifts hue
+const bodyMat=m.children[0]&&m.children[0].material;
+let hue=0.3;
+reg(m,t=>{
+  // slow walk bob
+  m.position.y=base+Math.abs(Math.sin(t*1.5+1.0))*0.2;
+  // stealthy stalk rotation
+  m.rotation.y=Math.sin(t*0.5)*0.12;
+  // main wing flap — chameleon glide wings
+  if(lW&&lW.isObject3D)lW.rotation.z=Math.sin(t*1.8)*0.18;
+  if(rW&&rW.isObject3D)rW.rotation.z=-Math.sin(t*1.8)*0.18;
+  // secondary wings
+  if(lW2&&lW2.isObject3D)lW2.rotation.z=Math.sin(t*1.8+0.5)*0.15;
+  if(rW2&&rW2.isObject3D)rW2.rotation.z=-Math.sin(t*1.8+0.5)*0.15;
+  // color morph on all mesh children
+  hue=(t*0.08)%1.0;
+  m.traverse(c=>{if(c.isMesh&&c.material&&c.material.isMeshLambertMaterial){
+    c.material.color.setHSL(hue,0.7,0.35);
+  }});
+});}
+place('Lightning Terror',makeLightningTerror(),22,-62,2.4,'special');
+
+// Row 1: Crystal, Bone, Hydra, Wyvern, Dragos, SeaDragon (z=-46)
+{const m=makeCrystalDragon();place('Crystal Dragon',m,-36,-46,1.1,'special');const {nG,hG,jawG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.sin(t*0.6)*0.5+0.5;m.rotation.y=Math.sin(t*0.25)*0.1;
+    nG.rotation.y=Math.sin(t*0.4)*0.18;nG.rotation.x=Math.sin(t*0.3)*0.07;
+    hG.rotation.y=Math.sin(t*0.32)*0.28;hG.rotation.x=Math.sin(t*0.25)*0.1;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.5))*0.18;
+    const flapF=Math.sin(t*1.5)*0.14;lwF.children[0].rotation.z=-0.08+flapF;rwF.children[0].rotation.z=0.08-flapF;
+    const ls=Math.sin(t*0.8)*0.3;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;
+    // spin crystal OctahedronGeometry nodes
+    m.children.forEach((c,i)=>{if(c.type==='Mesh'&&c.geometry&&c.geometry.type&&c.geometry.type.includes('Octahedron'))c.rotation.y=t*(0.5+i*0.08);});});}
+{const m=makeBoneDragon();place('Bone Dragon',m,-22,-46,1.1,'special');const {nG,hG,jawG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.abs(Math.sin(t*1.4+0.7))*0.22;m.rotation.y=Math.sin(t*0.5+0.5)*0.08;
+    nG.rotation.y=Math.sin(t*0.35)*0.14;nG.rotation.x=Math.sin(t*0.28)*0.06;
+    hG.rotation.y=Math.sin(t*0.3)*0.22;hG.rotation.x=Math.sin(t*0.22)*0.09;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.6))*0.2;
+    const flapF=Math.sin(t*1.3)*0.12;lwF.children[0].rotation.z=-0.08+flapF;rwF.children[0].rotation.z=0.08-flapF;
+    const ls=Math.sin(t*0.9)*0.35;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;});}
+{const m=makeHydra();place('Hydra',m,-7,-46,0.9,'hydra');const base=m.position.y;const heads=m.children.slice(5,11);reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.3))*0.3;heads.forEach((h,i)=>{h.rotation.z=Math.sin(t*1.4+i*2.1)*0.14;h.rotation.x=Math.sin(t*1.1+i*1.3)*0.08;});});}
+{const m=makeWyvern();place('Wyvern',m,6,-46,1.2,'hydra');const base=m.position.y;const lw=m.children[m.children.length-2],rw=m.children[m.children.length-1];reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.9+1.1))*0.22;if(lw&&rw){lw.rotation.z=Math.sin(t*2.0)*0.18;rw.rotation.z=-Math.sin(t*2.0)*0.18;}});}
+{const m=makeDragos();place('Dragos',m,20,-46,0.65,'special');const {nG,hG,jawG,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.abs(Math.sin(t*0.9))*0.5;
+    nG.rotation.y=Math.sin(t*0.4)*0.1;nG.rotation.x=Math.sin(t*0.3)*0.06;
+    hG.rotation.y=Math.sin(t*0.35)*0.18;hG.rotation.x=Math.sin(t*0.27)*0.09;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.5))*0.22;
+    const ls=Math.sin(t*0.7)*0.4;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;});}
+{const m=makeSeaDragon();place('Sea Dragon',m,36,-46,1.0,'special');const {nG,hG,jawG}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.sin(t*0.7)*0.4+0.4;m.rotation.x=Math.sin(t*0.5)*0.06;
+    nG.rotation.y=Math.sin(t*0.5)*0.2;nG.rotation.x=Math.sin(t*0.4)*0.1+0.1;
+    hG.rotation.y=Math.sin(t*0.4)*0.3;hG.rotation.x=Math.sin(t*0.35)*0.12;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.6))*0.25;});}
+
+// Rows 2-3: 12 generic dragons (z=-30, -16) — buildDragon now returns parts
+for(let i=0;i<6;i++){
+  const dt=DT[i];
+  const dp=buildDragon({body:dt.body,belly:dt.belly,horn:dt.horn,eye:dt.eye,wingD:dt.wingD,ws:dt.ws||'standard'});
+  place(dt.id+' Dragon',dp.g,(i-2.5)*17,-30,1.5,'dragon');
+  (function(dp,i){reg(dp.g,t=>{
+    dp.g.position.y=2.1+Math.abs(Math.sin(t*2.2+i*0.5))*0.2;
+    dp.nG.rotation.y=Math.sin(t*1.1+i*0.7)*0.1;
+    const cyc=t%4.0;dp.jG.rotation.x=cyc<0.4?Math.sin(cyc/0.4*Math.PI)*0.4:0;
+    dp.lwp.rotation.z=-0.1+Math.sin(t*2.5+i)*0.12;
+    dp.rwp.rotation.z= 0.1-Math.sin(t*2.5+i)*0.12;
+    dp.tG.rotation.z=Math.sin(t*1.8+i*0.5)*0.15;
+  });})(dp,i);
+}
+for(let i=6;i<12;i++){
+  const dt=DT[i];
+  const dp=buildDragon({body:dt.body,belly:dt.belly,horn:dt.horn,eye:dt.eye,wingD:dt.wingD,ws:dt.ws||'standard'});
+  place(dt.id+' Dragon',dp.g,(i-8.5)*17,-16,1.5,'dragon');
+  (function(dp,i){reg(dp.g,t=>{
+    dp.g.position.y=2.1+Math.abs(Math.sin(t*2.2+i*0.5))*0.2;
+    dp.nG.rotation.y=Math.sin(t*1.1+i*0.7)*0.1;
+    const cyc=t%4.0;dp.jG.rotation.x=cyc<0.4?Math.sin(cyc/0.4*Math.PI)*0.4:0;
+    dp.lwp.rotation.z=-0.1+Math.sin(t*2.5+i)*0.12;
+    dp.rwp.rotation.z= 0.1-Math.sin(t*2.5+i)*0.12;
+    dp.tG.rotation.z=Math.sin(t*1.8+i*0.5)*0.15;
+  });})(dp,i);
+}
+
+// Row 4: Drakes (z=0)
+[['Fire Drake',makeFireDrake,-21,0],['Ice Drake',makeIceDrake,-7,0.8],['Shadow Drake',makeShadowDrake,7,1.6],['Drake',makeGreenDrake,21,2.4]].forEach(([name,fn,x,o])=>{const m=fn();place(name,m,x,0,1.4,'drake');const lw=m.children[m.children.length-2],rw=m.children[m.children.length-1];const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.2+o))*0.2;if(lw&&rw){lw.rotation.z=Math.sin(t*2.4+o)*0.14;rw.rotation.z=-Math.sin(t*2.4+o)*0.14;}});});
+
+// Row 5: Big animals (z=15)
+{const m=makeYak();place('Yak',m,-42,15,1.2,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.8))*0.2;m.rotation.y=Math.sin(t*0.3)*0.05;});}
+{const m=makeBull();place('Bull',m,-28,15,1.1,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.8+0.5))*0.2;m.rotation.y=Math.sin(t*0.35+0.3)*0.06;});}
+{const m=makeBuffalo();place('Buffalo',m,-14,15,1.0,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.8+1.0))*0.2;});}
+{const m=makeElephant();place('Elephant',m,0,15,0.75,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.2+1.5))*0.3;});}
+{const m=makeTroll();place('Troll',m,14,15,1.1,'animal');const base=m.position.y;const aL=m.children[m.children.length-2],aR=m.children[m.children.length-1];reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.5+2.0))*0.35;if(aL&&aR){aL.rotation.z=0.3+Math.sin(t*1.5)*0.2;aR.rotation.z=-0.3-Math.sin(t*1.5)*0.2;}});}
+{const m=makeChimera();place('Chimera',m,28,15,1.2,'animal');const base=m.position.y;const lw=m.children[m.children.length-2],rw=m.children[m.children.length-1];reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.0+2.5))*0.18;m.rotation.y=Math.sin(t*0.8)*0.1;if(lw&&rw){lw.rotation.z=Math.sin(t*1.8)*0.15;rw.rotation.z=-Math.sin(t*1.8)*0.15;}});}
+
+// Row 6: Smaller animals (z=28)
+{const m=makeDeer();place('Deer',m,-42,28,1.4,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.4))*0.15;});}
+{const m=makeBoar();place('Boar',m,-30,28,1.4,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.0+0.4))*0.18;});}
+{const m=makeSheep();place('Sheep',m,-18,28,1.5,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.0+0.8))*0.18;});}
+{const m=makeGiantSnake();place('Giant Snake',m,-4,28,1.1,'animal');const base=m.position.y;reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.2))*0.2;m.rotation.y=Math.sin(t*0.8)*0.2;});}
+{const m=makeEagle();place('Eagle',m,10,28,2.0,'animal');const lw=m.children[m.children.length-2],rw=m.children[m.children.length-1];reg(m,t=>{m.position.y=1.5+Math.sin(t*0.9)*0.5;if(lw&&rw){lw.rotation.z=Math.sin(t*3.0)*0.3;rw.rotation.z=-Math.sin(t*3.0)*0.3;}});}
+{const m=makePlesiosaur();place('Plesiosaur',m,26,28,1.1,'animal');reg(m,t=>{m.position.y=Math.sin(t*0.7)*0.3+0.5;m.rotation.x=Math.sin(t*0.7)*0.06;});}
+
+// Row 7: Ocean (z=42)
+{const m=makeShark();place('Shark',m,-24,42,1.8,'ocean');reg(m,t=>{m.position.y=Math.sin(t*0.8)*0.2;m.rotation.y=Math.sin(t*0.6)*0.15;});}
+{const m=makePuffer();place('Puffer Fish',m,-10,42,1.8,'ocean');reg(m,t=>{const s=1.8+Math.sin(t*1.5)*0.15;m.scale.setScalar(s);m.position.y=Math.sin(t*0.7)*0.2;});}
+{const m=makeHugeFish();place('Huge Fish',m,4,42,1.5,'ocean');reg(m,t=>{m.position.y=Math.sin(t*0.7+1.0)*0.25;m.rotation.y=Math.sin(t*0.5)*0.1;});}
+
+// ========= NEW ANIMALS with leg-pivot walking animations =========
+function makeMtnGoat(){
+  const g=new THREE.Group();
+  const mB=mat(0xddccbb);const mD=mat(0x998877);const mH=mat(0x776655);
+  // body
+  box(g,1.0,0.9,2.0,0,1.5,0,mB);
+  // neck+head
+  const nk=new THREE.Group();nk.position.set(0,1.5,1.2);g.add(nk);
+  box(nk,0.6,0.7,0.8,0,0.4,0.2,mB,-0.3);
+  box(nk,0.65,0.6,0.85,0,1.0,0.8,mD);
+  box(nk,0.45,0.35,0.5,0,0.8,1.3,mD);
+  // horns
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.9,5),mH);hL.position.set(-0.22,1.75,0.8);hL.rotation.set(-0.3,0,0.2);nk.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.1,0.9,5),mH);hR.position.set(0.22,1.75,0.8);hR.rotation.set(-0.3,0,-0.2);nk.add(hR);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),matB(0x228811));eL.position.set(-0.28,1.1,1.14);nk.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),matB(0x228811));eR.position.set(0.28,1.1,1.14);nk.add(eR);
+  // tail
+  box(g,0.3,0.2,0.4,0,1.9,-1.1,mB,-0.5);
+  // 4 legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.35,1.0,bz);g.add(lp);box(lp,0.3,0.6,0.28,0,-0.4,0,mD);box(lp,0.22,0.65,0.22,0,-1.1,0.05,mH);box(lp,0.35,0.12,0.4,0,-1.5,0.1,mH);return lp;}
+  const fL=leg(-1,0.6),fR=leg(1,0.6),bL=leg(-1,-0.6),bR=leg(1,-0.6);
+  g.userData={fL,fR,bL,bR,nk};return g;
+}
+function makeWolf(){
+  const g=new THREE.Group();
+  const mG=mat(0x8a8070);const mD=mat(0x5a5040);const mW=mat(0xe8ddd0);const mE=matB(0xffcc00);
+  // body
+  box(g,1.1,1.0,2.4,0,1.6,0,mG);
+  // chest/belly
+  box(g,0.85,0.5,2.0,0,0.9,0.1,mW);
+  // neck group
+  const nk=new THREE.Group();nk.position.set(0,1.6,1.4);g.add(nk);
+  box(nk,0.7,0.75,0.9,0,0.3,0.1,mG,-0.25);
+  // head
+  box(nk,0.85,0.75,1.0,0,0.9,0.75,mD);
+  box(nk,0.55,0.4,0.75,0,0.6,1.3,mG);// snout
+  box(nk,0.1,0.15,0.1,-0.25,1.4,0.6,mD);box(nk,0.1,0.15,0.1,0.25,1.4,0.6,mD);// ears
+  const el=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),mE);el.position.set(-0.3,0.95,1.2);nk.add(el);
+  const er=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,4),mE);er.position.set(0.3,0.95,1.2);nk.add(er);
+  // tail group (can wag)
+  const tg=new THREE.Group();tg.position.set(0,1.8,-1.3);g.add(tg);
+  box(tg,0.25,0.22,1.0,0,-0.1,-0.4,mG,-0.5);box(tg,0.2,0.18,0.7,0,-0.1,-1.1,mW,-0.3);
+  // 4 legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.4,1.1,bz);g.add(lp);
+    box(lp,0.32,0.6,0.3,0,-0.4,0,mG);box(lp,0.26,0.6,0.26,0,-1.1,0.05,mD);box(lp,0.42,0.14,0.5,0,-1.5,0.12,mD);return lp;}
+  const fL=leg(-1,0.8),fR=leg(1,0.8),bL=leg(-1,-0.7),bR=leg(1,-0.7);
+  g.userData={fL,fR,bL,bR,nk,tg};return g;
+}
+function makeBear(){
+  const g=new THREE.Group();
+  const mB=mat(0x6b4a2a);const mD=mat(0x4a3015);const mW=mat(0xe8d4a0);const mE=matB(0x220000);
+  // big round body
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),mB);body.scale.set(1.0,0.9,1.4);body.position.set(0,1.6,0);g.add(body);
+  // hump
+  box(g,1.5,0.6,1.0,0,2.9,-0.2,mD);
+  // head group
+  const nk=new THREE.Group();nk.position.set(0,2.2,1.5);g.add(nk);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.75,7,6),mB);head.position.set(0,0.4,0.3);nk.add(head);
+  // snout
+  const snout=new THREE.Mesh(new THREE.SphereGeometry(0.42,6,5),mD);snout.scale.set(1.0,0.75,1.1);snout.position.set(0,0.15,1.0);nk.add(snout);
+  // nose
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),matB(0x000000));nose.position.set(0,0.26,1.42);nk.add(nose);
+  // ears
+  const earL=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mD);earL.position.set(-0.65,1.0,0.1);nk.add(earL);
+  const earR=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mD);earR.position.set(0.65,1.0,0.1);nk.add(earR);
+  const eL2=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),mE);eL2.position.set(-0.38,0.5,1.0);nk.add(eL2);
+  const eR2=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),mE);eR2.position.set(0.38,0.5,1.0);nk.add(eR2);
+  // 4 stocky legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.75,1.0,bz);g.add(lp);
+    box(lp,0.55,0.9,0.5,0,-0.5,0,mB);box(lp,0.65,0.7,0.6,0,-1.3,0.1,mD);
+    box(lp,0.8,0.22,0.8,0,-1.75,0.15,mD);// paw
+    for(const cx of[-0.25,0,0.25])box(lp,0.15,0.08,0.3,cx,-1.9,0.4,mD);// claws
+    return lp;}
+  const fL=leg(-1,0.9),fR=leg(1,0.9),bL=leg(-1,-0.8),bR=leg(1,-0.8);
+  g.userData={fL,fR,bL,bR,nk};return g;
+}
+function makeHorse(){
+  const g=new THREE.Group();
+  const mB=mat(0x6a3a1a);const mD=mat(0x3a1a00);const mM=mat(0x1a1a1a);// dark chestnut
+  // body
+  box(g,1.3,1.4,3.2,0,2.5,0,mB);
+  // chest
+  box(g,1.1,1.1,0.9,0,2.3,1.9,mB);
+  // rump
+  box(g,1.3,1.2,1.0,0,2.7,-1.8,mB);
+  // neck group
+  const nk=new THREE.Group();nk.position.set(0,2.5,2.4);g.add(nk);
+  box(nk,0.65,1.5,0.7,0,0.6,-0.1,mB,-0.3);
+  // head
+  box(nk,0.65,0.8,1.5,0,1.65,0.2,mD);
+  // muzzle
+  box(nk,0.45,0.5,0.9,0,1.3,0.9,mB);
+  // nostrils
+  box(nk,0.1,0.1,0.07,-0.15,1.2,1.3,mD);box(nk,0.1,0.1,0.07,0.15,1.2,1.3,mD);
+  // ears
+  box(nk,0.1,0.4,0.15,-0.25,2.4,0,mD,-0.1);box(nk,0.1,0.4,0.15,0.25,2.4,0,mD,-0.1);
+  // mane
+  for(let i=0;i<5;i++){box(nk,0.08,0.4+i*0.05,0.14,i%2===0?-0.08:0.08,1.9-i*0.2,-0.1-i*0.08,mM,-0.2+i*0.05);}
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),matB(0x553300));eL.position.set(-0.28,1.75,0.65);nk.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.08,5,4),matB(0x553300));eR.position.set(0.28,1.75,0.65);nk.add(eR);
+  // tail
+  const tg=new THREE.Group();tg.position.set(0,2.9,-2.0);g.add(tg);
+  for(let i=0;i<6;i++){box(tg,0.1,0.5,0.1,((i%3)-1)*0.12,-(i*0.3),-0.1,mM,-0.2-i*0.03);}
+  // 4 elegant legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*0.5,1.5,bz);g.add(lp);
+    box(lp,0.3,1.0,0.3,0,-0.6,0,mB);// upper
+    box(lp,0.24,0.9,0.24,0,-1.6,0.1,mD);// lower
+    box(lp,0.28,0.2,0.4,0,-2.1,0.12,mD);// hoof
+    return lp;}
+  const fL=leg(-1,1.1),fR=leg(1,1.1),bL=leg(-1,-1.0),bR=leg(1,-1.0);
+  g.userData={fL,fR,bL,bR,nk,tg};return g;
+}
+function makeGriffin(){
+  const g=new THREE.Group();
+  const mLion=mat(0xcc9933);const mFeather=mat(0xddaa44);const mBeak=mat(0xffcc00);const mWing=mat(0xddbb55,{side:THREE.DoubleSide});
+  // lion hindquarters
+  box(g,1.6,1.4,2.5,0,2.0,-0.8,mLion);
+  // eagle forebody
+  box(g,1.3,1.3,2.0,0,2.0,1.2,mFeather);
+  // neck
+  const nk=new THREE.Group();nk.position.set(0,2.0,2.5);g.add(nk);
+  box(nk,0.9,1.0,0.9,0,0.4,0,mFeather,-0.3);
+  // eagle head
+  box(nk,1.0,0.9,1.1,0,1.1,0.4,mat(0xaa6600));
+  // beak
+  const bk=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.7,4),mBeak);bk.position.set(0,0.9,1.1);bk.rotation.x=Math.PI/2;nk.add(bk);
+  // tuft ears
+  box(nk,0.12,0.4,0.1,-0.4,1.9,0.2,mFeather,-0.1,0,-0.1);box(nk,0.12,0.4,0.1,0.4,1.9,0.2,mFeather,-0.1,0,0.1);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),matB(0xff9900));eL.position.set(-0.38,1.2,0.9);nk.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),matB(0xff9900));eR.position.set(0.38,1.2,0.9);nk.add(eR);
+  // lion tail
+  const tg=new THREE.Group();tg.position.set(0,2.2,-2.0);g.add(tg);
+  box(tg,0.3,0.25,1.4,0,-0.1,-0.5,mLion,-0.4);
+  const tft=new THREE.Mesh(new THREE.SphereGeometry(0.3,5,4),mFeather);tft.position.set(0,-0.2,-1.4);tg.add(tft);
+  // eagle wings — large swept
+  function makeGriffinWing(flip){
+    const f=flip?-1:1;const wg=new THREE.Group();
+    // primary feathers — fan of boxes
+    for(let i=0;i<6;i++){
+      const ang=f*(0.1+i*0.12);const len=2.4+i*0.2;
+      const wx=f*(0.5+i*0.6);const wz=-0.5+i*0.3;
+      box(wg,0.3,0.12,len,wx,0.1,wz,mWing,0,0,ang);
+    }
+    box(wg,0.5,0.6,0.5,0,0,0,mFeather);// shoulder
+    return wg;
+  }
+  const lwG=makeGriffinWing(false);lwG.position.set(-0.6,2.5,0.8);g.add(lwG);
+  const rwG=makeGriffinWing(true); rwG.position.set(0.6,2.5,0.8);g.add(rwG);
+  // 4 legs (front=eagle talons, back=lion paws)
+  function frontLeg(sx){const lp=new THREE.Group();lp.position.set(sx*0.5,1.5,1.5);g.add(lp);
+    box(lp,0.35,0.7,0.35,0,-0.4,0,mFeather);box(lp,0.28,0.65,0.28,0,-1.1,0.1,mat(0x885500));
+    for(const cx of[-0.2,0,0.2])box(lp,0.1,0.08,0.4,cx,-1.5,0.2,mBeak);return lp;}
+  function backLeg(sx){const lp=new THREE.Group();lp.position.set(sx*0.6,-0.1,-0.5);g.add(lp);
+    box(lp,0.45,0.9,0.45,0,0.5,0,mLion);box(lp,0.35,0.8,0.35,0,-0.4,0.1,mat(0xaa7722));
+    box(lp,0.6,0.18,0.7,0,-0.9,0.1,mat(0xaa7722));return lp;}
+  const fL=frontLeg(-1),fR=frontLeg(1),bL=backLeg(-1),bR=backLeg(1);
+  g.userData={fL,fR,bL,bR,nk,tg,lwG,rwG};return g;
+}
+function makeCrocodile(){
+  const g=new THREE.Group();
+  const mB=mat(0x3d6b2a);const mD=mat(0x2a4a1a);const mBe=mat(0xc8b87a);const mT=mat(0xeeeedd);
+  // main body segments, low to ground
+  for(let i=0;i<6;i++){const w=1.6-i*0.1,h=0.65-i*0.03;const seg=new THREE.Mesh(new THREE.BoxGeometry(w,h,1.1),i%2===0?mB:mD);seg.position.set(0,0.5,-i*0.95);g.add(seg);}
+  // belly
+  box(g,1.3,0.15,5.5,0,0.18,0,mBe);
+  // scale ridges on spine
+  for(let i=0;i<8;i++)box(g,0.18,0.28+i%2*0.1,0.2,0,1.0+i%2*0.05,-i*0.7,mD,0);
+  // tail — narrows and curves
+  for(let i=0;i<8;i++){const tw=0.6-i*0.06;const tz=-5.5-i*0.9;const seg2=new THREE.Mesh(new THREE.BoxGeometry(tw,tw*0.6,1.0),i%2===0?mB:mD);seg2.position.set(0,0.4+i*0.03,tz);seg2.rotation.y=i*0.06;g.add(seg2);}
+  // head group
+  const nk=new THREE.Group();nk.position.set(0,0.5,3.2);g.add(nk);
+  box(nk,1.6,0.5,2.5,0,0.1,0.8,mD);// upper jaw
+  box(nk,1.4,0.35,2.2,0,-0.25,0.7,mBe);// lower jaw
+  // teeth rows
+  for(let i=0;i<6;i++){const tx=(-1.2+i*0.5);box(nk,0.1,0.28,0.1,tx,0.2,1.8+i%3*0.2,mT);box(nk,0.1,0.22,0.1,tx,-0.08,1.6+i%3*0.2,mT);}
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),matB(0xdd8800));eL.position.set(-0.65,0.45,0.2);nk.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),matB(0xdd8800));eR.position.set(0.65,0.45,0.2);nk.add(eR);
+  // 4 stubby splayed legs
+  function leg(sx,bz,flip){const lp=new THREE.Group();lp.position.set(sx*0.7,0.3,bz);g.add(lp);
+    box(lp,0.4,0.3,0.7,0,-0.1,0.1,mD,0,0,sx*0.4);
+    box(lp,0.35,0.25,0.6,sx*0.4,0.0,0.6,mD,0,0,sx*0.3);
+    for(const cx of[-0.15,0,0.15])box(lp,0.1,0.07,0.3,sx*0.7+cx,0.0,1.1,mD);return lp;}
+  const fL=leg(-1,1.5,-1),fR=leg(1,1.5,1),bL=leg(-1,-1.0,-1),bR=leg(1,-1.0,1);
+  g.userData={fL,fR,bL,bR,nk};return g;
+}
+
+// ========= NEW BIG DRAGONS =========
+function makeMagmaDragon(){
+  const g=new THREE.Group();
+  const mRock=mat(0x1a0a00);const mLava=mat(0xff4400);const mGlowL=matB(0xff6600);const mOrange=mat(0xcc3300);const mCrack=matB(0xff8800);
+  // massive rock-armored body
+  box(g,5.0,3.5,9.0,0,2.5,0,mRock);
+  box(g,4.2,1.5,8.0,0,0.8,0,mat(0x2a1500));// belly lava glow
+  // lava cracks along body
+  for(let i=0;i<8;i++){const cx=(i%2===0?-1:1)*(0.5+Math.random()*1.5);const cz=-3+i*0.9;box(g,0.12,0.4,0.9,cx,2.3+i*0.1,cz,mCrack,0,0,0.1+i*0.05);}
+  // rock armor plates on back
+  for(let i=0;i<6;i++){const pw=1.5-i*0.15,ph=0.7+i%2*0.3;box(g,pw,ph,pw,0,4.0+i%2*0.3,-2.5+i*1.1,mat(0x0a0500),0.1*(i%2===0?1:-1));}
+  // lava spine ridge
+  for(let i=0;i<8;i++){box(g,0.3,0.5+i%2*0.5,0.5,0,4.5+i%2*0.3,-3.0+i*0.9,mLava,i%2===0?0.2:-0.2);}
+  // shoulder hump
+  box(g,5.5,2.5,3.5,0,4.5,2.5,mRock);
+  // neck group
+  const nG=new THREE.Group();nG.position.set(0,0,4.5);g.add(nG);
+  box(nG,3.5,2.8,3.0,0,3.5,0.5,mRock,-0.25);
+  // lava veins on neck
+  for(let i=0;i<4;i++)box(nG,0.1,0.3,0.6,((i%2)?-1:1)*0.8,4.2+i*0.1,-0.5+i*0.5,mCrack,0,0,((i%2)?-0.3:0.3));
+  // head — angular rock skull
+  const hG=new THREE.Group();hG.position.set(0,0,3.0);nG.add(hG);
+  box(hG,4.5,1.5,3.5,0,3.0,0.8,mRock);// skull
+  box(hG,5.0,0.8,3.0,0,2.0,0.5,mat(0x0d0500));// jaw shelf
+  box(hG,2.8,1.0,3.0,0,2.0,2.5,mat(0x1a0800));// snout
+  // lava eyes
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.5,8,8),mGlowL);eL.position.set(-1.6,3.4,2.2);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.5,8,8),mGlowL.clone());eR.position.set(1.6,3.4,2.2);hG.add(eR);
+  // horn spires — cracked rock
+  for(const hx of[-1.4,0,1.4]){const hn=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.4,2.0,5),mRock);hn.position.set(hx,4.5,0.5);hn.rotation.set(-0.3,0,hx*0.1);hG.add(hn);}
+  // lava jaw drip glow
+  const jawGlow=new THREE.Mesh(new THREE.SphereGeometry(0.4,7,6),mGlowL.clone());jawGlow.position.set(0,1.5,3.5);hG.add(jawGlow);
+  // massive wings
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,0.9,2.5,1.5,0,0,0,mRock);// shoulder root
+    box(wg,4.0,0.4,6.5,f*2.5,0.3,-1.0,mat(0x1a0500),0,0,f*-0.08);// inner mem
+    box(wg,4.5,0.35,5.5,f*7.0,0.1,0.5,mOrange,0,0,f*-0.12);// mid
+    box(wg,3.5,0.3,4.5,f*11.0,-0.2,2.0,mat(0x2a0a00),0,0,f*-0.16);// outer
+    // lava veins on wing
+    for(let i=0;i<4;i++){const ex=f*(2+i*2.5),ez=-1+i*1.0;box(wg,0.08,0.3,4.0,ex,0.5,ez,mCrack,0,0,f*-0.05*(i+1));}
+    // spar bones
+    box(wg,0.5,0.9,13.0,f*4.0,1.0,0.5,mat(0x0d0300),0,0,f*-0.1);// leading spar
+    for(let i=0;i<5;i++){box(wg,0.3,0.4,6.0,f*(1.5+i*2.2),0.4,-2.5+i*1.1,mat(0x150700),0,0,f*-0.06*(i+1));}
+    // wing tip hook
+    box(wg,0.4,1.0,0.8,f*4.5,1.6,-6.5,mRock,0,0,f*0.3);box(wg,0.3,0.7,0.7,f*3.8,0.7,-7.0,mOrange,0.6,0,f*0.1);
+    return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.0,3.5,1.5);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(2.0,3.5,1.5);g.add(rwF);
+  const lw=mkWing(false);lw.rotation.set(0.05,0,-0.1);lwF.add(lw);
+  const rw=mkWing(true); rw.rotation.set(0.05,0, 0.1);rwF.add(rw);
+  // massive legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.0,0.5,bz);g.add(lp);
+    box(lp,1.4,2.5,1.4,0,-1.5,0,mRock);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,6),mat(0x0d0500));kn.position.set(0,-2.6,0.3);lp.add(kn);
+    box(lp,1.1,2.0,1.1,0,-3.5,0.6,mat(0x150800));
+    box(lp,2.0,0.5,1.8,0,-4.6,0.7,mRock);
+    for(const cx of[-0.6,0,0.6])box(lp,0.3,0.3,1.0,cx,-5.0,1.1,mOrange);
+    return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.0),bR=leg(1,-2.0);
+  // lava pool glow under belly
+  const belly=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,6),mGlowL.clone());belly.scale.set(1.8,0.3,2.0);belly.position.set(0,0.4,0);g.add(belly);
+  // tail
+  for(let i=0;i<9;i++){const s=1.4-i*0.12;box(g,s*2.4,s*1.5,1.6,0,0.5-i*0.1,-4.5-i*1.5,i%2===0?mRock:mat(0x0d0500),i*0.06);}
+  // tail fin tip — lava arrowhead
+  box(g,5.0,0.4,3.0,0,-0.8,-19.5,mLava,0.4);box(g,3.0,0.3,2.0,0,-0.9,-21.8,mOrange,0.5);
+  box(g,1.5,0.25,1.5,0,-0.95,-23.4,mGlowL,0.6);
+  g.userData={nG,hG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makePrismDragon(){
+  const g=new THREE.Group();
+  const mCrys=mat(0x88ddff,{transparent:true,opacity:0.9});
+  const mDeep=mat(0x2244aa);const mShimmer=matB(0x44ffcc);const mGold=matB(0xffee00);
+  // crystal body — large multi-faceted
+  const bodyG=new THREE.Mesh(new THREE.DodecahedronGeometry(3.0,0),mat(0x4499cc,{transparent:true,opacity:0.85}));bodyG.position.set(0,2.5,0);g.add(bodyG);
+  // crystal scale panels
+  for(let i=0;i<12;i++){const ang=i/12*Math.PI*2;const r=3.2;const sp=new THREE.Mesh(new THREE.TetrahedronGeometry(0.7,0),mat([0xff4444,0x44ff88,0x4488ff,0xffcc00,0xcc44ff,0xff8800][i%6]));sp.position.set(Math.cos(ang)*r,2.5+Math.sin(ang*2)*0.5,Math.sin(ang)*r);sp.rotation.set(ang,ang*0.5,0);g.add(sp);}
+  // spine crystals
+  for(let i=0;i<7;i++){const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.4+i%2*0.3,0),matB([0xff4444,0x44ff88,0x4488ff,0xffcc00,0xcc44ff,0xff8800,0xffffff][i]));cr.position.set(0,5.0+i*0.2,-2+i*0.9);g.add(cr);}
+  // crystal neck + head
+  const nG=new THREE.Group();nG.position.set(0,0,3.5);g.add(nG);
+  box(nG,2.5,2.0,2.5,0,3.0,0.5,mDeep,-0.2);
+  // head — crystalline angular plates
+  const hG=new THREE.Group();hG.position.set(0,0,2.5);nG.add(hG);
+  box(hG,3.5,0.8,2.8,0,2.5,0.5,mat(0x3388cc));box(hG,3.0,0.7,2.4,0,3.1,0.4,mat(0x4499dd));
+  box(hG,2.0,0.6,2.0,0,3.6,0.3,mat(0x55aaee));box(hG,1.0,0.5,1.8,0,4.0,0.2,mat(0x66bbff));
+  // snout — prismatic point
+  box(hG,1.8,0.5,1.8,0,2.2,2.0,mDeep);box(hG,1.0,0.4,1.5,0,2.1,3.3,mat(0x2277aa));
+  // rainbow eyes
+  const eL=new THREE.Mesh(new THREE.OctahedronGeometry(0.4,0),mGold);eL.position.set(-1.4,3.0,2.0);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.OctahedronGeometry(0.4,0),mGold.clone());eR.position.set(1.4,3.0,2.0);hG.add(eR);
+  // crown crystal spires
+  for(const [hx,hz,cl] of[[-0.8,0.2,0xff4444],[0,0.5,0x44ff88],[0.8,0.2,0x4488ff],[0,-0.5,0xffcc00]]){
+    const cr=new THREE.Mesh(new THREE.ConeGeometry(0.18,1.2,5),matB(cl));cr.position.set(hx,4.6,hz);hG.add(cr);}
+  // jaw
+  const jawG=new THREE.Group();jawG.position.set(0,2.0,2.3);hG.add(jawG);
+  box(jawG,3.0,0.5,2.5,0,0,0,mat(0x2266aa));
+  for(let i=0;i<6;i++){const cr=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.4,4),matB([0xff4444,0x44ff88,0x4488ff,0xffcc00,0xcc44ff,0xff8800][i]));cr.position.set(-1.0+i*0.4,0.35,1.0+i*0.07);jawG.add(cr);}
+  // crystal wings — lattice structure
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    // membrane panels — crystal blue
+    box(wg,3.2,0.25,5.5,f*2.0,0.2,-1.0,mat(0x2266aa,{transparent:true,opacity:0.8}),0,0,f*-0.07);
+    box(wg,3.5,0.22,5.0,f*5.8,0.1,0.5,mat(0x3388cc,{transparent:true,opacity:0.75}),0,0,f*-0.1);
+    box(wg,3.0,0.2,4.0,f*9.5,-0.1,2.0,mat(0x44aadd,{transparent:true,opacity:0.7}),0,0,f*-0.13);
+    box(wg,1.8,0.15,3.0,f*12.5,-0.3,3.5,mat(0x55bbee,{transparent:true,opacity:0.65}),0,0,f*-0.16);
+    // crystal lattice bones
+    box(wg,0.3,0.7,12.5,f*3.5,0.7,0.5,mat(0x1a4477),0,0,f*-0.09);// spar
+    for(let i=0;i<6;i++){box(wg,0.18,0.28,5.5,f*(1.5+i*2.0),0.4,-2.0+i*0.9,mat(0x2255aa),0,0,f*-0.06*(i+1));}
+    // crystal nodes at joints
+    for(let i=0;i<4;i++){const cn=new THREE.Mesh(new THREE.OctahedronGeometry(0.2+i%2*0.1,0),matB([0xff4444,0x44ff88,0x4488ff,0xffcc00][i]));cn.position.set(f*(2+i*3.0),0.5,-1.5+i*1.0);wg.add(cn);}
+    // hook tip
+    box(wg,0.3,0.8,0.7,f*3.6,1.1,-6.0,mat(0x1a3366),-0.4,0,f*0.2);
+    return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-1.8,3.0,1.0);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(1.8,3.0,1.0);g.add(rwF);
+  const lw=mkWing(false);lw.rotation.set(0.05,0,-0.08);lwF.add(lw);
+  const rw=mkWing(true); rw.rotation.set(0.05,0, 0.08);rwF.add(rw);
+  // 4 crystalline legs
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*1.5,0.5,bz);g.add(lp);
+    box(lp,0.9,1.8,0.9,0,-1.0,0,mDeep);
+    const kn=new THREE.Mesh(new THREE.OctahedronGeometry(0.3,0),mGold.clone());kn.position.set(0,-1.9,0.2);lp.add(kn);
+    box(lp,0.75,1.5,0.75,0,-2.8,0.4,mat(0x3388cc));box(lp,1.4,0.35,1.2,0,-3.6,0.5,mDeep);
+    for(const cx of[-0.4,0,0.4]){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.5,4),mShimmer.clone());cl.position.set(cx,-4.0,0.9);lp.add(cl);}
+    return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.0),bR=leg(1,-2.0);
+  // crystal tail
+  for(let i=0;i<8;i++){const s=1.2-i*0.11;const cr=new THREE.Mesh(new THREE.OctahedronGeometry(s*0.9,0),mat([0x2266aa,0x3388cc,0x44aadd][i%3]));cr.position.set(0,0.6-i*0.08,-4.5-i*1.4);g.add(cr);}
+  box(g,4.0,0.3,2.5,0,-0.8,-17.5,mat(0x44aadd,{transparent:true,opacity:0.9}),0.4);
+  box(g,2.0,0.25,1.8,0,-0.9,-20.0,mat(0x55bbee,{transparent:true,opacity:0.85}),0.5);
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makeVoidDragon(){
+  const g=new THREE.Group();
+  const mV=mat(0x06000f);const mP=mat(0x1a003a);const mGlowV=matB(0xaa00ff);const mAccent=mat(0x330066);const mRift=matB(0x6600cc);
+  // massive dark body — jagged, angular
+  box(g,5.5,4.0,10.0,0,2.5,0,mV);box(g,6.5,2.5,9.0,0,1.0,0,mP);// wide flanks
+  box(g,5.0,2.0,8.5,0,2.0,0,mat(0x0a0020));// belly void
+  // void rift cracks
+  for(let i=0;i<10;i++){const cx=((i%2)*2-1)*(0.5+i*0.4),cz=-4+i*0.9;box(g,0.08,0.5,1.1,cx,2.5+i%2*0.2,cz,mRift,0,0,0.1*(i%2===0?1:-1));}
+  // shadow spine — jagged dark spires
+  for(let i=0;i<9;i++){const h=0.6+i%3*0.5;box(g,0.35+i%2*0.2,h,0.4,0,4.5+h/2,-3.0+i*0.9,mGlowV,i%2===0?0.3:-0.3);}
+  // shoulder mass
+  box(g,7.0,3.5,3.5,0,5.0,2.5,mV);
+  // neck group
+  const nG=new THREE.Group();nG.position.set(0,0,5.0);g.add(nG);
+  box(nG,4.0,3.5,3.5,0,4.0,0.5,mV,-0.3);
+  // void veins on neck
+  for(let i=0;i<5;i++)box(nG,0.09,0.4,0.7,((i%2)?-1:1)*1.0,5.5+i%2*0.2,-0.5+i*0.5,mRift,0,0,((i%2)?-0.3:0.3));
+  // head — skull-like angular
+  const hG=new THREE.Group();hG.position.set(0,0,3.5);nG.add(hG);
+  box(hG,5.5,2.0,4.0,0,3.5,0.8,mV);// skull plate wide
+  box(hG,5.0,1.5,3.5,0,2.5,0.6,mP);// sub plate
+  box(hG,6.0,0.9,3.0,0,1.5,0.5,mat(0x0d0020));// jaw shelf
+  box(hG,3.5,1.2,3.5,0,2.0,2.5,mAccent);// snout upper
+  box(hG,3.0,0.9,3.0,0,1.2,2.4,mV);// snout lower
+  // void eye sockets — glowing purple
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.6,8,8),mGlowV);eL.position.set(-2.0,3.8,2.5);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.6,8,8),mGlowV.clone());eR.position.set(2.0,3.8,2.5);hG.add(eR);
+  // rift portal in mouth
+  const mouthRift=new THREE.Mesh(new THREE.CircleGeometry(1.0,8),mRift.clone());mouthRift.position.set(0,1.6,3.8);mouthRift.rotation.x=-0.3;hG.add(mouthRift);
+  // shadow crown — massive horn cluster
+  const horns=[[-2.0,0.5,-0.3,0.4,-0.1],[0,0,0.5,0.6,0],[ 2.0,0.5,-0.3,0.4,0.1],[-1.0,0.3,0.6,0.35,-0.1],[1.0,0.3,0.6,0.35,0.1]];
+  horns.forEach(([hx,rx,hz,len,rz])=>{const hn=new THREE.Mesh(new THREE.ConeGeometry(0.2,len*2.5,5),mAccent);hn.position.set(hx,5.5+len,hz);hn.rotation.set(rx-0.2,0,rz);hG.add(hn);});
+  // teeth — jagged spikes
+  const jawG=new THREE.Group();jawG.position.set(0,1.4,2.8);hG.add(jawG);
+  box(jawG,4.5,0.7,3.0,0,0,0,mV);box(jawG,3.5,0.6,2.5,0,-0.08,2.0,mP);
+  for(let i=0;i<8;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.5+i%2*0.3,4),mRift);t.position.set(-1.4+i*0.4,0.5+i%2*0.2,1.5+i*0.08);jawG.add(t);}
+  // shadow wings — huge, torn-looking
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,1.2,3.0,2.0,0,0,0,mV);// shoulder
+    box(wg,4.5,0.5,8.0,f*3.0,0.3,-2.0,mP,0,0,f*-0.08);// inner
+    box(wg,5.0,0.4,7.0,f*8.0,0.1,0.5,mat(0x0a001a),0,0,f*-0.12);// mid
+    box(wg,4.0,0.35,5.5,f*13.0,-0.2,2.5,mV,0,0,f*-0.16);// outer
+    box(wg,2.5,0.3,3.5,f*17.0,-0.5,4.0,mP,0,0,f*-0.2);// tip
+    // void veins
+    for(let i=0;i<5;i++){box(wg,0.09,0.4,6.0,f*(2+i*3.2),0.6,-1.5+i*1.0,mRift,0,0,f*-0.05*(i+1));}
+    // spar
+    box(wg,0.6,1.1,16.0,f*4.5,1.3,0.5,mat(0x060010),0,0,f*-0.1);
+    // tear holes (dark patches to suggest torn membrane)
+    for(let i=0;i<3;i++){const th=new THREE.Mesh(new THREE.CircleGeometry(0.5+i*0.2,6),mGlowV.clone());th.position.set(f*(5+i*4),0.3,1.5+i);th.rotation.x=-Math.PI/2;wg.add(th);}
+    box(wg,0.5,1.2,1.0,f*4.5,1.6,-7.5,mV,0,0,f*0.3);// hook
+    box(wg,0.4,0.9,0.8,f*3.6,0.8,-8.1,mAccent,0.6,0,f*0.1);
+    return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.5,4.5,1.5);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(2.5,4.5,1.5);g.add(rwF);
+  const lw=mkWing(false);lw.rotation.set(0.05,0,-0.1);lwF.add(lw);
+  const rw=mkWing(true); rw.rotation.set(0.05,0, 0.1);rwF.add(rw);
+  // shadow legs — huge, clawed
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.2,0.5,bz);g.add(lp);
+    box(lp,1.6,2.8,1.6,0,-1.6,0,mV);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.6,6,6),mAccent);kn.position.set(0,-2.9,0.4);lp.add(kn);
+    box(lp,1.3,2.2,1.3,0,-4.0,0.6,mP);box(lp,2.2,0.55,2.0,0,-5.2,0.7,mV);
+    for(const cx of[-0.7,0,0.7]){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.8,4),mRift.clone());cl.position.set(cx,-5.8,1.2);lp.add(cl);}
+    return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.5),bR=leg(1,-2.5);
+  // void tail
+  for(let i=0;i<10;i++){const s=1.6-i*0.12;box(g,s*2.8,s*1.8,1.8,0,0.5-i*0.12,-5.5-i*1.6,i%2===0?mV:mP,i*0.06);}
+  box(g,8.0,0.5,3.5,0,-1.2,-22.0,mAccent,0.42);box(g,5.0,0.4,2.5,0,-1.3,-25.0,mGlowV,0.52);
+  box(g,2.5,0.35,1.8,0,-1.4,-27.0,mV,0.60);
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+function makeStormKing(){
+  // Giant storm-armored dragon — dark blue-grey, lightning scars, massive
+  const g=new THREE.Group();
+  const mSt=mat(0x1a2a3a);const mLt=mat(0x3a4a5a);const mBlue=mat(0x2244aa);const mGlow=matB(0x44aaff);const mWhite=matB(0xffffff);
+  box(g,5.0,4.0,10.5,0,2.5,0,mSt);box(g,5.5,2.0,9.5,0,0.8,0,mat(0x0d1a2a));
+  // lightning scar lines
+  for(let i=0;i<8;i++){const sx=(i%2?-1:1)*(0.5+i*0.4),sz=-4+i;box(g,0.07,0.6,1.2,sx,2.5+i%2*0.3,sz,mGlow,0,0,0.15*(i%2?1:-1));}
+  // scale plates
+  for(let i=0;i<7;i++)box(g,1.4-i*0.1,0.5+i%2*0.3,1.4-i*0.1,0,4.0+i%2*0.2,-3+i,mat(0x0d1522),0.1*(i%2?1:-1));
+  box(g,6.0,3.0,3.5,0,4.5,2.5,mSt);
+  const nG=new THREE.Group();nG.position.set(0,0,5.0);g.add(nG);
+  box(nG,3.5,3.2,3.5,0,3.5,0.5,mLt,-0.28);
+  for(let i=0;i<4;i++)box(nG,0.08,0.4,0.7,((i%2)?-1:1)*0.9,5.0+i%2*0.2,-0.5+i*0.5,mGlow,0,0,((i%2)?-0.28:0.28));
+  const hG=new THREE.Group();hG.position.set(0,0,3.5);nG.add(hG);
+  box(hG,5.0,1.8,3.8,0,3.5,0.8,mSt);box(hG,4.5,1.4,3.4,0,2.6,0.6,mLt);
+  box(hG,5.5,0.8,3.0,0,1.5,0.5,mat(0x0d1522));
+  box(hG,3.0,1.1,3.3,0,2.0,2.5,mat(0x162030));box(hG,2.5,0.9,2.8,0,1.1,2.4,mSt);
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),mGlow);eL.position.set(-2.0,3.5,2.3);hG.add(eL);
+  const eR=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),mGlow.clone());eR.position.set(2.0,3.5,2.3);hG.add(eR);
+  // lightning bolt from eye
+  for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.5+i*0.2),mWhite);l.position.set((i%2?-1:1)*0.1+((i%2?-2:2)),3.3-i*0.1,2.6+i*0.3);l.rotation.set(0,0,i*0.3);hG.add(l);}
+  // crown horns — swept back lightning bolt shape
+  const hornData=[[-2.0,-0.1,0,1.5,-0.3],[0,0.3,0,2.0,-0.1],[2.0,-0.1,0,1.5,0.3],[-1.2,0.1,0,1.2,-0.2],[1.2,0.1,0,1.2,0.2]];
+  hornData.forEach(([hx,rx,hz,hl,rz])=>{const hn=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,hl*2.5,5),mBlue);hn.position.set(hx,5.0+hl,hz);hn.rotation.set(rx,0,rz);hG.add(hn);const gt=new THREE.Mesh(new THREE.SphereGeometry(0.15,5,4),mGlow.clone());gt.position.set(hx,5.0+hl*2.5,hz+hl*0.3*(-1));hG.add(gt);});
+  const jawG=new THREE.Group();jawG.position.set(0,1.4,2.8);hG.add(jawG);
+  box(jawG,4.5,0.75,3.0,0,0,0,mSt);box(jawG,3.5,0.6,2.5,0,-0.1,2.0,mLt);
+  for(let i=0;i<8;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.5+i%2*0.25,4),mGlow.clone());t.position.set(-1.4+i*0.4,0.55+i%2*0.2,1.5+i*0.08);jawG.add(t);}
+  function mkWing(flip){const f=flip?-1:1;const wg=new THREE.Group();
+    box(wg,1.1,2.8,1.8,0,0,0,mSt);
+    box(wg,4.0,0.45,7.5,f*3.0,0.3,-1.5,mat(0x0d1a2a),0,0,f*-0.08);
+    box(wg,4.5,0.38,6.5,f*7.5,0.1,0.5,mat(0x162030),0,0,f*-0.12);
+    box(wg,3.8,0.32,5.5,f*12.0,-0.2,2.0,mSt,0,0,f*-0.16);
+    box(wg,2.2,0.28,3.5,f*15.5,-0.45,3.5,mat(0x0a1520),0,0,f*-0.2);
+    for(let i=0;i<5;i++){box(wg,0.08,0.4,6.0,f*(2+i*2.8),0.6,-2+i*0.9,mGlow,0,0,f*-0.05*(i+1));}
+    box(wg,0.55,1.1,15.5,f*4.0,1.2,0.5,mat(0x0a1020),0,0,f*-0.09);
+    for(let i=0;i<4;i++){const kn=new THREE.Mesh(new THREE.SphereGeometry(0.22,5,4),mGlow.clone());kn.position.set(f*(2+i*3.5),0.6,-2+i);wg.add(kn);}
+    box(wg,0.45,1.1,0.9,f*4.0,1.5,-7.0,mLt,0,0,f*0.3);box(wg,0.35,0.8,0.8,f*3.3,0.7,-7.5,mBlue,0.6);
+    return wg;}
+  const lwF=new THREE.Group();lwF.position.set(-2.2,4.0,1.5);g.add(lwF);
+  const rwF=new THREE.Group();rwF.position.set(2.2,4.0,1.5);g.add(rwF);
+  const lw=mkWing(false);lw.rotation.set(0.05,0,-0.1);lwF.add(lw);
+  const rw=mkWing(true); rw.rotation.set(0.05,0, 0.1);rwF.add(rw);
+  function leg(sx,bz){const lp=new THREE.Group();lp.position.set(sx*2.0,0.5,bz);g.add(lp);
+    box(lp,1.5,2.6,1.5,0,-1.5,0,mSt);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(0.5,6,6),mLt);kn.position.set(0,-2.8,0.3);lp.add(kn);
+    box(lp,1.2,2.1,1.2,0,-3.8,0.6,mat(0x0d1522));box(lp,2.0,0.5,1.8,0,-5.0,0.7,mSt);
+    for(const cx of[-0.6,0,0.6]){const cl=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.75,4),mGlow.clone());cl.position.set(cx,-5.5,1.2);lp.add(cl);}
+    return lp;}
+  const fL=leg(-1,0.5),fR=leg(1,0.5),bL=leg(-1,-2.5),bR=leg(1,-2.5);
+  for(let i=0;i<9;i++){const s=1.5-i*0.12;box(g,s*2.8,s*1.8,1.8,0,0.5-i*0.1,-5.0-i*1.6,i%2===0?mSt:mLt,i*0.06);}
+  box(g,7.5,0.45,3.5,0,-1.1,-21.0,mBlue,0.42);box(g,4.5,0.38,2.5,0,-1.2,-23.5,mGlow,0.52);box(g,2.0,0.3,1.8,0,-1.3,-25.5,mWhite,0.60);
+  for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(0.14,5,4),mGlow.clone());s.position.set((i%2?-1:1)*1.5,-1.3,-24.0-i*0.5);g.add(s);}
+  g.userData={nG,hG,jawG,lwF,rwF,fL,fR,bL,bR};return g;
+}
+
+// Row 8: New Animals (z=55)
+{const m=makeMtnGoat();place('Mountain Goat',m,-54,55,1.4,'animal');const {fL,fR,bL,bR,nk}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.2))*0.18;const s=Math.sin(t*2.2)*0.4;fL.rotation.x=s;bR.rotation.x=s;fR.rotation.x=-s;bL.rotation.x=-s;nk.rotation.y=Math.sin(t*0.8)*0.12;});}
+{const m=makeWolf();place('Wolf',m,-38,55,1.4,'animal');const {fL,fR,bL,bR,nk,tg}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.6))*0.15;const s=Math.sin(t*2.6)*0.45;fL.rotation.x=s;bR.rotation.x=s;fR.rotation.x=-s;bL.rotation.x=-s;nk.rotation.y=Math.sin(t*0.7)*0.15;tg.rotation.z=Math.sin(t*2.0)*0.3+0.5;});}
+{const m=makeBear();place('Bear',m,-22,55,1.1,'animal');const {fL,fR,bL,bR,nk}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.4))*0.3;const s=Math.sin(t*1.4)*0.5;fL.rotation.x=s;bR.rotation.x=s;fR.rotation.x=-s;bL.rotation.x=-s;nk.rotation.y=Math.sin(t*0.5)*0.1;nk.rotation.x=Math.sin(t*1.4)*0.05;});}
+{const m=makeHorse();place('Horse',m,-6,55,1.1,'animal');const {fL,fR,bL,bR,nk,tg}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*2.8))*0.22;const s=Math.sin(t*2.8)*0.5;fL.rotation.x=s;bR.rotation.x=s;fR.rotation.x=-s;bL.rotation.x=-s;nk.rotation.y=Math.sin(t*0.6)*0.08;nk.rotation.x=Math.sin(t*2.8)*0.04;tg.rotation.y=Math.sin(t*1.5)*0.4;});}
+{const m=makeGriffin();place('Griffin',m,10,55,1.2,'animal');const {fL,fR,bL,bR,nk,tg,lwG,rwG}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.sin(t*0.8)*0.4+0.5;m.rotation.y=Math.sin(t*0.3)*0.08;const s=Math.sin(t*2.2)*0.4;fL.rotation.x=s;fR.rotation.x=-s;bL.rotation.x=s*0.8;bR.rotation.x=-s*0.8;nk.rotation.y=Math.sin(t*0.5)*0.12;if(lwG&&rwG){lwG.rotation.z=Math.sin(t*2.0)*0.3-0.1;rwG.rotation.z=-Math.sin(t*2.0)*0.3+0.1;}tg.rotation.z=Math.sin(t*1.8)*0.3;});}
+{const m=makeCrocodile();place('Crocodile',m,28,55,1.1,'animal');const {fL,fR,bL,bR,nk}=m.userData;const base=m.position.y;
+  reg(m,t=>{m.position.y=base+Math.abs(Math.sin(t*1.2))*0.1;m.rotation.y=Math.sin(t*0.6)*0.08;const s=Math.sin(t*1.2)*0.3;fL.rotation.x=s*0.5;fR.rotation.x=-s*0.5;bL.rotation.x=s*0.5;bR.rotation.x=-s*0.5;nk.rotation.y=Math.sin(t*0.4)*0.1;});}
+
+// Row 9: New huge boss dragons (z=-78)
+{const m=makeMagmaDragon();place('Magma Dragon',m,-54,-78,2.2,'special');const {nG,hG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.abs(Math.sin(t*0.8))*0.4;
+    nG.rotation.y=Math.sin(t*0.4)*0.1;hG.rotation.y=Math.sin(t*0.3)*0.15;hG.rotation.x=Math.sin(t*0.25)*0.08;
+    const fold=0;// extended always for display
+    lwF.rotation.z+=(fold-lwF.rotation.z)*Math.min(dt*2,1);rwF.rotation.z+=(-fold-rwF.rotation.z)*Math.min(dt*2,1);
+    const flapF=Math.sin(t*1.2)*0.14;lwF.children[0].rotation.z=-0.1+flapF;rwF.children[0].rotation.z=0.1-flapF;
+    const ls=Math.sin(t*0.8)*0.4;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;
+    // lava glow pulse on eyes
+    const lc=Math.sin(t*2.0)*0.3+0.7;hG.children.forEach(c=>{if(c.material&&c.material.color&&c.material.emissive===undefined&&c.material.isBasic)c.material.color.setScalar(lc);});});}
+{const m=makePrismDragon();place('Prism Dragon',m,-24,-78,2.0,'special');const {nG,hG,jawG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.sin(t*0.5)*0.5+0.6;m.rotation.y=Math.sin(t*0.2)*0.1;
+    nG.rotation.y=Math.sin(t*0.35)*0.2;nG.rotation.x=Math.sin(t*0.28)*0.08;
+    hG.rotation.y=Math.sin(t*0.28)*0.3;hG.rotation.x=Math.sin(t*0.22)*0.12;
+    const flapF=Math.sin(t*1.4)*0.16;lwF.children[0].rotation.z=-0.08+flapF;rwF.children[0].rotation.z=0.08-flapF;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.5))*0.2;
+    // spin crystal nodes
+    m.children.forEach((c,i)=>{if(c.type==='Mesh'&&c.geometry&&c.geometry.type&&c.geometry.type.includes('Tetrahedron'))c.rotation.y=t*(0.5+i*0.1);});
+    const ls=Math.sin(t*0.8)*0.35;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;});}
+{const m=makeVoidDragon();place('Void Dragon',m,10,-78,2.0,'special');const {nG,hG,jawG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.sin(t*0.4)*0.4+0.4;
+    nG.rotation.y=Math.sin(t*0.32)*0.15;nG.rotation.x=Math.sin(t*0.26)*0.07;
+    hG.rotation.y=Math.sin(t*0.28)*0.25;hG.rotation.x=Math.sin(t*0.2)*0.1;
+    const flapF=Math.sin(t*1.1)*0.15;lwF.children[0].rotation.z=-0.1+flapF;rwF.children[0].rotation.z=0.1-flapF;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.6))*0.25;
+    const ls=Math.sin(t*0.7)*0.4;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;});}
+{const m=makeStormKing();place('Storm King',m,44,-78,2.1,'special');const {nG,hG,jawG,lwF,rwF,fL,fR,bL,bR}=m.userData;const base=m.position.y;
+  reg(m,(t,dt)=>{m.position.y=base+Math.abs(Math.sin(t*1.0))*0.5;
+    nG.rotation.y=Math.sin(t*0.38)*0.12;nG.rotation.x=Math.sin(t*0.3)*0.07;
+    hG.rotation.y=Math.sin(t*0.3)*0.2;hG.rotation.x=Math.sin(t*0.23)*0.1;
+    const flapF=Math.sin(t*1.6)*0.18;lwF.children[0].rotation.z=-0.1+flapF;rwF.children[0].rotation.z=0.1-flapF;
+    jawG.rotation.x=Math.abs(Math.sin(t*0.7))*0.22;
+    const ls=Math.sin(t*1.0)*0.45;fL.rotation.x=ls;bR.rotation.x=ls;fR.rotation.x=-ls;bL.rotation.x=-ls;});}
+
+// ---- Camera orbit ----
+let isDrag=false,isRight=false,lx=0,ly=0,theta=0.1,phi=0.4,dist=90,panX=0,panY=10;
+function updateCam(){const x=Math.sin(theta)*Math.cos(phi)*dist+panX;const y=Math.sin(phi)*dist+panY;const z=Math.cos(theta)*Math.cos(phi)*dist;camera.position.set(x,y,z);camera.lookAt(panX,panY,0);}
+updateCam();
+document.addEventListener('mousedown',e=>{isDrag=true;isRight=e.button===2;lx=e.clientX;ly=e.clientY;});
+document.addEventListener('mouseup',()=>isDrag=false);
+document.addEventListener('mousemove',e=>{if(!isDrag)return;const dx=(e.clientX-lx)*0.005,dy=(e.clientY-ly)*0.005;if(isRight){panX-=dx*dist*0.4;panY+=dy*dist*0.4;}else{theta-=dx;phi=Math.max(0.05,Math.min(1.5,phi-dy));}lx=e.clientX;ly=e.clientY;updateCam();});
+document.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(250,dist+e.deltaY*0.1));updateCam();});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---- Labels ----
+const labDiv=document.getElementById('labels');
+function updateLabels(){
+  labDiv.innerHTML='';
+  allCreatures.forEach(c=>{
+    if(!c.mesh.visible)return;
+    const p=new THREE.Vector3(c.x,5,c.z);p.project(camera);
+    const sx=(p.x*0.5+0.5)*innerWidth,sy=(-p.y*0.5+0.5)*innerHeight;
+    if(p.z>1||sx<-50||sx>innerWidth+50||sy<-20||sy>innerHeight+20)return;
+    const d=document.createElement('div');d.className='lbl';d.style.left=sx+'px';d.style.top=sy+'px';d.textContent=c.name;labDiv.appendChild(d);
+  });
+}
+
+// ---- Filter ----
+function showCat(btn,cat){
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  allCreatures.forEach(c=>{c.mesh.visible=cat==='all'||c.cat===cat;});
+}
+
+// ---- Animate ----
+const clock=new THREE.Clock();
+// Lightning Terror animation state
+let ltPhase=0; // 0=walk, 1=charge, 2=shoot, 3=cooldown
+let ltTimer=0;
+const LT_WALK=2.8, LT_CHARGE=0.7, LT_SHOOT=0.5, LT_COOL=0.6;
+
+function animateHydra(t){
+  if(!hydraParts)return;
+  const{neckGroups}=hydraParts;
+  // each head has independent sway + periodic strike
+  neckGroups.forEach((nG,i)=>{
+    const phase=t*1.4+i*2.1;
+    // idle sway
+    nG.rotation.z=(i===0?0.4*0.4:i===2?-0.4*0.4:0)+Math.sin(phase)*0.18;
+    nG.rotation.x=Math.sin(t*0.9+i*1.5)*0.12;
+    // strike — each head strikes at different times
+    const cycle=(t+i*1.8)%5.0;
+    if(cycle<0.3){
+      // lunge forward
+      nG.rotation.x=-0.5*(cycle/0.3);
+      nG.userData.jawG.rotation.x=0.5*(cycle/0.3);
+    } else if(cycle<0.6){
+      nG.rotation.x=-0.5*(1-(cycle-0.3)/0.3);
+      nG.userData.jawG.rotation.x=0.5*(1-(cycle-0.3)/0.3);
+    } else {
+      nG.userData.jawG.rotation.x=0;
+    }
+  });
+  // body sway
+  hydraParts.g.position.y=Math.abs(Math.sin(t*1.2))*0.3;
+  hydraParts.g.rotation.y=Math.sin(t*0.4)*0.06;
+}
+
+let wyvernPhase=0,wyvernTimer=0;
+const WY_WALK=2.5,WY_DIVE=0.5,WY_SNAP=0.4,WY_COOL=0.5;
+function animateWyvern(dt,t){
+  if(!wyvernParts)return;
+  const{g,nG,jawG,lwp,rwp}=wyvernParts;
+  wyvernTimer+=dt;
+
+  // body bob walk
+  g.position.y=Math.abs(Math.sin(t*2.0))*0.25;
+  // neck sway
+  nG.rotation.y=Math.sin(t*0.8)*0.09;
+  // wing flap
+  const flap=wyvernPhase===0?Math.sin(t*2.8)*0.14:0.0;
+  lwp.rotation.z=-0.08+flap; rwp.rotation.z=0.08-flap;
+  lwp.rotation.x=0.1+Math.sin(t*2.8)*0.06;
+  rwp.rotation.x=0.1+Math.sin(t*2.8)*0.06;
+
+  if(wyvernPhase===0){
+    jawG.rotation.x=0;
+    if(wyvernTimer>WY_WALK){wyvernPhase=1;wyvernTimer=0;}
+  } else if(wyvernPhase===1){
+    // dive — neck lunges forward, jaw opens
+    const p=Math.min(wyvernTimer/WY_DIVE,1);
+    nG.rotation.x=-p*0.4;
+    jawG.rotation.x=p*0.6;
+    lwp.rotation.z=-0.08-p*0.2; rwp.rotation.z=0.08+p*0.2; // wings fold
+    if(wyvernTimer>WY_DIVE){wyvernPhase=2;wyvernTimer=0;}
+  } else if(wyvernPhase===2){
+    nG.rotation.x=-0.4; jawG.rotation.x=0.6;
+    if(wyvernTimer>WY_SNAP){wyvernPhase=3;wyvernTimer=0;}
+  } else if(wyvernPhase===3){
+    const p=Math.min(wyvernTimer/WY_COOL,1);
+    nG.rotation.x=-0.4*(1-p);
+    jawG.rotation.x=0.6*(1-p);
+    if(wyvernTimer>WY_COOL){wyvernPhase=0;wyvernTimer=0;}
+  }
+}
+
+function animateLT(dt){
+  if(!ltParts)return;
+  const {g,nG,headTurnG,jawG,legFL,legFR,legBL,legBR,lw1,rw1,lw2,rw2,lwFold1,rwFold1,lwFold2,rwFold2,pL,pR,boltG,chargeGlow,chargeMat,boltMat,mE2}=ltParts;
+  ltTimer+=dt;
+  const wt=clock.elapsedTime;
+  const walkSpeed=2.4;
+
+  // body bob
+  g.position.y=Math.abs(Math.sin(wt*walkSpeed))*0.18;
+
+  // leg swing + hip sway
+  const legSwing=0.45*Math.sin(wt*walkSpeed);
+  legBL.rotation.x= legSwing*0.7;
+  legBR.rotation.x=-legSwing*0.7;
+  legBL.rotation.z= Math.sin(wt*walkSpeed)*0.07;
+  legBR.rotation.z=-Math.sin(wt*walkSpeed)*0.07;
+
+  // ---- wing fold/unfold based on phase ----
+  const attacking=ltPhase>=1;
+  const foldTarget=attacking?0.0:1.3;
+  const foldRear  =attacking?0.0:1.0;
+  const foldSpd=Math.min(dt*3.0,1);
+  lwFold1.rotation.z+= (-foldTarget - lwFold1.rotation.z)*foldSpd;
+  rwFold1.rotation.z+= ( foldTarget - rwFold1.rotation.z)*foldSpd;
+  lwFold2.rotation.z+= (-foldRear   - lwFold2.rotation.z)*foldSpd;
+  rwFold2.rotation.z+= ( foldRear   - rwFold2.rotation.z)*foldSpd;
+
+  // wing flap — only when extended, bigger when attacking
+  const flapAmt=attacking?0.22:0.0;
+  const flapOff=Math.sin(wt*2.5)*flapAmt;
+  lw1.rotation.z=-0.07+flapOff; rw1.rotation.z=0.07-flapOff;
+  lw2.rotation.z=-0.07+flapOff*1.1; rw2.rotation.z=0.07-flapOff*1.1;
+
+  // ---- head look-around (smooth sinusoidal scanning) ----
+  const lookYaw  = Math.sin(wt*0.28)*0.5 + Math.sin(wt*0.13)*0.2;
+  const lookPitch= Math.sin(wt*0.19)*0.18 + 0.08;
+  const hSpd=Math.min(dt*1.5,1);
+  headTurnG.rotation.y+=(lookYaw   - headTurnG.rotation.y)*hSpd;
+  headTurnG.rotation.x+=(lookPitch - headTurnG.rotation.x)*hSpd;
+
+  // neck follows head lazily
+  const nSpd=Math.min(dt*0.6,1);
+  nG.rotation.y+=(lookYaw*0.35   - nG.rotation.y)*nSpd;
+  nG.rotation.x+=(lookPitch*0.25 - nG.rotation.x)*nSpd;
+
+  // pupils track look direction (subtle shift in eye)
+  pL.position.x=-1.75+lookYaw*0.04;
+  pR.position.x= 1.75+lookYaw*0.04;
+  pL.position.y=pR.position.y=2.9-lookPitch*0.03;
+
+  // ---- state machine ----
+  if(ltPhase===0){
+    jawG.rotation.x=0;
+    chargeGlow.visible=false; boltG.visible=false;
+    if(ltTimer>LT_WALK){ltPhase=1;ltTimer=0;}
+  } else if(ltPhase===1){
+    const p=Math.min(ltTimer/LT_CHARGE,1);
+    jawG.rotation.x=p*0.55;
+    chargeMat.opacity=p*0.8;
+    chargeGlow.visible=true;
+    chargeGlow.scale.setScalar(0.5+p*0.8);
+    boltG.visible=false;
+    if(ltTimer>LT_CHARGE){ltPhase=2;ltTimer=0;}
+  } else if(ltPhase===2){
+    jawG.rotation.x=0.55;
+    chargeMat.opacity=0;chargeGlow.visible=false;
+    boltG.visible=true;
+    const p=ltTimer/LT_SHOOT;
+    boltG.position.z=7.0+p*22;
+    boltG.scale.x=1+p*0.5;
+    boltMat.color.setHex(p<0.5?0xffffff:0xaaddff);
+    if(ltTimer>LT_SHOOT){boltG.visible=false;boltG.position.z=7.0;ltPhase=3;ltTimer=0;}
+  } else if(ltPhase===3){
+    const p=Math.min(ltTimer/LT_COOL,1);
+    jawG.rotation.x=0.55*(1-p);
+    if(ltTimer>LT_COOL){ltPhase=0;ltTimer=0;}
+  }
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta();
+  const t=clock.elapsedTime;
+  animateLT(dt);
+  animateHydra(t);
+  animateWyvern(dt,t);
+  animators.forEach(a=>{if(a.mesh.visible)a.fn(t,dt);});
+  updateLabels();
+  renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+</script>
+</body>
+</html>

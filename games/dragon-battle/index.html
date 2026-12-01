@@ -545,11 +545,15 @@ const DT=[
    body:0x336699,bodyL:0x5588cc,bodyD:0x1a3355,belly:0xaaccee,
    wingD:0x224477,wingL:0x4477aa,horn:0x88bbdd,eye:0x44aaff,eyeC:'#44aaff',
    breath:[0x44aaff,0x2266bb,0x88ccff],speed:21,hp:500,fuel:88,rfuel:1.5,dmg:22,pts:1},
+  {id:'skyeThorn',name:'SKIE THORN',emoji:'🦔',desc:'Sky Strike diver — spine volley & spiral charge',
+   body:0x6a2288,bodyL:0x9933bb,bodyD:0x3a0855,belly:0xeeccff,
+   wingD:0x551166,wingL:0x881a99,horn:0x44ddff,eye:0x44ddff,eyeC:'#44ddff',
+   breath:[0x44ddff,0xaa22cc,0xeeccff],speed:26,hp:490,fuel:92,rfuel:1.6,dmg:22,pts:1},
 ];
 // Player-selectable dragon ids (shown on select screen)
 const PLAYER_DT_IDS=['fire','ice','earth','air','nature','soul'];
 // Rider army dragon pool (broader selection)
-const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost','rain'];
+const RIDER_DT_IDS=['fire','soul','nature','air','lava','water','ice','smoke','bone','metal','earth','glass','thunder','sun','crystal','void','plague','storm','sand','magma','tide','prism','chaos','amber','venom','quake','spike','coral','ash','plasma','rust','neon','bomb','jungle','ghost','rain','skyeThorn'];
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
 const canvas=document.getElementById('c3d');
@@ -1385,13 +1389,15 @@ function makeSkyeThornMesh(){
 
   // ── HEAD ──────────────────────────────────────────────────────────────────
   const hG=new THREE.Group();hG.position.set(0,0,2.6);nkG.add(hG);
-  const skull=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.75,1.9,7),mBody);skull.rotation.set(Math.PI/2,0,0);skull.position.set(0,0.5,0.4);hG.add(skull);
-  const headTop=new THREE.Mesh(new THREE.SphereGeometry(0.65,8,7),mBody);headTop.scale.set(0.7,0.8,1.2);headTop.position.set(0,0.75,0.3);hG.add(headTop);
+  // Round dominant skull sphere
+  const skull=new THREE.Mesh(new THREE.SphereGeometry(0.82,10,8),mBody);skull.scale.set(0.85,0.95,1.15);skull.position.set(0,0.65,0.4);hG.add(skull);
+  // Cheek bulges for width
+  for(const s of[-1,1]){const ck=new THREE.Mesh(new THREE.SphereGeometry(0.42,7,6),mBody);ck.position.set(s*0.6,0.45,0.4);hG.add(ck);}
   const snout=new THREE.Mesh(new THREE.ConeGeometry(0.28,1.2,5),mBody);snout.position.set(0,0.4,1.4);snout.rotation.set(Math.PI/2,0,0);hG.add(snout);
-  // Eyes
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.26,6,5),mGold);e.position.set(s*0.56,0.65,0.95);hG.add(e);}
+  // Eyes — set on the round cheek bulges
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.26,6,5),mGold);e.position.set(s*0.78,0.6,0.85);hG.add(e);}
   // Brow horns
-  for(const s of[-1,1]){const bh=new THREE.Mesh(new THREE.ConeGeometry(0.12,1.0,5),mSpike);bh.position.set(s*0.5,1.1,0.9);bh.rotation.set(-0.5,s*0.22,0);hG.add(bh);}
+  for(const s of[-1,1]){const bh=new THREE.Mesh(new THREE.ConeGeometry(0.12,1.0,5),mSpike);bh.position.set(s*0.5,1.35,0.6);bh.rotation.set(-0.5,s*0.22,0);hG.add(bh);}
   // Nose horn
   const nh=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.7,5),mSpike);nh.position.set(0,0.5,1.75);nh.rotation.set(-0.5,0,0);hG.add(nh);
   // Crown mohawk
@@ -11815,12 +11821,14 @@ document.addEventListener('keydown',e=>{
             const ref3=isHuman&&humanMesh?humanMesh.position:dragonMesh.position;
             tamed.position.set(ref3.x+Math.sin(slot*1.2)*25,ref3.y+5,ref3.z+Math.cos(slot*1.2)*25);
             const isDrake=tamed.userData.type==='drake';
-            tamed.userData.dtDef=DT.find(d=>d.id==='fire')||DT[0];
+            const isSkyeThorn=tamed.userData.type==='skyeThorn';
+            const tameDtId=isSkyeThorn?'skyeThorn':isDrake?'fire':'fire';
+            tamed.userData.dtDef=DT.find(d=>d.id===tameDtId)||DT[0];
             tamed.userData.isDrake=isDrake;
-            tamed.userData.npcName=isDrake?'Drake':'Dragos';
-            tamed.userData.npcText=isDrake?'*chirps excitedly*':'*rumbles and nods*';
+            tamed.userData.npcName=isSkyeThorn?'Skie Thorn':isDrake?'Drake':'Dragos';
+            tamed.userData.npcText=isSkyeThorn?'*rattles spines and tilts frilled head*':isDrake?'*chirps excitedly*':'*rumbles and nods*';
             dragonArmy.push({mesh:tamed,slot,staging:false,stagingPos:null,dtDef:tamed.userData.dtDef,isDrake:isDrake});
-            floatWorld(tamed.position,(isDrake?'🐲 DRAKE':'🐉 DRAGOS')+' JOINS YOUR ARMY!','#44ffcc');
+            floatWorld(tamed.position,isSkyeThorn?'🦔 SKIE THORN JOINS YOUR ARMY!':(isDrake?'🐲 DRAKE':'🐉 DRAGOS')+' JOINS YOUR ARMY!','#44ffcc');
             floatWorld(ref3,'🍎 Fruit used: '+(playerFruit)+' remaining','#ffcc44');
           } else {
             floatWorld(nearNPC.position,'Need 🍎 Fruit! Collect from forest trees.','#ff8844');
@@ -12490,6 +12498,56 @@ const DRAGON_ATK_SETS={
     {label:'🔊 ROAR',      id:'roar',         desc:'Spectral wail chills all foes', color:'#aabbff'},
     {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                color:'#44ff88'},
     {label:'🛡 SHIELD',    id:'shield',       desc:'Ghost barrier absorbs hits',    color:'#8899ff'},
+  ],
+  quake:[
+    {label:'🌍 QUAKE',     id:'quake',        desc:'Earthquake stuns grounded foes', color:'#cc8844'},
+    {label:'🌋 ERUPTION',  id:'nova',         desc:'Lava eruption bursts all around',color:'#ff6600'},
+    {label:'🛡 BOULDER',   id:'earth_shield', desc:'Stone armour — block 90% damage',color:'#aabb55'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Crushing boulder bite',          color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',             color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Rumble roar shakes all foes',    color:'#cc9944'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                 color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',          color:'#44ccff'},
+  ],
+  amber:[
+    {label:'🍯 RESIN',     id:'nova',         desc:'Sticky resin burst slows all foes',  color:'#ffaa00'},
+    {label:'🔥 BREATH',    id:'breath',       desc:'Amber fire scorches forward',         color:'#ff8800'},
+    {label:'🌠 METEOR',    id:'meteor',       desc:'Rain amber globs on all foes',        color:'#ff6600'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Crushing amber jaw bite',             color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',                  color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Fear roar pushes foes back',          color:'#ffaa44'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                      color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',               color:'#44ccff'},
+  ],
+  venom:[
+    {label:'☠ VENOM',     id:'poison_cloud', desc:'Venom cloud 123dmg + 50/s DoT',      color:'#88ff00'},
+    {label:'💉 SPIT',      id:'breath',       desc:'Venom spit melts through armour',     color:'#aaff22'},
+    {label:'🌿 SPIKE',     id:'spike_shoot',  desc:'Poison spine burst in all directions',color:'#66cc00'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Venomous bite poisons foe',           color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',                  color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Fear roar pushes foes back',          color:'#88ff44'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                      color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',               color:'#44ccff'},
+  ],
+  spike:[
+    {label:'🌵 VOLLEY',    id:'spike_shoot',  desc:'Spine volley pierces all in path',    color:'#cc8844'},
+    {label:'🌍 QUAKE',     id:'quake',        desc:'Spike eruption stuns grounded foes',  color:'#aa6633'},
+    {label:'🛡 SHIELD',    id:'earth_shield', desc:'Spike armour — block 90% damage',     color:'#bb7744'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Spine-tipped jaw crunch',             color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spinning tail slam',                  color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Fear roar pushes foes back',          color:'#cc9955'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                      color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',               color:'#44ccff'},
+  ],
+  skyeThorn:[
+    {label:'⚡ SKY STRIKE',id:'air_push',     desc:'Diving strike — blast all below',     color:'#44ddff'},
+    {label:'🌵 VOLLEY',    id:'spike_shoot',  desc:'Spine volley pierces all in path',    color:'#aa22cc'},
+    {label:'🌪 SPIRAL',    id:'tornado',      desc:'Spiral charge flings foes aside',     color:'#cc44ff'},
+    {label:'🦷 BITE',      id:'bite',         desc:'Frill-flash terror bite',             color:'#cc6600'},
+    {label:'💥 TAIL',      id:'tail',         desc:'Spiked tail whip',                    color:'#cc4400'},
+    {label:'🔊 ROAR',      id:'roar',         desc:'Nadder shriek pushes all foes back',  color:'#44ddff'},
+    {label:'💚 HEAL',      id:'heal',         desc:'Restore 35% HP',                      color:'#44ff88'},
+    {label:'🐉 CALL',      id:'call',         desc:'Army attacks all foes',               color:'#44ccff'},
   ],
 };
 

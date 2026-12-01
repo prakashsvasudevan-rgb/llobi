@@ -11335,7 +11335,7 @@ document.addEventListener('keydown',e=>{
         const rDT=DT.filter(d=>RIDER_DT_IDS.includes(d.id));
         nearest.userData.dtDef=rDT[~~(Math.random()*rDT.length)];
         nearest.userData.npcName='Wild Dragon';nearest.userData.npcText='*rumbles contentedly*';
-        dragonArmy.push({mesh:nearest,slot:dragonArmy.length});
+        dragonArmy.push({mesh:nearest,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:nearest.userData.dtDef});
         floatWorld(nearest.position,'🐉 TAMED!','#44ffcc');
         wildDragons=wildDragons.filter(w=>w!==nearest);
       }
@@ -14821,7 +14821,7 @@ function update(ts){
           const rdt=DT.filter(d=>RIDER_DT_IDS.includes(d.id));
           wd.userData.dtDef=rdt[~~(Math.random()*rdt.length)];
           const r=buildRiderOnDragon(wd.userData.dtDef||DT[0]);r.scale.set(0.55,0.55,0.55);r.position.set(0,2.5,0.5);wd.add(r);
-          dragonArmy.push({mesh:wd,dtDef:wd.userData.dtDef});
+          dragonArmy.push({mesh:wd,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:wd.userData.dtDef});
           floatWorld(wd.position,'🐉 RIDER BONDED!','#44ffaa');
         });
         floatWorld(dragonMesh.position.clone().add(new THREE.Vector3(0,20,0)),'🐉 FOLLOW BLANE — 50,000 EAST! ALL RIDERS JOIN!','#ffdd44');

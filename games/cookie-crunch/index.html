@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cookie Crunch</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#1a0a2e;--panel:#2a1245;--gold:#ffd700;--cream:#ffe0b0;
+  --text:#f0d0ff;--muted:#8060a0;--accent:#ff80ff;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;
+  min-height:100svh;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
+
+#hdr{width:100%;background:var(--panel);border-bottom:3px solid #6020c0;
+  padding:8px 16px;display:flex;align-items:center;justify-content:space-between;}
+#hdr h1{font-size:1.3rem;font-weight:900;color:var(--gold);}
+#score-wrap{text-align:right;}
+#score-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;}
+#score{font-size:1.4rem;font-weight:900;color:var(--gold);}
+#moves-wrap{text-align:center;}
+#moves-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;}
+#moves{font-size:1.4rem;font-weight:900;color:var(--accent);}
+
+#level-bar{width:100%;background:var(--panel);padding:6px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #3a1a60;}
+#level-txt{font-size:.82rem;color:var(--gold);font-weight:700;white-space:nowrap;}
+#progress-bg{flex:1;height:12px;background:#1a0a2e;border-radius:6px;overflow:hidden;border:1px solid #4a2080;}
+#progress-fill{height:100%;background:linear-gradient(90deg,#c020ff,#ff40ff);border-radius:6px;transition:width .4s;}
+#target-txt{font-size:.8rem;color:var(--muted);white-space:nowrap;}
+
+#board-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px;}
+#board{display:grid;gap:4px;position:relative;}
+.cell{border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:2rem;cursor:pointer;transition:transform .12s;position:relative;
+  user-select:none;-webkit-user-select:none;border:3px solid transparent;}
+.cell:hover{transform:scale(1.08);}
+.cell.selected{border-color:#fff;transform:scale(1.12);z-index:2;
+  box-shadow:0 0 16px #fff8;}
+.cell.hint{animation:pulse .5s ease-in-out 3;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.cell.matched{animation:pop .3s ease-out forwards;}
+@keyframes pop{0%{transform:scale(1.2);opacity:1}100%{transform:scale(0);opacity:0}}
+.cell.falling{animation:fall .25s ease-in;}
+@keyframes fall{from{transform:translateY(-100%);opacity:.5}to{transform:translateY(0);opacity:1}}
+.score-pop{position:absolute;pointer-events:none;font-weight:900;color:#fff;
+  animation:spop .7s ease-out forwards;z-index:10;font-size:1.1rem;
+  text-shadow:0 2px 8px #000;}
+@keyframes spop{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-120%) scale(1.4)}}
+
+#overlay{position:fixed;inset:0;background:#0009;display:none;
+  align-items:center;justify-content:center;z-index:100;}
+#overlay.show{display:flex;}
+#modal{background:var(--panel);border:3px solid #8040d0;border-radius:20px;
+  padding:28px 36px;text-align:center;max-width:300px;}
+#modal h2{font-size:1.6rem;color:var(--gold);margin-bottom:10px;}
+#modal p{color:var(--cream);margin-bottom:18px;font-size:.95rem;}
+#modal button{background:linear-gradient(135deg,#8020e0,#c060ff);color:#fff;
+  border:none;border-radius:12px;padding:12px 28px;font-size:1rem;
+  font-weight:700;cursor:pointer;width:100%;}
+#modal button:hover{background:linear-gradient(135deg,#9030f0,#d070ff);}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>🍪 Cookie Crunch</h1>
+  <div id="moves-wrap"><div id="moves-label">Moves</div><div id="moves">30</div></div>
+  <div id="score-wrap"><div id="score-label">Score</div><div id="score">0</div></div>
+</div>
+<div id="level-bar">
+  <div id="level-txt">Level 1</div>
+  <div id="progress-bg"><div id="progress-fill" style="width:0%"></div></div>
+  <div id="target-txt">0 / 1000</div>
+</div>
+<div id="board-wrap"><div id="board"></div></div>
+
+<div id="overlay">
+  <div id="modal">
+    <h2 id="modal-title"></h2>
+    <p id="modal-body"></p>
+    <button id="modal-btn" onclick="nextLevel()"></button>
+  </div>
+</div>
+
+<script>
+// ── Cookie types ───────────────────────────────────
+const TYPES=[
+  {e:'🍪',c:'#8B4513',bg:'#5a2d0c'},
+  {e:'🧁',c:'#ff80c0',bg:'#7a2050'},
+  {e:'🍩',c:'#ff9020',bg:'#7a3a00'},
+  {e:'🍫',c:'#5a3010',bg:'#2a1008'},
+  {e:'🍬',c:'#20d8ff',bg:'#004870'},
+  {e:'🌈',c:'#ff4080',bg:'#600020'},
+];
+
+const COLS=7, ROWS=7;
+let grid=[], selected=null, busy=false;
+let score=0, moves=0, level=1, target=1000;
+let animating=false;
+
+// ── Level config ────────────────────────────────────
+function levelCfg(lvl){
+  return {target:1000*lvl, moves:28+Math.floor(lvl/3)*2};
+}
+
+// ── Board init ─────────────────────────────────────
+function rand(avoid=[]){
+  let t;
+  do{t=Math.floor(Math.random()*TYPES.length);}
+  while(avoid.includes(t));
+  return t;
+}
+function makeGrid(){
+  grid=[];
+  for(let r=0;r<ROWS;r++){
+    grid[r]=[];
+    for(let c=0;c<COLS;c++){
+      // avoid instant matches on start
+      const avoid=[];
+      if(r>=2&&grid[r-1][c]===grid[r-2][c])avoid.push(grid[r-1][c]);
+      if(c>=2&&grid[r][c-1]===grid[r][c-2])avoid.push(grid[r][c-1]);
+      grid[r][c]=rand(avoid);
+    }
+  }
+  // ensure at least one valid move
+  if(!hasMoves())makeGrid();
+}
+
+// ── Render ──────────────────────────────────────────
+function cellSize(){
+  const avail=Math.min(window.innerWidth-16,window.innerHeight-180);
+  return Math.floor(Math.min(avail/(COLS+0.5), 70));
+}
+let cz=cellSize();
+
+function renderBoard(falling=false){
+  const board=document.getElementById('board');
+  cz=cellSize();
+  board.style.gridTemplateColumns=`repeat(${COLS},${cz}px)`;
+  board.style.gridTemplateRows=`repeat(${ROWS},${cz}px)`;
+  board.innerHTML='';
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const t=grid[r][c];
+      const el=document.createElement('div');
+      el.className='cell'+(falling?' falling':'');
+      el.style.width=el.style.height=cz+'px';
+      el.style.fontSize=(cz*0.52)+'px';
+      el.style.background=TYPES[t].bg;
+      el.style.boxShadow=`0 4px 0 ${TYPES[t].c}80,inset 0 1px 0 #fff3`;
+      el.textContent=TYPES[t].e;
+      el.dataset.r=r;el.dataset.c=c;
+      el.addEventListener('click',()=>onCell(r,c));
+      board.appendChild(el);
+    }
+  }
+  updateHUD();
+}
+
+function getCell(r,c){
+  return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+}
+
+// ── HUD ─────────────────────────────────────────────
+function updateHUD(){
+  document.getElementById('score').textContent=score.toLocaleString();
+  document.getElementById('moves').textContent=moves;
+  const pct=Math.min(100,score/target*100);
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('target-txt').textContent=score.toLocaleString()+' / '+target.toLocaleString();
+}
+
+// ── Selection & swap ────────────────────────────────
+function onCell(r,c){
+  if(busy||animating)return;
+  if(selected===null){
+    selected={r,c};
+    getCell(r,c)?.classList.add('selected');
+  } else {
+    const pr=selected.r, pc=selected.c;
+    getCell(pr,pc)?.classList.remove('selected');
+    if(pr===r&&pc===c){selected=null;return;}
+    const adj=(Math.abs(r-pr)+Math.abs(c-pc))===1;
+    if(adj){
+      selected=null;
+      doSwap(pr,pc,r,c);
+    } else {
+      selected={r,c};
+      getCell(r,c)?.classList.add('selected');
+    }
+  }
+}
+
+function doSwap(r1,c1,r2,c2,silent=false){
+  busy=true;
+  [grid[r1][c1],grid[r2][c2]]=[grid[r2][c2],grid[r1][c1]];
+  renderBoard();
+  const matches=findMatches();
+  if(matches.length===0&&!silent){
+    // invalid — swap back
+    setTimeout(()=>{
+      [grid[r1][c1],grid[r2][c2]]=[grid[r2][c2],grid[r1][c1]];
+      renderBoard();busy=false;
+    },250);
+  } else {
+    if(!silent)moves--;
+    updateHUD();
+    setTimeout(()=>processMatches(matches),200);
+  }
+}
+
+// ── Match detection ──────────────────────────────────
+function findMatches(){
+  const matched=new Set();
+  // horizontal
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS-2;c++){
+      if(grid[r][c]===grid[r][c+1]&&grid[r][c]===grid[r][c+2]){
+        let len=3;
+        while(c+len<COLS&&grid[r][c]===grid[r][c+len])len++;
+        for(let i=0;i<len;i++)matched.add(r*COLS+c+i);
+      }
+    }
+  }
+  // vertical
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS-2;r++){
+      if(grid[r][c]===grid[r+1][c]&&grid[r][c]===grid[r+2][c]){
+        let len=3;
+        while(r+len<ROWS&&grid[r][c]===grid[r+len][c])len++;
+        for(let i=0;i<len;i++)matched.add((r+i)*COLS+c);
+      }
+    }
+  }
+  return [...matched].map(k=>({r:Math.floor(k/COLS),c:k%COLS}));
+}
+
+function processMatches(matches){
+  animating=true;
+  // score
+  const pts=matches.length*50+(matches.length>3?(matches.length-3)*100:0);
+  score+=pts;
+
+  // mark matched
+  matches.forEach(({r,c})=>{
+    const el=getCell(r,c);
+    if(el){el.classList.add('matched');}
+  });
+
+  // score pop at center of match
+  if(matches.length>0){
+    const cx=matches.reduce((s,m)=>s+m.c,0)/matches.length;
+    const cy=matches.reduce((s,m)=>s+m.r,0)/matches.length;
+    const board=document.getElementById('board');
+    const sp=document.createElement('div');
+    sp.className='score-pop';sp.textContent='+'+pts;
+    sp.style.left=(cx*cz+cz/2+4)+'px';
+    sp.style.top=(cy*cz+cz/2)+'px';
+    board.style.position='relative';
+    board.appendChild(sp);
+    setTimeout(()=>sp.remove(),800);
+  }
+
+  setTimeout(()=>{
+    // remove matched
+    matches.forEach(({r,c})=>grid[r][c]=-1);
+    // drop
+    for(let c=0;c<COLS;c++){
+      const col=[];
+      for(let r=ROWS-1;r>=0;r--)if(grid[r][c]!==-1)col.push(grid[r][c]);
+      while(col.length<ROWS)col.push(rand());
+      col.reverse();
+      for(let r=0;r<ROWS;r++)grid[r][c]=col[r];
+    }
+    renderBoard(true);
+    setTimeout(()=>{
+      animating=false;
+      const next=findMatches();
+      if(next.length>0){
+        setTimeout(()=>processMatches(next),200);
+      } else {
+        busy=false;
+        checkEnd();
+        if(!hasMoves()&&moves>0)shuffleBoard();
+      }
+    },280);
+    updateHUD();
+  },320);
+}
+
+// ── Move availability check ──────────────────────────
+function hasMoves(){
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(c+1<COLS){
+        [grid[r][c],grid[r][c+1]]=[grid[r][c+1],grid[r][c]];
+        const m=findMatches().length>0;
+        [grid[r][c],grid[r][c+1]]=[grid[r][c+1],grid[r][c]];
+        if(m)return true;
+      }
+      if(r+1<ROWS){
+        [grid[r][c],grid[r+1][c]]=[grid[r+1][c],grid[r][c]];
+        const m=findMatches().length>0;
+        [grid[r][c],grid[r+1][c]]=[grid[r+1][c],grid[r][c]];
+        if(m)return true;
+      }
+    }
+  }
+  return false;
+}
+
+function shuffleBoard(){
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)grid[r][c]=Math.floor(Math.random()*TYPES.length);
+  if(findMatches().length>0||!hasMoves())shuffleBoard();
+  else renderBoard(true);
+}
+
+// ── End conditions ───────────────────────────────────
+function checkEnd(){
+  if(score>=target){showModal(true);return;}
+  if(moves<=0){showModal(false);return;}
+}
+
+function showModal(win){
+  document.getElementById('modal-title').textContent=win?'🎉 Level Complete!':'💥 Out of Moves!';
+  document.getElementById('modal-body').textContent=win
+    ?'Score: '+score.toLocaleString()+'\nLevel '+(level+1)+' unlocked!'
+    :'Score: '+score.toLocaleString()+'\nTarget: '+target.toLocaleString();
+  document.getElementById('modal-btn').textContent=win?'Next Level ➡':'Try Again 🔄';
+  document.getElementById('overlay').classList.add('show');
+}
+
+function nextLevel(){
+  document.getElementById('overlay').classList.remove('show');
+  const cfg=levelCfg(level);
+  if(score>=target)level++;
+  const nc=levelCfg(level);
+  score=0;moves=nc.moves;target=nc.target;
+  document.getElementById('level-txt').textContent='Level '+level;
+  makeGrid();renderBoard();busy=false;animating=false;selected=null;
+}
+
+// ── Hint system (shows a valid swap after 5s idle) ──
+let hintTimer=null;
+function resetHint(){
+  clearTimeout(hintTimer);
+  hintTimer=setTimeout(showHint,5000);
+}
+function showHint(){
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(c+1<COLS){
+        [grid[r][c],grid[r][c+1]]=[grid[r][c+1],grid[r][c]];
+        const m=findMatches().length>0;
+        [grid[r][c],grid[r][c+1]]=[grid[r][c+1],grid[r][c]];
+        if(m){getCell(r,c)?.classList.add('hint');getCell(r,c+1)?.classList.add('hint');return;}
+      }
+      if(r+1<ROWS){
+        [grid[r][c],grid[r+1][c]]=[grid[r+1][c],grid[r][c]];
+        const m=findMatches().length>0;
+        [grid[r][c],grid[r+1][c]]=[grid[r+1][c],grid[r][c]];
+        if(m){getCell(r,c)?.classList.add('hint');getCell(r+1,c)?.classList.add('hint');return;}
+      }
+    }
+  }
+}
+document.addEventListener('click',resetHint);
+
+// ── Start ────────────────────────────────────────────
+const cfg=levelCfg(level);
+moves=cfg.moves;target=cfg.target;
+document.getElementById('level-txt').textContent='Level '+level;
+makeGrid();renderBoard();
+resetHint();
+window.addEventListener('resize',()=>renderBoard());
+</script>
+</body>
+</html>

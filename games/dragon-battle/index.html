@@ -5163,58 +5163,96 @@ function makeDrakeMesh(){
   return g;
 }
 function makeDragosMesh(){
-  // Dragos: huge wingless dragon, enemy-mounted with twin ballista towers
-  const g=new THREE.Group();const FS={flatShading:true};
-  const mD=new THREE.MeshLambertMaterial({color:0x442200,flatShading:true});
-  const mA=new THREE.MeshLambertMaterial({color:0x331100,flatShading:true});
-  const mBal=new THREE.MeshLambertMaterial({color:0x554422,flatShading:true});
-  const mSpike=new THREE.MeshLambertMaterial({color:0x776633,flatShading:true});
-  // Massive body
-  const body=new THREE.Mesh(new THREE.BoxGeometry(5.0,3.0,9.0),mD);body.position.y=3.5;g.add(body);
-  // Neck
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.5,2.5),mD);neck.position.set(0,5.5,4.0);neck.rotation.x=-0.3;g.add(neck);
-  // Head
-  const head=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.5,3.5),mD);head.position.set(0,6.5,6.5);g.add(head);
-  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.0,3.0),mA);jaw.position.set(0,5.2,6.8);g.add(jaw);
-  const eyM=new THREE.MeshLambertMaterial({color:0xff4400,flatShading:true});
-  const eyL=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyL.position.set(-0.9,7,8.2);g.add(eyL);
-  const eyR=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.2),eyM);eyR.position.set(0.9,7,8.2);g.add(eyR);
-  // Horns
-  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hL.position.set(-0.9,8.2,6.0);hL.rotation.set(0.4,0,0.3);g.add(hL);
-  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.35,2.5,5),mSpike);hR.position.set(0.9,8.2,6.0);hR.rotation.set(0.4,0,-0.3);g.add(hR);
-  // 2 pairs of small vestigial wings (can't carry this bulk, but try anyway)
-  const mWd=new THREE.MeshLambertMaterial({color:0x2a1100,flatShading:true,side:THREE.DoubleSide});
-  function dragosMiniWing(flip,fwdZ){
-    const f=flip?-1:1;const wg=new THREE.Group();
-    const spar=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,2.8),mA);spar.position.set(f*0.9,0,-0.2);spar.rotation.set(0,0,f*0.22);wg.add(spar);
-    const mem1=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,1.4),mWd);mem1.position.set(f*1.4,0.08,0.1);mem1.rotation.set(0,0,f*0.12);wg.add(mem1);
-    const mem2=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.1,1.1),mWd);mem2.position.set(f*2.8,0,0.5);mem2.rotation.set(0,0,f*0.18);wg.add(mem2);
-    for(let fi=0;fi<2;fi++){const fp=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,1.5),mA);fp.position.set(f*(2.0+fi*1.2),0.1,fi*0.2);wg.add(fp);}
-    wg.position.set(f*2.6,5.2,fwdZ);wg.rotation.set(0,0,f*0.15);return wg;
+  // Dragos: huge wingless dragon — redesigned with brutal silhouette
+  const g=new THREE.Group();
+  const mD  =new THREE.MeshLambertMaterial({color:0x1e0d02,flatShading:true}); // near-black body
+  const mMid=new THREE.MeshLambertMaterial({color:0x3a1808,flatShading:true}); // mid-brown underside
+  const mScl=new THREE.MeshLambertMaterial({color:0x2d1205,flatShading:true}); // darker scales
+  const mBal=new THREE.MeshLambertMaterial({color:0x4a3010,flatShading:true}); // ballista wood
+  const mSpk=new THREE.MeshLambertMaterial({color:0x6b4c1a,flatShading:true}); // bone spikes
+  const mEye=new THREE.MeshBasicMaterial ({color:0xff2200});                   // glowing red eyes
+
+  // ── BODY — wide, massive, slightly humped ──────────────────────────────────
+  const body=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.4,10.0),mD);body.position.set(0,3.8,0);g.add(body);
+  // shoulder hump
+  const hump=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.2,3.5),mScl);hump.position.set(0,5.5,2.0);g.add(hump);
+  // belly plate — slightly lighter
+  const belly=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.3,9.2),mMid);belly.position.set(0,2.15,0);g.add(belly);
+  // flank armour ridges
+  for(const s of[-1,1]){
+    for(let ri=0;ri<4;ri++){const r=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.9,1.6),mScl);r.position.set(s*2.9,4.5+ri*0.1,(ri-1.5)*1.9);r.rotation.set(0,0,s*0.25);g.add(r);}
   }
-  // Front pair (z=2) and rear pair (z=-1.5)
-  const wf1=dragosMiniWing(false,2.0);g.add(wf1);
-  const wf2=dragosMiniWing(true,2.0);g.add(wf2);
-  const wr1=dragosMiniWing(false,-1.5);g.add(wr1);
-  const wr2=dragosMiniWing(true,-1.5);g.add(wr2);
-  // Thick legs
-  for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(1.4,3.0,1.4),mD);leg.position.set(i<2?-1.9:1.9,1.5,i%2===0?2.5:-2.0);g.add(leg);}
-  // Spikes on back
-  for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.4,1.8,4),mSpike);sp.position.set(0,5.5+i*0.1,(i-2.5)*1.2);g.add(sp);}
-  // Tail
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,5.0),mD);tail.position.set(0,3.0,-5.5);tail.rotation.x=0.2;g.add(tail);
-  const tailTip=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,3.0),mD);tailTip.position.set(0,2.2,-9.0);tailTip.rotation.x=0.4;g.add(tailTip);
-  // Twin ballista towers on back
+
+  // ── NECK — thick, upward-angled ───────────────────────────────────────────
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(2.8,3.0,3.0),mD);neck.position.set(0,5.8,5.2);neck.rotation.x=-0.35;g.add(neck);
+  // neck crest spines
+  for(let ni=0;ni<4;ni++){const nc=new THREE.Mesh(new THREE.ConeGeometry(0.14,1.2,4),mSpk);nc.position.set(0,7.4+ni*0.5,4.2+ni*0.4);nc.rotation.x=0.1;g.add(nc);}
+
+  // ── HEAD ─────────────────────────────────────────────────────────────────
+  const head=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.8,4.0),mD);head.position.set(0,7.2,8.0);g.add(head);
+  // brow ridge — overhanging forehead
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.6,1.4),mScl);brow.position.set(0,8.4,8.6);brow.rotation.x=0.1;g.add(brow);
+  // snout — narrower, projecting
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.8,2.2),mD);snout.position.set(0,6.9,10.2);g.add(snout);
+  // upper lip / muzzle
+  const muzz=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.5,1.0),mScl);muzz.position.set(0,6.4,11.3);g.add(muzz);
+  // lower jaw (articulated group for future animation)
+  const jawG=new THREE.Group();jawG.position.set(0,0,0);g.add(jawG);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.9,3.2),mMid);jaw.position.set(0,5.9,9.4);jawG.add(jaw);
+  // bottom teeth row
+  for(let ti=0;ti<5;ti++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.55,4),mSpk);t.position.set(-1.0+ti*0.5,5.45,8.6+ti*0.08);t.rotation.x=Math.PI;jawG.add(t);}
+  // upper fang tips protruding
+  for(const sx of[-0.9,0.9]){const fng=new THREE.Mesh(new THREE.ConeGeometry(0.19,0.7,4),mSpk);fng.position.set(sx,6.0,11.5);fng.rotation.x=Math.PI;g.add(fng);}
+  // glowing eyes — deep-set under brow
+  const eyL=new THREE.Mesh(new THREE.SphereGeometry(0.28,6,5),mEye);eyL.position.set(-1.0,7.5,9.8);g.add(eyL);
+  const eyR=eyL.clone();eyR.position.x=1.0;g.add(eyR);
+  // nostril slits
+  for(const sx of[-0.6,0.6]){const nos=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.14,0.28),mScl);nos.position.set(sx,7.1,11.2);g.add(nos);}
+  // skull crest — two backward horns
+  const hL=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.42,3.2,5),mSpk);hL.position.set(-1.0,9.0,7.0);hL.rotation.set(0.5,0,0.25);g.add(hL);
+  const hR=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.42,3.2,5),mSpk);hR.position.set(1.0,9.0,7.0);hR.rotation.set(0.5,0,-0.25);g.add(hR);
+
+  // ── BACK SPINES — graduated crest ─────────────────────────────────────────
+  const spineData=[[0,6.0,3.0,2.8],[0,6.1,1.5,2.4],[0,6.0,0.0,2.0],[0,5.9,-1.5,1.6],[0,5.7,-3.0,1.2],[0,5.5,-4.5,0.9]];
+  for(const[sx,sy,sz,sh] of spineData){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.22,sh,5),mSpk);sp.position.set(sx,sy,sz);sp.rotation.x=-0.1;g.add(sp);}
+
+  // ── FOUR MASSIVE LEGS ─────────────────────────────────────────────────────
+  for(const[lx,lz] of[[-2.4,2.5],[-2.4,-2.5],[2.4,2.5],[2.4,-2.5]]){
+    const thigh=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.2,1.7),mD);thigh.position.set(lx,2.8,lz);g.add(thigh);
+    const shin=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.0,1.3),mScl);shin.position.set(lx,0.9,lz+(lz>0?0.3:-0.3));g.add(shin);
+    const paw=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.6,2.0),mD);paw.position.set(lx,0.1,lz+(lz>0?0.6:-0.6));g.add(paw);
+    // claws
+    for(let cl=0;cl<3;cl++){const claw=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.7,4),mSpk);claw.position.set(lx-0.4+cl*0.4,0.0,lz+(lz>0?1.4:-1.4));claw.rotation.x=lz>0?-0.3:0.3;g.add(claw);}
+  }
+
+  // ── VESTIGIAL FRONT ARMS (too small to fly but add menace) ───────────────
+  for(const s of[-1,1]){
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.35,1.8,5),mD);arm.position.set(s*3.0,4.8,4.5);arm.rotation.set(0.6,0,s*0.7);g.add(arm);
+    for(let cl=0;cl<3;cl++){const cl2=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.55,4),mSpk);cl2.position.set(s*(3.5+cl*0.1),3.5+cl*0.1,5.8);cl2.rotation.set(0.9,0,s*0.3);g.add(cl2);}
+  }
+
+  // ── TAIL — thick at base, tapers with spiked tip ──────────────────────────
+  const t1=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.4,4.5),mD);t1.position.set(0,3.2,-6.5);t1.rotation.x=0.18;g.add(t1);
+  const t2=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,4.0),mD);t2.position.set(0,2.5,-10.5);t2.rotation.x=0.3;g.add(t2);
+  const t3=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,3.0),mScl);t3.position.set(0,1.8,-14.0);t3.rotation.x=0.4;g.add(t3);
+  // tail spines
+  for(let ti=0;ti<4;ti++){const ts=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.8-ti*0.1,4),mSpk);ts.position.set(0,2.9,-6.0-ti*2.0);ts.rotation.x=-0.1;g.add(ts);}
+  // tail blade
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.25,1.8),mSpk);blade.position.set(0,1.5,-15.6);blade.rotation.x=0.5;g.add(blade);
+
+  // ── TWIN BALLISTA TOWERS on back (improved) ───────────────────────────────
   function makeBallista(ox){
     const bt=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.6,1.5),mBal);bt.add(base);
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,2.5),mSpike);arm.position.set(0,0.4,0.3);bt.add(arm);
-    const bowL=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,1.5),mSpike);bowL.position.set(-0.7,0.4,0.0);bowL.rotation.z=0.3;bt.add(bowL);
-    const bowR=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,1.5),mSpike);bowR.position.set(0.7,0.4,0.0);bowR.rotation.z=-0.3;bt.add(bowR);
-    bt.position.set(ox,5.5,0.0);return bt;
+    const base=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.9,1.8),mBal);bt.add(base);
+    const wall1=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.9,1.8),mScl);wall1.position.set(-0.65,0.45,0);bt.add(wall1);
+    const wall2=wall1.clone();wall2.position.x=0.65;bt.add(wall2);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.28,2.8),mSpk);arm.position.set(0,0.9,0.4);bt.add(arm);
+    const bowL=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1.6,5),mSpk);bowL.position.set(-0.75,0.9,0.0);bowL.rotation.z=0.35;bt.add(bowL);
+    const bowR=bowL.clone();bowR.position.x=0.75;bowR.rotation.z=-0.35;bt.add(bowR);
+    bt.position.set(ox,6.4,0.5);return bt;
   }
-  g.userData.ballistaL=makeBallista(-1.5);g.add(g.userData.ballistaL);
-  g.userData.ballistaR=makeBallista(1.5);g.add(g.userData.ballistaR);
+  g.userData.ballistaL=makeBallista(-1.6);g.add(g.userData.ballistaL);
+  g.userData.ballistaR=makeBallista(1.6);g.add(g.userData.ballistaR);
   g.userData.type='dragos';g.userData.isDragos=true;
   return g;
 }
@@ -14435,11 +14473,24 @@ function update(ts){
       target=ref.clone().add(offset);
       // Teleport if too far from player
       if(a.mesh.position.distanceTo(ref)>200)a.mesh.position.copy(target);
-      // Move toward formation at fixed speed, not lerp fraction
-      const toTarget=new THREE.Vector3().subVectors(target,a.mesh.position);
-      const dist=toTarget.length();
-      if(dist>2)a.mesh.position.addScaledVector(toTarget.normalize(),Math.min(dist,22)*dt);
-      a.mesh.lookAt(target.x,a.mesh.position.y,target.z);
+      // ── Aggro: chase nearest enemy within range instead of holding formation ──
+      let aChaseTarget=null,aChaseD=220;
+      for(const ae of activeEnemies){if(!ae.userData.alive)continue;const d=a.mesh.position.distanceTo(ae.position);if(d<aChaseD){aChaseD=d;aChaseTarget=ae;}}
+      if(aChaseTarget){
+        // Fly toward the enemy (stop at bite range 20)
+        const toEnemy=new THREE.Vector3().subVectors(aChaseTarget.position,a.mesh.position);
+        const dEnemy=toEnemy.length();
+        if(dEnemy>20)a.mesh.position.addScaledVector(toEnemy.normalize(),Math.min(dEnemy,32)*dt);
+        a.mesh.lookAt(aChaseTarget.position.x,a.mesh.position.y,aChaseTarget.position.z);
+        // Keep army dragons at reasonable height even while chasing
+        a.mesh.position.y=Math.max(a.mesh.position.y,groundY(a.mesh.position.x,a.mesh.position.z)+flyH*0.4);
+      } else {
+        // No enemies nearby — hold formation around player
+        const toTarget=new THREE.Vector3().subVectors(target,a.mesh.position);
+        const dist=toTarget.length();
+        if(dist>2)a.mesh.position.addScaledVector(toTarget.normalize(),Math.min(dist,22)*dt);
+        a.mesh.lookAt(target.x,a.mesh.position.y,target.z);
+      }
       // Wing flap while flying
       const adn=a.mesh.userData.npcDragon||a.mesh.children[0];
       if(adn&&adn.userData&&adn.userData.lwp){

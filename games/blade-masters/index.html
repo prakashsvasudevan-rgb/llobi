@@ -581,7 +581,7 @@ function doAutoAttack(dt){
   swingAnim=0.25;
   const atkArc=Math.PI*0.55*weapon.arc;
   let hitsLeft=P.multiHit?2:1;
-  enemies.forEach(en=>{
+  [...enemies].forEach(en=>{
     if(en.userData._dead||hitsLeft<=0)return;
     const dist=playerMesh.position.distanceTo(en.position);
     if(dist>P.range*weapon.range*10)return;

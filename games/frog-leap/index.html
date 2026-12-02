@@ -150,10 +150,11 @@ function move(dx,dy){
   if(state!=='playing'||frog.dead)return;
   const nr=frog.row+dy, nc=frog.col+dx;
   if(nr<0||nr>=ROWS||nc<0||nc>=COLS)return;
+  const prevRow=frog.row;
   frog.row=nr; frog.col=nc;
   frog.animDir={x:dx,y:dy};
   frog.anim=6;
-  checkLand();
+  checkLand(prevRow);
 }
 
 // ── Keys ──────────────────────────────────────────────
@@ -177,7 +178,7 @@ canvas.addEventListener('touchend',e=>{
 });
 
 // ── Land check ────────────────────────────────────────
-function checkLand(){
+function checkLand(prevRow=frog.row){
   const r=frog.row;
   if(ROW_TYPE[r]==='home'){
     const hc=HOME_COLS.indexOf(frog.col);
@@ -201,7 +202,7 @@ function checkLand(){
   if(ROW_TYPE[r]==='river'){
     // must be on a log/pad — checked in update
   }
-  if(r>frog.row)return; // moving down never scores
+  if(r>=prevRow)return; // moving down or sideways never scores
   stepScore++;
   score+=10;
   updateHUD();
@@ -358,7 +359,7 @@ function draw(){
   });
 
   // frog
-  if(!frog.dead||Math.floor(Date.now()/100)%2===0){
+  if(frog&&(!frog.dead||Math.floor(Date.now()/100)%2===0)){
     const fc=frog.col;
     const fr=frog.row;
     const fx=fc*TW;
@@ -379,7 +380,7 @@ function draw(){
   }
 
   // river danger flash if in river with no support
-  if(ROW_TYPE[frog.row]==='river'&&!frog.dead){
+  if(frog&&ROW_TYPE[frog.row]==='river'&&!frog.dead){
     const riverLane=lanes.find(ln=>ln.row===frog.row&&(ln.type==='log'||ln.type==='pad'));
     if(!riverLane){
       ctx.fillStyle='#ff000030';ctx.fillRect(0,frog.row*TH,W,TH);

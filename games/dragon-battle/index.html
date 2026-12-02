@@ -11900,7 +11900,7 @@ document.addEventListener('keydown',e=>{
               tamed.userData.npcName='Lightning Terror';
               tamed.userData.npcText='*electricity crackles as it lowers its head to you* ⚡';
               tamed.userData.isLTTamed=true;
-              dragonArmy.push({mesh:tamed,slot:dragonArmy.length,dtDef:tamed.userData.dtDef,isLT:true});
+              dragonArmy.push({mesh:tamed,slot:dragonArmy.length,staging:false,stagingPos:null,dtDef:tamed.userData.dtDef,isLT:true});
               ltTamedMesh=tamed;
               floatWorld(tamed.position,'⚡ LIGHTNING TERROR TAMED! Press [B] to ride it!','#aaffff');
             }
@@ -15693,6 +15693,35 @@ function drawWorldMap(){
     c.beginPath();c.moveTo(mx,mz);c.lineTo(mx,mz-lm.pillar*depth);c.stroke();
     c.globalAlpha=1;
     dot(lm.wx,lm.wz,lm.col,lm.r,lm.lbl);
+  }
+
+  // ── Biome labels — scan once, cache centroids ───────────────────────────────
+  if(!drawWorldMap._biomePos){
+    const sums={},counts={};
+    const step=120;
+    for(let bx=ISLAND_CX-ISLAND_R;bx<=ISLAND_CX+ISLAND_R;bx+=step){
+      for(let bz2=ISLAND_CZ-ISLAND_R;bz2<=ISLAND_CZ+ISLAND_R;bz2+=step){
+        const fo=islandFalloff(bx,bz2);if(fo<0.25)continue;
+        const b=getBiome(bx,bz2);if(b==='ocean')continue;
+        if(!sums[b]){sums[b]={x:0,z:0};counts[b]=0;}
+        sums[b].x+=bx;sums[b].z+=bz2;counts[b]++;
+      }
+    }
+    drawWorldMap._biomePos={};
+    for(const b in sums)drawWorldMap._biomePos[b]={x:sums[b].x/counts[b],z:sums[b].z/counts[b]};
+  }
+  const BIOME_LBL={forest:'🌲 Forest',jungle:'🌴 Jungle',swamp:'🌿 Swamp',plains:'🌾 Plains',
+    highlands:'⛰ Highlands',volcanic:'🌋 Volcanic',shadowvale:'🌑 Shadowvale',
+    stormpeaks:'⚡ Stormpeaks',crystalwaste:'💎 Crystal Waste'};
+  for(const b in drawWorldMap._biomePos){
+    const wp=drawWorldMap._biomePos[b];
+    const mx=toMx(wp.x),mz=toMz(wp.z);
+    if(mx<10||mx>W-10||mz<10||mz>H-10)continue;
+    c.globalAlpha=0.82;
+    c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='rgba(0,0,0,0.55)';c.fillText(BIOME_LBL[b]||b,mx+1,mz+1);
+    c.fillStyle='rgba(255,255,255,0.92)';c.fillText(BIOME_LBL[b]||b,mx,mz);
+    c.globalAlpha=1;
   }
 
   // Player dot + direction cone

@@ -461,7 +461,7 @@ function buyItem(item){
     case 'armor':P.armor=Math.min(0.6,P.armor+0.15);break;
     case 'crit':P.critChance=Math.min(0.8,P.critChance+0.10);break;
     case 'speed':P.speed=Math.min(28,P.speed*1.15);break;
-    case 'life_steal':P.lifeSteal=0.08;break;
+    case 'life_steal':P.lifeSteal=Math.min(0.5,P.lifeSteal+0.08);break;
     case 'multi_hit':P.multiHit=true;break;
     case 'dash_cd':P.dashCd=Math.max(0.5,P.dashCd*0.7);break;
     case 'max_hp':P.maxHp+=30;P.hp=Math.min(P.hp+30,P.maxHp);break;
@@ -654,7 +654,7 @@ function tickEnemies(dt){
     ud.atkTimer=(ud.atkTimer||0)-dt;
     if(dist<2.6&&ud.atkTimer<=0){
       let dmg=Math.round(ud.dmg*(0.9+Math.random()*0.2));
-      dmg=Math.round(dmg*(1-P.armor*0.2));
+      dmg=Math.round(dmg*(1-P.armor));
       P.hp=Math.max(0,P.hp-dmg);
       showDmgPopup(playerMesh.position,'−'+dmg,'#ff4444');
       ud.atkTimer=1.4;
@@ -672,8 +672,9 @@ function animate(t=0){
     if(!inShop&&!inQuest){
       const mv=getMovDir();
       let spd=P.speed;
+      const wasDashing=isDashing;
       if(isDashing){spd*=4;isDashing=false;}
-      const moveVec=isDashing?dashDir:mv;
+      const moveVec=wasDashing?dashDir:mv;
       playerMesh.position.addScaledVector(moveVec,spd*dt);
       if(mv.lengthSq()>0)playerMesh.rotation.y=Math.atan2(mv.x,mv.z);
       playerMesh.position.y=0;

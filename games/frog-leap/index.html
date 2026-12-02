@@ -120,7 +120,7 @@ const LANE_DEFS=[
 
 function makeLanes(){
   lanes=LANE_DEFS.map(def=>{
-    const spd=def.speed*(1+level*0.08);
+    const spd=def.speed*Math.min(4,1+level*0.06);
     return {
       ...def,
       speed:spd,
